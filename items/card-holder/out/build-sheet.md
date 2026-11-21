@@ -57,7 +57,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Binder clips
 - Stitch groover
 - Wing dividers
-- Stitching irons, 3 mm Pitch (8.5 SPI), cutting 1.2 mm holes: a 2-prong and a 4- or 6-prong
+- Stitching irons, 3 mm Pitch (8.5 SPI), cutting 0.9-1.2 mm holes: a 2-prong and a 4- or 6-prong
 - Mallet
 - Poundo board
 - Harness needles x2, size 0-2
@@ -90,7 +90,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Seam 'right upper': groove 3.20 mm in from the edge.
 6. **Punch the stitch holes** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Punch through the glued layers with the iron held upright, starting at the corners and working outward; use the 2-prong on curves.
-   - Holes are 1.2 mm across, 1.5x the 0.8 mm thread; with a round punch or another iron, use 1.2 mm.
+   - Holes are 1.5x the thread's diameter: 0.9 mm for 0.6 mm thread, 1.2 mm for 0.8 mm thread; with a round punch or another iron, use the size for your thread.
    - Seams left upper, left lower, bottom, right lower, right upper: 59 holes in one run (left upper 3, left lower 12, bottom 31, right lower 10, right upper 5; shared corner holes punched once).
 7. **Saddle stitch** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Thread a needle on each end, cross both through every hole, backstitch 3-4 holes to finish, then hammer the stitches flat.

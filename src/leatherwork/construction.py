@@ -79,30 +79,37 @@ def _edges(layout: SeamLayout) -> str:
 
 @dataclass(frozen=True)
 class _Thread:
-    tool: str
+    description: str
+    """The thread as the tool kit lists it."""
     needles: str
-    diameter: float | None
-    """The thickest thread in the band, mm; None when the material is unknown."""
+    diameters: tuple[float, ...]
+    """The band's thread diameters in mm, thinnest first; empty when the material is unknown."""
     rules: tuple[Rule, ...]
 
 
 def _thread(layouts: list[SeamLayout]) -> _Thread:
     stacks = [layout.stack_mm for layout in layouts if layout.stack_mm is not None]
     if len(stacks) < len(layouts):
-        return _Thread("Thread (set the material to size it)", "Harness needles x2", None, ())
+        return _Thread("Thread (set the material to size it)", "Harness needles x2", (), ())
     stack = max(stacks)
     if stack <= THREAD_FOR_THIN_STACK.value:
         return _Thread(
-            "Thread, 0.4-0.6 mm", "Harness needles x2, size 2-4", 0.6, (THREAD_FOR_THIN_STACK,)
+            "Thread, 0.4-0.6 mm",
+            "Harness needles x2, size 2-4",
+            (0.4, 0.6),
+            (THREAD_FOR_THIN_STACK,),
         )
     if stack <= THREAD_FOR_MEDIUM_STACK.value:
         return _Thread(
-            "Thread, 0.6-0.8 mm", "Harness needles x2, size 0-2", 0.8, (THREAD_FOR_MEDIUM_STACK,)
+            "Thread, 0.6-0.8 mm",
+            "Harness needles x2, size 0-2",
+            (0.6, 0.8),
+            (THREAD_FOR_MEDIUM_STACK,),
         )
     return _Thread(
         "Thread, 1.0 mm or heavier",
         "Harness needles x2, to suit the thread",
-        1.0,
+        (1.0,),
         (THREAD_FOR_THICK_STACK,),
     )
 
@@ -196,15 +203,17 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
     thread = _thread(layouts)
     pitch = layouts[0].pitch
     spi = 25.4 / pitch
-    if thread.diameter is None:
-        hole, holes = "", f"Holes are {HOLE_PER_THREAD.value:g}x the thread's diameter."
+    sizes = {d: f"{d * HOLE_PER_THREAD.value:.1f}" for d in thread.diameters}
+    holes = f"Holes are {HOLE_PER_THREAD.value:g}x the thread's diameter"
+    if sizes:
+        values = list(sizes.values())
+        span = values[0] if len(values) == 1 else f"{values[0]}-{values[-1]}"
+        hole = f", cutting {span} mm holes"
+        each = ", ".join(f"{size} mm for {d:g} mm thread" for d, size in sizes.items())
+        holes += f": {each}; with a round punch or another iron, use the size for your thread."
     else:
-        size = f"{thread.diameter * HOLE_PER_THREAD.value:.1f} mm"
-        hole = f", cutting {size} holes"
-        holes = (
-            f"Holes are {size} across, {HOLE_PER_THREAD.value:g}x the {thread.diameter:g} mm "
-            f"thread; with a round punch or another iron, use {size}."
-        )
+        hole = ""
+        holes += "."
     iron = (
         f"Stitching irons, {pitch:g} mm Pitch ({spi:.1f} SPI){hole}: a 2-prong and a 4- or 6-prong"
     )
@@ -257,7 +266,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
                 for run in runs
             ),
         ),
-        (thread.needles, thread.tool, "Stitching pony or clamp", "Scissors"),
+        (thread.needles, thread.description, "Stitching pony or clamp", "Scissors"),
         (THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN, *thread.rules),
     )
     return [glue, mark, punch, stitch]

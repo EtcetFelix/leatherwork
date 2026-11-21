@@ -20,7 +20,7 @@ def test_tools_name_the_stitching_iron_by_the_items_pitch(tmp_path: Path) -> Non
     tools = section(render_build_sheet(tmp_path, card_slot()), "Tools")
 
     assert (
-        "- Stitching irons, 3.38 mm Pitch (7.5 SPI), cutting 1.2 mm holes: a 2-prong and a "
+        "- Stitching irons, 3.38 mm Pitch (7.5 SPI), cutting 0.9-1.2 mm holes: a 2-prong and a "
         "4- or 6-prong" in tools
     )
     assert "- Contact cement" in tools
@@ -178,14 +178,14 @@ def test_without_a_material_the_thread_is_left_for_the_maker_to_size(tmp_path: P
     assert "- Harness needles x2\n" in tools
 
 
-def test_hole_size_is_one_and_a_half_times_the_thickest_thread(tmp_path: Path) -> None:
-    # 2 x 3 oz = 2.4 mm stack: 0.6-0.8 mm thread, so the 0.8 mm thread is 2/3 of a 1.2 mm hole.
+def test_hole_size_is_sized_to_each_thread_in_the_band(tmp_path: Path) -> None:
+    # 2 x 3 oz = 2.4 mm stack: 0.6-0.8 mm thread, each 2/3 of its hole: 0.9 and 1.2 mm holes.
     sheet = render_build_sheet(tmp_path, card_slot())
     punch = dict(step_blocks(sheet))["Punch the stitch holes"]
 
     assert (
-        "Holes are 1.2 mm across, 1.5x the 0.8 mm thread; with a round punch or another "
-        "iron, use 1.2 mm." in punch
+        "Holes are 1.5x the thread's diameter: 0.9 mm for 0.6 mm thread, 1.2 mm for 0.8 mm "
+        "thread; with a round punch or another iron, use the size for your thread." in punch
     )
     assert "- hole size per thread diameter: 1.5 x (https://leatherworker.net/forum/" in (
         section(sheet, "Rules used")
@@ -196,7 +196,7 @@ def test_hole_size_follows_the_thread_band(tmp_path: Path) -> None:
     thin = card_slot().replace("weight_oz: 3", "weight_oz: 2")  # 1.6 mm stack: 0.4-0.6 mm
     tools = section(render_build_sheet(tmp_path, thin), "Tools")
 
-    assert "Pitch (7.5 SPI), cutting 0.9 mm holes:" in tools
+    assert "Pitch (7.5 SPI), cutting 0.6-0.9 mm holes:" in tools
 
 
 def test_without_a_material_the_hole_size_is_given_relative_to_the_thread(
