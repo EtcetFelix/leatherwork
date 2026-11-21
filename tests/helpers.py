@@ -6,6 +6,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 
+from hypothesis import strategies as st
+
 from leatherwork.cli import main
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -238,3 +240,151 @@ def extent(points: list[tuple[float, float]]) -> tuple[float, float]:
 def pattern_sheets(path: Path) -> list[PdfPage]:
     """The 1:1 Pattern sheets: every page after the assembly diagram on page 1."""
     return read_pdf(path)[1:]
+
+
+def render_build_sheet(tmp_path: Path, design_text: str) -> str:
+    out_dir = tmp_path / "out"
+    result = run_cli("render", write_design(tmp_path, design_text), "-o", out_dir)
+    assert result.code == 0, result.err
+    return (out_dir / "build-sheet.md").read_text()
+
+
+def section(sheet: str, heading: str) -> str:
+    return sheet.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def step_blocks(sheet: str) -> list[tuple[str, str]]:
+    """(title, heading line plus its actions) for each numbered step, in order."""
+    blocks: list[tuple[str, str]] = []
+    for line in section(sheet, "Steps").splitlines():
+        if line[:1].isdigit():
+            blocks.append((line.split("**")[1], line + "\n"))
+        elif line.startswith("   - "):
+            title, text = blocks[-1]
+            blocks[-1] = (title, text + line + "\n")
+    return blocks
+
+
+def panel(name: str, width: float, height: float) -> str:
+    return f"""\
+  - name: {name}
+    outline:
+      start: [0, 0]
+      segments:
+        - {{type: line, to: [{width}, 0], edge: top}}
+        - {{type: line, to: [{width}, {height}], edge: right}}
+        - {{type: line, to: [0, {height}], edge: bottom}}
+        - {{type: line, to: [0, 0], edge: left}}
+"""
+
+
+def card_slot(front_width: float = 100, pocket: str = "") -> str:
+    """A front panel stitched to a back on three sides; the front's top edge is the opening."""
+    seams = "".join(
+        f"    - name: {side}\n"
+        f"      edges: [{{piece: front, edge: {side}}}, {{piece: back, edge: {side}}}]\n"
+        for side in ("left", "bottom", "right")
+    )
+    pocket = pocket or (
+        "  - name: quick slot\n"
+        "    opening: {piece: front, edge: top}\n"
+        "    seams: [left, bottom, right]\n"
+        "    contents: {type: id-1-card, count: 2}\n"
+    )
+    return f"""\
+name: card slot
+material: {{tannage: vegetable, weight_oz: 3, temper: firm}}
+pieces:
+{panel("front", front_width, 60)}{panel("back", front_width, 60)}stitching:
+  pitch: 3.38
+  seams:
+{seams}pockets:
+{pocket}"""
+
+
+def piece(name: str, width: float, height: float, weight_oz: float | None = None) -> str:
+    """A rectangle whose right edge is named `right` and left edge `left`."""
+    material = (
+        f"    material: {{tannage: vegetable, weight_oz: {weight_oz}, temper: firm}}\n"
+        if weight_oz
+        else ""
+    )
+    return f"""\
+  - name: {name}
+{material}    outline:
+      start: [0, 0]
+      segments:
+        - {{type: line, to: [{width}, 0]}}
+        - {{type: line, to: [{width}, {height}], edge: right}}
+        - {{type: line, to: [0, {height}]}}
+        - {{type: line, to: [0, 0], edge: left}}
+"""
+
+
+def two_piece_seam(seam_extra: str = "", front_height: float = 60, back_height: float = 60) -> str:
+    return f"""\
+name: test item
+pieces:
+{piece("front", 100, front_height, 3)}{piece("back", 100, back_height, 3)}stitching:
+  pitch: 3.38
+  seams:
+    - name: side
+      edges: [{{piece: front, edge: right}}, {{piece: back, edge: left}}]
+{seam_extra}"""
+
+
+def hole_centres(svg: Path) -> list[tuple[float, float]]:
+    """Each stitch hole is a small circle on SCORE; its centre is the mean of its samples."""
+    centres: list[tuple[float, float]] = []
+    for path in layer_paths(svg, "SCORE"):
+        xs, ys = [x for x, _ in path.points], [y for _, y in path.points]
+        centres.append(((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2))
+    return centres
+
+
+@dataclass(frozen=True)
+class GeneratedOutline:
+    design: str
+    width: float
+    height: float
+
+
+def _corner(radius: float) -> str:
+    return f", corner_radius: {radius}" if radius else ""
+
+
+@st.composite
+def outlines(draw: st.DrawFn) -> GeneratedOutline:
+    """A box whose corners may be rounded and whose top edge may bulge outward as an arc."""
+    mm = st.floats(min_value=10, max_value=300).map(lambda v: round(v, 2))
+    w, h = draw(mm), draw(mm)
+    x0, y0 = (
+        draw(st.floats(min_value=-500, max_value=500).map(lambda v: round(v, 2))) for _ in "xy"
+    )
+    radius = st.one_of(
+        st.just(0.0), st.floats(min_value=0.5, max_value=min(w, h) / 2).map(lambda v: round(v, 2))
+    )
+    tr, br, bl, tl = (draw(radius) for _ in range(4))
+    height = h
+    if draw(st.booleans()):
+        top_radius = draw(
+            st.floats(min_value=w / 2 + 0.01, max_value=4 * w).map(lambda v: round(v, 2))
+        )
+        top = f"{{type: arc, to: [{x0 + w}, {y0}], radius: {top_radius}, clockwise: true}}"
+        tr = tl = 0.0
+        height += top_radius - math.sqrt(top_radius**2 - (w / 2) ** 2)
+    else:
+        top = f"{{type: line, to: [{x0 + w}, {y0}]{_corner(tr)}}}"
+    design = f"""\
+name: generated
+pieces:
+  - name: piece
+    outline:
+      start: [{x0}, {y0}]
+      segments:
+        - {top}
+        - {{type: line, to: [{x0 + w}, {y0 + h}]{_corner(br)}}}
+        - {{type: line, to: [{x0}, {y0 + h}]{_corner(bl)}}}
+        - {{type: line, to: [{x0}, {y0}]{_corner(tl)}}}
+"""
+    return GeneratedOutline(design, w, height)

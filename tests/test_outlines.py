@@ -1,16 +1,16 @@
 import math
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 from hypothesis import given, settings
-from hypothesis import strategies as st
 
 from tests.helpers import (
+    GeneratedOutline,
     extent,
     layer_path_extents,
     layer_paths,
+    outlines,
     pattern_sheets,
     run_cli,
     write_design,
@@ -85,54 +85,6 @@ def test_curves_that_cannot_fit_are_rejected(tmp_path: Path, text: str, reason: 
     assert result.code == 2
     assert "pieces.0.outline: " in result.err
     assert reason in result.err
-
-
-@dataclass(frozen=True)
-class GeneratedOutline:
-    design: str
-    width: float
-    height: float
-
-
-def _corner(radius: float) -> str:
-    return f", corner_radius: {radius}" if radius else ""
-
-
-@st.composite
-def outlines(draw: st.DrawFn) -> GeneratedOutline:
-    """A box whose corners may be rounded and whose top edge may bulge outward as an arc."""
-    mm = st.floats(min_value=10, max_value=300).map(lambda v: round(v, 2))
-    w, h = draw(mm), draw(mm)
-    x0, y0 = (
-        draw(st.floats(min_value=-500, max_value=500).map(lambda v: round(v, 2))) for _ in "xy"
-    )
-    radius = st.one_of(
-        st.just(0.0), st.floats(min_value=0.5, max_value=min(w, h) / 2).map(lambda v: round(v, 2))
-    )
-    tr, br, bl, tl = (draw(radius) for _ in range(4))
-    height = h
-    if draw(st.booleans()):
-        top_radius = draw(
-            st.floats(min_value=w / 2 + 0.01, max_value=4 * w).map(lambda v: round(v, 2))
-        )
-        top = f"{{type: arc, to: [{x0 + w}, {y0}], radius: {top_radius}, clockwise: true}}"
-        tr = tl = 0.0
-        height += top_radius - math.sqrt(top_radius**2 - (w / 2) ** 2)
-    else:
-        top = f"{{type: line, to: [{x0 + w}, {y0}]{_corner(tr)}}}"
-    design = f"""\
-name: generated
-pieces:
-  - name: piece
-    outline:
-      start: [{x0}, {y0}]
-      segments:
-        - {top}
-        - {{type: line, to: [{x0 + w}, {y0 + h}]{_corner(br)}}}
-        - {{type: line, to: [{x0}, {y0 + h}]{_corner(bl)}}}
-        - {{type: line, to: [{x0}, {y0}]{_corner(tl)}}}
-"""
-    return GeneratedOutline(design, w, height)
 
 
 @settings(max_examples=50)

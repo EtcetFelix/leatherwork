@@ -9,38 +9,15 @@ import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
-from tests.helpers import ParsedPath, layer_paths, run_cli, write_design
-
-
-def piece(name: str, width: float, height: float, weight_oz: float | None = None) -> str:
-    """A rectangle whose right edge is named `right` and left edge `left`."""
-    material = (
-        f"    material: {{tannage: vegetable, weight_oz: {weight_oz}, temper: firm}}\n"
-        if weight_oz
-        else ""
-    )
-    return f"""\
-  - name: {name}
-{material}    outline:
-      start: [0, 0]
-      segments:
-        - {{type: line, to: [{width}, 0]}}
-        - {{type: line, to: [{width}, {height}], edge: right}}
-        - {{type: line, to: [0, {height}]}}
-        - {{type: line, to: [0, 0], edge: left}}
-"""
-
-
-def two_piece_seam(seam_extra: str = "", front_height: float = 60, back_height: float = 60) -> str:
-    return f"""\
-name: test item
-pieces:
-{piece("front", 100, front_height, 3)}{piece("back", 100, back_height, 3)}stitching:
-  pitch: 3.38
-  seams:
-    - name: side
-      edges: [{{piece: front, edge: right}}, {{piece: back, edge: left}}]
-{seam_extra}"""
+from tests.helpers import (
+    ParsedPath,
+    hole_centres,
+    layer_paths,
+    piece,
+    run_cli,
+    two_piece_seam,
+    write_design,
+)
 
 
 @pytest.mark.parametrize(
@@ -72,15 +49,6 @@ def test_seam_that_does_not_resolve_is_an_invalid_design(
 
     assert result.code == 2
     assert reason in result.err
-
-
-def hole_centres(svg: Path) -> list[tuple[float, float]]:
-    """Each stitch hole is a small circle on SCORE; its centre is the mean of its samples."""
-    centres: list[tuple[float, float]] = []
-    for path in layer_paths(svg, "SCORE"):
-        xs, ys = [x for x, _ in path.points], [y for _, y in path.points]
-        centres.append(((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2))
-    return centres
 
 
 def test_holes_are_drawn_on_score_along_each_stitch_line(tmp_path: Path) -> None:

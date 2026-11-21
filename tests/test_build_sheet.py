@@ -4,16 +4,12 @@ from pathlib import Path
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tests.helpers import rectangle_design, run_cli, write_design
+from leatherwork.renderers.build_sheet import CM2_PER_FT2
+from leatherwork.rules import CUTTING_WASTE
+from tests.helpers import rectangle_design, render_build_sheet, run_cli, write_design
 
+WASTE = 1 + CUTTING_WASTE.value / 100
 VEG_3OZ_FIRM = "material: {tannage: vegetable, weight_oz: 3, temper: firm}\n"
-
-
-def render_build_sheet(tmp_path: Path, design_text: str) -> str:
-    out_dir = tmp_path / "out"
-    result = run_cli("render", write_design(tmp_path, design_text), "-o", out_dir)
-    assert result.code == 0, result.err
-    return (out_dir / "build-sheet.md").read_text()
 
 
 def test_build_sheet_lists_item_leather_with_thickness_and_area(tmp_path: Path) -> None:
@@ -102,7 +98,7 @@ def test_leather_area_counts_every_copy_of_a_piece(width: int, height: int, quan
     net_cm2 = width * height * quantity / 100
     pieces = "front" if quantity == 1 else f"front x{quantity}"
     assert f"| {pieces} | {net_cm2:.1f} cm² " in sheet
-    assert f"| {net_cm2 * 1.15:.1f} cm² " in sheet
+    assert f"| {net_cm2 * WASTE:.1f} cm² " in sheet
 
 
 @given(
@@ -120,8 +116,8 @@ def test_leather_area_in_square_feet_agrees_with_square_centimetres(
         sheet = render_build_sheet(Path(tmp), design)
 
     net_cm2 = width * height * quantity / 100
-    net, with_waste = net_cm2 / 929.0304, net_cm2 * 1.15 / 929.0304
+    net, with_waste = net_cm2 / CM2_PER_FT2, net_cm2 * WASTE / CM2_PER_FT2
     assert (
-        f"| {net_cm2:.1f} cm² ({net:.2f} ft²) | {net_cm2 * 1.15:.1f} cm² ({with_waste:.2f} ft²) |"
+        f"| {net_cm2:.1f} cm² ({net:.2f} ft²) | {net_cm2 * WASTE:.1f} cm² ({with_waste:.2f} ft²) |"
         in sheet
     )

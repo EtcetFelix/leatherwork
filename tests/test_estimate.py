@@ -5,9 +5,7 @@ from pathlib import Path
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tests.helpers import rectangle_design
-from tests.test_construction import render_build_sheet, section
-from tests.test_pockets import card_slot, panel
+from tests.helpers import card_slot, panel, rectangle_design, render_build_sheet, section
 
 
 def minutes(sheet: str) -> int:

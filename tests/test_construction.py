@@ -1,7 +1,12 @@
 from pathlib import Path
 
-from tests.helpers import rectangle_design, run_cli, write_design
-from tests.test_pockets import card_slot
+from tests.helpers import (
+    card_slot,
+    rectangle_design,
+    render_build_sheet,
+    section,
+    step_blocks,
+)
 
 QUICK_SLOT = (
     "  - name: quick slot\n"
@@ -9,29 +14,6 @@ QUICK_SLOT = (
     "    seams: [left, bottom, right]\n"
     "    contents: {type: id-1-card, count: 2}\n"
 )
-
-
-def render_build_sheet(tmp_path: Path, design_text: str) -> str:
-    out_dir = tmp_path / "out"
-    result = run_cli("render", write_design(tmp_path, design_text), "-o", out_dir)
-    assert result.code == 0, result.err
-    return (out_dir / "build-sheet.md").read_text()
-
-
-def section(sheet: str, heading: str) -> str:
-    return sheet.split(f"## {heading}\n", 1)[1].split("\n## ", 1)[0]
-
-
-def step_blocks(sheet: str) -> list[tuple[str, str]]:
-    """(title, heading line plus its actions) for each numbered step, in order."""
-    blocks: list[tuple[str, str]] = []
-    for line in section(sheet, "Steps").splitlines():
-        if line[:1].isdigit():
-            blocks.append((line.split("**")[1], line + "\n"))
-        elif line.startswith("   - "):
-            title, text = blocks[-1]
-            blocks[-1] = (title, text + line + "\n")
-    return blocks
 
 
 def test_tools_name_the_stitching_iron_by_the_items_pitch(tmp_path: Path) -> None:

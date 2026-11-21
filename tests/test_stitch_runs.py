@@ -1,9 +1,15 @@
 from pathlib import Path
 
-from tests.helpers import layer_paths, run_cli, write_design
-from tests.test_construction import section, step_blocks
-from tests.test_pockets import card_slot
-from tests.test_seams import hole_centres, two_piece_seam
+from tests.helpers import (
+    card_slot,
+    hole_centres,
+    layer_paths,
+    run_cli,
+    section,
+    step_blocks,
+    two_piece_seam,
+    write_design,
+)
 
 
 def render(tmp_path: Path, text: str) -> Path:

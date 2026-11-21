@@ -7,44 +7,7 @@ import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from tests.helpers import run_cli, write_design
-
-
-def panel(name: str, width: float, height: float) -> str:
-    return f"""\
-  - name: {name}
-    outline:
-      start: [0, 0]
-      segments:
-        - {{type: line, to: [{width}, 0], edge: top}}
-        - {{type: line, to: [{width}, {height}], edge: right}}
-        - {{type: line, to: [0, {height}], edge: bottom}}
-        - {{type: line, to: [0, 0], edge: left}}
-"""
-
-
-def card_slot(front_width: float = 100, pocket: str = "") -> str:
-    """A front panel stitched to a back on three sides; the front's top edge is the opening."""
-    seams = "".join(
-        f"    - name: {side}\n"
-        f"      edges: [{{piece: front, edge: {side}}}, {{piece: back, edge: {side}}}]\n"
-        for side in ("left", "bottom", "right")
-    )
-    pocket = pocket or (
-        "  - name: quick slot\n"
-        "    opening: {piece: front, edge: top}\n"
-        "    seams: [left, bottom, right]\n"
-        "    contents: {type: id-1-card, count: 2}\n"
-    )
-    return f"""\
-name: card slot
-material: {{tannage: vegetable, weight_oz: 3, temper: firm}}
-pieces:
-{panel("front", front_width, 60)}{panel("back", front_width, 60)}stitching:
-  pitch: 3.38
-  seams:
-{seams}pockets:
-{pocket}"""
+from tests.helpers import card_slot, panel, run_cli, write_design
 
 
 def check(tmp_path: Path, text: str) -> str:
