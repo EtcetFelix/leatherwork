@@ -37,7 +37,7 @@ def step_blocks(sheet: str) -> list[tuple[str, str]]:
 def test_tools_name_the_stitching_iron_by_the_items_pitch(tmp_path: Path) -> None:
     tools = section(render_build_sheet(tmp_path, card_slot()), "Tools")
 
-    assert "- Stitching irons, 3.38 mm pitch (7.5 SPI): a 2-prong and a 4- or 6-prong" in tools
+    assert "- Stitching irons, 3.38 mm Pitch (7.5 SPI): a 2-prong and a 4- or 6-prong" in tools
     assert "- Contact cement" in tools
 
 
@@ -55,7 +55,7 @@ def test_steps_follow_the_canonical_order_and_glue_before_punching(tmp_path: Pat
     assert titles == [
         "Print the Pattern",
         "Cut",
-        "Finish the pocket openings",
+        "Finish the Pocket openings",
         "Glue the Seams",
         "Mark the Stitch Lines",
         "Punch the stitch holes",
@@ -70,7 +70,7 @@ def test_every_seam_is_glued_marked_punched_and_stitched(tmp_path: Path) -> None
     # Two 3 oz veg layers stack 2.4 mm, so the Stitch Line is 3.20 mm in (the minimum).
     assert (
         "Seam 'left' (front:left, back:left): glue 3.20 mm in from the edge; it closes "
-        "pocket 'quick slot', so keep glue out of it." in blocks["Glue the Seams"]
+        "Pocket 'quick slot', so keep glue out of it." in blocks["Glue the Seams"]
     )
     assert "Seam 'left': groove 3.20 mm in from the edge." in blocks["Mark the Stitch Lines"]
     assert "Seams left, bottom, right: 61 holes in one run" in blocks["Punch the stitch holes"]
@@ -86,8 +86,8 @@ def test_a_pocket_opening_is_finished_before_gluing_and_skipped_at_the_end(
     blocks = dict(step_blocks(render_build_sheet(tmp_path, card_slot())))
 
     assert (
-        "front:top (opening of pocket 'quick slot'): bevel, sand and burnish it now"
-        in (blocks["Finish the pocket openings"])
+        "front:top (opening of Pocket 'quick slot'): bevel, sand and burnish it now"
+        in (blocks["Finish the Pocket openings"])
     )
     assert "Already finished: front:top." in blocks["Finish the edges"]
 
@@ -110,9 +110,9 @@ def test_unstitched_edges_running_on_from_a_stepped_opening_are_finished_with_it
     blocks = dict(step_blocks(render_build_sheet(tmp_path, stepped)))
 
     assert (
-        "front:shoulder, front:step, front:top (opening of pocket 'quick slot'): "
+        "front:shoulder, front:step, front:top (opening of Pocket 'quick slot'): "
         "bevel, sand and burnish them now"
-    ) in blocks["Finish the pocket openings"]
+    ) in blocks["Finish the Pocket openings"]
     assert "Already finished: front:shoulder, front:step, front:top." in blocks["Finish the edges"]
 
 
@@ -132,7 +132,7 @@ def test_steps_cite_their_source_or_are_flagged_provisional(tmp_path: Path) -> N
     for title, text in blocks:
         heading = text.splitlines()[0]
         assert "(https://" in heading or "(**Provisional**: order not sourced" in heading, title
-    assert "(**Provisional**" in dict(blocks)["Finish the pocket openings"]
+    assert "(**Provisional**" in dict(blocks)["Finish the Pocket openings"]
 
 
 def test_thread_and_needles_are_sized_by_the_stitched_thickness(tmp_path: Path) -> None:
@@ -175,9 +175,9 @@ def test_every_provisional_value_used_is_still_flagged(tmp_path: Path) -> None:
     for name in (
         "cutting waste allowance",
         "stitch hole spacing allowed off the Pitch",
-        "pocket Clearance across the opening",
-        "pocket Clearance below the contents",
-        "pocket width taken up per mm",
+        "Pocket Clearance across the opening",
+        "Pocket Clearance below the contents",
+        "Pocket width taken up per mm",
     ):
         line = next(line for line in rules.splitlines() if name in line)
         assert line.endswith("(**Provisional Value**: verify on a Mock-up)"), line

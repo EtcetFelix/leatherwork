@@ -153,10 +153,13 @@ def corner_setback(previous: Point, corner: Point, following: Point, radius: flo
     return radius * math.tan(turn / 2)
 
 
+Tannage = Literal["vegetable", "chrome", "combination"]
+
+
 class Material(_Model):
     """Leather spec. Weight is in oz (1 oz = 1/64 in); the engine derives thickness in mm."""
 
-    tannage: Literal["vegetable", "chrome", "combination"]
+    tannage: Tannage
     weight_oz: float = Field(gt=0)
     temper: Literal["soft", "semi-soft", "medium", "firm"]
 
@@ -204,11 +207,11 @@ class Stitching(_Model):
 
 
 class Contents(_Model):
-    """What a pocket must hold: `count` of one standard thing."""
+    """What a Pocket must hold: `count` of one standard thing."""
 
     type: Literal["id-1-card"] = Field(
         description="id-1-card: a bank card, 85.60 x 53.98 x 0.76 mm (ISO/IEC 7810 ID-1), "
-        "entering the pocket long edge first."
+        "entering the Pocket long edge first."
     )
     count: int = Field(ge=1)
 
@@ -230,7 +233,7 @@ class Pocket(_Model):
     name: str = Field(min_length=1)
     opening: EdgeRef = Field(description="The unstitched edge the contents go in through.")
     seams: list[str] = Field(
-        min_length=1, description="Names of the Seams that close the pocket's other sides."
+        min_length=1, description="Names of the Seams that close the Pocket's other sides."
     )
     contents: Contents
     reveal: float = Field(

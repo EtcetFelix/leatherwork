@@ -51,7 +51,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Binder clips
 - Stitch groover
 - Wing dividers
-- Stitching irons, 3 mm pitch (8.5 SPI): a 2-prong and a 4- or 6-prong
+- Stitching irons, 3 mm Pitch (8.5 SPI): a 2-prong and a 4- or 6-prong
 - Mallet
 - Poundo board
 - Harness needles x2, size 0-2
@@ -66,16 +66,16 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: back x1, middle x1, quick x1.
-3. **Finish the pocket openings** (**Provisional**: order not sourced; verify on a Mock-up)
-   - middle:mouth (opening of pocket 'main'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
-   - quick:shoulder, quick:step, quick:mouth (opening of pocket 'quick slot'): bevel, sand and burnish them now; once its Seams are stitched they are hard to reach.
+3. **Finish the Pocket openings** (**Provisional**: order not sourced; verify on a Mock-up)
+   - middle:mouth (opening of Pocket 'main'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
+   - quick:shoulder, quick:step, quick:mouth (opening of Pocket 'quick slot'): bevel, sand and burnish them now; once its Seams are stitched they are hard to reach.
 4. **Glue the Seams** (https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
    - Rough up any grain to be glued. Spread a thin coat of contact cement on both surfaces, only between the edge and the Stitch Line; wait until tacky, then press together.
-   - Seam 'left upper' (back:left upper, middle:left upper): glue 3.20 mm in from the edge; it closes pocket 'main', so keep glue out of it.
-   - Seam 'left lower' (back:left lower, middle:left lower, quick:left): glue 3.20 mm in from the edge; it closes pocket 'main', 'quick slot', so keep glue out of it.
-   - Seam 'bottom' (back:bottom, middle:bottom, quick:bottom): glue 3.20 mm in from the edge; it closes pocket 'main', 'quick slot', so keep glue out of it.
-   - Seam 'right lower' (back:right lower, middle:right lower, quick:right): glue 3.20 mm in from the edge; it closes pocket 'main', 'quick slot', so keep glue out of it.
-   - Seam 'right upper' (back:right upper, middle:right upper): glue 3.20 mm in from the edge; it closes pocket 'main', so keep glue out of it.
+   - Seam 'left upper' (back:left upper, middle:left upper): glue 3.20 mm in from the edge; it closes Pocket 'main', so keep glue out of it.
+   - Seam 'left lower' (back:left lower, middle:left lower, quick:left): glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
+   - Seam 'bottom' (back:bottom, middle:bottom, quick:bottom): glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
+   - Seam 'right lower' (back:right lower, middle:right lower, quick:right): glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
+   - Seam 'right upper' (back:right upper, middle:right upper): glue 3.20 mm in from the edge; it closes Pocket 'main', so keep glue out of it.
 5. **Mark the Stitch Lines** (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
    - Seam 'left upper': groove 3.20 mm in from the edge.
    - Seam 'left lower': groove 3.20 mm in from the edge.
@@ -105,7 +105,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card height: 53.98 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card thickness: 0.76 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
-- pocket Clearance across the opening: 3 mm (**Provisional Value**: verify on a Mock-up)
-- pocket Clearance below the contents: 2 mm (**Provisional Value**: verify on a Mock-up)
-- pocket width taken up per mm of content stack thickness: 1 mm/mm (**Provisional Value**: verify on a Mock-up)
+- Pocket Clearance across the opening: 3 mm (**Provisional Value**: verify on a Mock-up)
+- Pocket Clearance below the contents: 2 mm (**Provisional Value**: verify on a Mock-up)
+- Pocket width taken up per mm of content stack thickness: 1 mm/mm (**Provisional Value**: verify on a Mock-up)
 - stitched thickness up to which 0.6-0.8 mm thread and size 0-2 harness needles suit: 4 mm (https://tandyleather.com/blogs/tandy-blog/how-to-choose-the-right-thread-and-needle-size-for-hand-sewing-leather)

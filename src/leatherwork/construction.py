@@ -1,14 +1,15 @@
 """Construction: the ordered steps and tool kit for making an Item, derived from its Design.
 
 Steps follow the research's canonical order (docs/research/01 §3): cut, finish the edges a
-pocket hides, glue, mark, punch, stitch, finish the edges. A step appears only when the Design
+Pocket hides, glue, mark, punch, stitch, finish the edges. A step appears only when the Design
 needs it, and its tools are the tool kit.
 """
 
 from dataclasses import dataclass
 
-from leatherwork.design import Design, Piece, Pocket
+from leatherwork.design import Design, Piece, Pocket, Tannage
 from leatherwork.rules import (
+    STITCH_OFFSET_MIN,
     THREAD_FOR_MEDIUM_STACK,
     THREAD_FOR_THICK_STACK,
     THREAD_FOR_THIN_STACK,
@@ -19,18 +20,12 @@ from leatherwork.rules import (
 from leatherwork.stitching import SeamLayout, StitchRun, seam_layouts, stitch_runs
 
 _ATKINSON = "https://www.ianatkinson.net/leather/learn/leatherguide.htm"
-_WEAVER_SEWING = "https://weaverleathersupply.com/pages/hand-sewing-leather"
-_WEAVER_GROOVER = "https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained"
 _WEAVER_BURNISHING = "https://www.weaverleathersupply.com/pages/burnishing-leather"
 _TANDY_CEMENT = "https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement"
-
 _IDENTITY_CHROME = (
     "https://cdn.shopify.com/s/files/1/0577/8253/4343/files/"
     "Identity_Guides_Edge_Finishing_Chrome_Leaher.pdf"
 )
-
-_BURNISH_TOOLS = ("Edge beveler", "Sandpaper", "Slicker", "Tokonole or gum tragacanth")
-_PAINT_TOOLS = ("Sandpaper", "Edge paint")
 
 
 @dataclass(frozen=True)
@@ -40,30 +35,61 @@ class Step:
     """URLs backing the step and its place in the order; none marks it provisional."""
     actions: tuple[str, ...]
     tools: tuple[str, ...]
+    rules: tuple[Rule, ...] = ()
+    """Rules the step applies, for the Build Sheet to cite or flag."""
 
 
-def _chrome(design: Design, piece: Piece) -> bool:
+def _cited(*rules: Rule) -> tuple[str, ...]:
+    """The sources behind rules a step's method comes from."""
+    return tuple(dict.fromkeys(rule.source for rule in rules if rule.source))
+
+
+@dataclass(frozen=True)
+class _EdgeFinish:
+    how: str
+    tools: tuple[str, ...]
+    source: str
+
+
+_BURNISH = _EdgeFinish(
+    "bevel, sand and burnish",
+    ("Edge beveler", "Sandpaper", "Slicker", "Tokonole or gum tragacanth"),
+    _WEAVER_BURNISHING,
+)
+_PAINT = _EdgeFinish("sand and paint", ("Sandpaper", "Edge paint"), _IDENTITY_CHROME)
+
+_EDGE_FINISH: dict[Tannage | None, _EdgeFinish] = {
+    "vegetable": _BURNISH,
+    "combination": _BURNISH,
+    None: _BURNISH,
+    "chrome": _PAINT,
+}
+"""How a Piece's edges are finished, by its leather's tannage (None: unspecified)."""
+
+
+def _edge_finish(design: Design, piece: Piece) -> _EdgeFinish:
     material = design.material_for(piece)
-    return material is not None and material.tannage == "chrome"
+    return _EDGE_FINISH[material.tannage if material else None]
 
 
 def _edges(layout: SeamLayout) -> str:
     return ", ".join(f"{line.piece}:{line.edge}" for line in layout.lines)
 
 
-def _thread_and_needles(layouts: list[SeamLayout], used: list[Rule]) -> tuple[str, str]:
+def _thread_and_needles(layouts: list[SeamLayout]) -> tuple[str, str, tuple[Rule, ...]]:
     stacks = [layout.stack_mm for layout in layouts if layout.stack_mm is not None]
     if len(stacks) < len(layouts):
-        return "Thread (set the material to size it)", "Harness needles x2"
+        return "Thread (set the material to size it)", "Harness needles x2", ()
     stack = max(stacks)
     if stack <= THREAD_FOR_THIN_STACK.value:
-        used.append(THREAD_FOR_THIN_STACK)
-        return "Thread, 0.4-0.6 mm", "Harness needles x2, size 2-4"
+        return "Thread, 0.4-0.6 mm", "Harness needles x2, size 2-4", (THREAD_FOR_THIN_STACK,)
     if stack <= THREAD_FOR_MEDIUM_STACK.value:
-        used.append(THREAD_FOR_MEDIUM_STACK)
-        return "Thread, 0.6-0.8 mm", "Harness needles x2, size 0-2"
-    used.append(THREAD_FOR_THICK_STACK)
-    return "Thread, 1.0 mm or heavier", "Harness needles x2, to suit the thread"
+        return "Thread, 0.6-0.8 mm", "Harness needles x2, size 0-2", (THREAD_FOR_MEDIUM_STACK,)
+    return (
+        "Thread, 1.0 mm or heavier",
+        "Harness needles x2, to suit the thread",
+        (THREAD_FOR_THICK_STACK,),
+    )
 
 
 def _print_step() -> Step:
@@ -92,10 +118,6 @@ def _cut_step(design: Design) -> Step:
     )
 
 
-def _edge_finish(chrome: bool) -> str:
-    return "sand and paint" if chrome else "bevel, sand and burnish"
-
-
 def _opening_edges(design: Design, pocket: Pocket) -> list[str]:
     """The opening edge plus the named, unstitched edges running on from it either way.
 
@@ -120,15 +142,15 @@ def _pocket_openings_step(design: Design) -> Step | None:
     actions: list[str] = []
     tools: list[str] = []
     for pocket in design.pockets:
-        chrome = _chrome(design, design.piece(pocket.opening.piece))
+        finish = _edge_finish(design, design.piece(pocket.opening.piece))
         edges = _opening_edges(design, pocket)
         actions.append(
-            f"{', '.join(edges)} (opening of pocket '{pocket.name}'): {_edge_finish(chrome)} "
+            f"{', '.join(edges)} (opening of Pocket '{pocket.name}'): {finish.how} "
             f"{'them' if len(edges) > 1 else 'it'} now; once its Seams are stitched "
             f"{'they are' if len(edges) > 1 else 'it is'} hard to reach."
         )
-        tools += _PAINT_TOOLS if chrome else _BURNISH_TOOLS
-    return Step("Finish the pocket openings", (), tuple(actions), tuple(tools))
+        tools += finish.tools
+    return Step("Finish the Pocket openings", (), tuple(actions), tuple(tools))
 
 
 def _punch_run(run: StitchRun) -> str:
@@ -140,7 +162,7 @@ def _punch_run(run: StitchRun) -> str:
     return f"Seams {run.name}: {run.holes} holes in one run ({counts})."
 
 
-def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> list[Step]:
+def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
     if not layouts:
         return []
     closes = {
@@ -152,14 +174,14 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
         names = closes[layout.seam.name]
         if not names:
             return ""
-        return f"; it closes pocket {', '.join(repr(n) for n in names)}, so keep glue out of it"
+        pockets = f"Pocket{'s' if len(names) > 1 else ''} {', '.join(repr(n) for n in names)}"
+        return f"; it closes {pockets}, so keep glue out of it"
 
-    used += [THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN]
     runs = stitch_runs(layouts)
-    thread, needles = _thread_and_needles(layouts, used)
+    thread, needles, thread_rules = _thread_and_needles(layouts)
     pitch = layouts[0].pitch
     spi = 25.4 / pitch
-    iron = f"Stitching irons, {pitch:g} mm pitch ({spi:.1f} SPI): a 2-prong and a 4- or 6-prong"
+    iron = f"Stitching irons, {pitch:g} mm Pitch ({spi:.1f} SPI): a 2-prong and a 4- or 6-prong"
     glue = Step(
         "Glue the Seams",
         (_TANDY_CEMENT,),
@@ -177,7 +199,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
     )
     mark = Step(
         "Mark the Stitch Lines",
-        (_WEAVER_GROOVER,),
+        _cited(STITCH_OFFSET_MIN),
         tuple(
             f"Seam '{layout.seam.name}': groove {layout.offset:.2f} mm in from the edge."
             for layout in layouts
@@ -186,7 +208,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
     )
     punch = Step(
         "Punch the stitch holes",
-        (_WEAVER_SEWING,),
+        _cited(THREAD_PER_SEAM_LENGTH),
         (
             "Punch through the glued layers with the iron held upright, starting at the "
             "corners and working outward; use the 2-prong on curves.",
@@ -196,7 +218,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
     )
     stitch = Step(
         "Saddle stitch",
-        (_WEAVER_SEWING,),
+        _cited(THREAD_PER_SEAM_LENGTH),
         (
             "Thread a needle on each end, cross both through every hole, backstitch 3-4 "
             "holes to finish, then hammer the stitches flat.",
@@ -208,35 +230,39 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
             ),
         ),
         (needles, thread, "Stitching pony or clamp", "Scissors"),
+        (THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN, *thread_rules),
     )
     return [glue, mark, punch, stitch]
 
 
 def _edges_step(design: Design) -> Step:
     done = [edge for pocket in design.pockets for edge in _opening_edges(design, pocket)]
-    actions: list[str] = []
-    tools: list[str] = []
-    sources: list[str] = []
-    for chrome in (False, True):
-        names = [piece.name for piece in design.pieces if _chrome(design, piece) == chrome]
-        if names:
-            actions.append(
-                f"{', '.join(names)}: trim the edges flush, then {_edge_finish(chrome)} them."
-            )
-            tools += _PAINT_TOOLS if chrome else _BURNISH_TOOLS
-            sources.append(_IDENTITY_CHROME if chrome else _WEAVER_BURNISHING)
+    finishes: dict[_EdgeFinish, list[str]] = {}
+    for piece in design.pieces:
+        finishes.setdefault(_edge_finish(design, piece), []).append(piece.name)
+    # Burnished Pieces first, then painted, whatever order the Design lists them in.
+    ordered = [(f, finishes[f]) for f in dict.fromkeys(_EDGE_FINISH.values()) if f in finishes]
+    actions = [
+        f"{', '.join(names)}: trim the edges flush, then {finish.how} them."
+        for finish, names in ordered
+    ]
     if done:
         actions.append(f"Already finished: {', '.join(done)}.")
-    return Step("Finish the edges", tuple(sources), tuple(actions), tuple(tools))
+    return Step(
+        "Finish the edges",
+        tuple(finish.source for finish, _ in ordered),
+        tuple(actions),
+        tuple(tool for finish, _ in ordered for tool in finish.tools),
+    )
 
 
-def construction_steps(design: Design, used: list[Rule]) -> list[Step]:
-    """The ordered steps for this Design; rules they apply are appended to `used`."""
+def construction_steps(design: Design) -> list[Step]:
+    """The ordered steps for this Design."""
     openings = _pocket_openings_step(design)
     return [
         _print_step(),
         _cut_step(design),
         *([openings] if openings else []),
-        *_seam_steps(design, seam_layouts(design), used),
+        *_seam_steps(design, seam_layouts(design)),
         _edges_step(design),
     ]

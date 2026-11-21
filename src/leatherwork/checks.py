@@ -13,7 +13,7 @@ from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import TEST_SQUARE_MM, Paper, Sheet, read_sheets
 from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
-from leatherwork.tolerances import LENGTH_MM
+from leatherwork.tolerances import LENGTH_MM, PRINTED_SQUARE_MM
 
 
 @dataclass(frozen=True)
@@ -108,7 +108,7 @@ def stitch_line_offset(pattern: Pattern) -> list[CheckResult]:
 
 
 def pocket_fit_check(pattern: Pattern) -> list[CheckResult]:
-    """Check 5: each pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
+    """Check 5: each Pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
     design = pattern.design
     results: list[CheckResult] = []
     for fit in pocket_fits(design):
@@ -174,7 +174,7 @@ def mockup_sheet(pattern: Pattern) -> list[CheckResult]:
 
 def _square_ok(sheet: Sheet) -> bool:
     size = sheet.test_square_mm
-    return size is not None and all(abs(side - TEST_SQUARE_MM) < 0.005 for side in size)
+    return size is not None and all(abs(side - TEST_SQUARE_MM) < PRINTED_SQUARE_MM for side in size)
 
 
 def test_square(pattern: Pattern) -> list[CheckResult]:

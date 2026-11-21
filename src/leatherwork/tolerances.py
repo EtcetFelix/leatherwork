@@ -5,3 +5,6 @@ LENGTH_MM = 0.001
 
 ANGLE_RAD = 1e-9
 """Directions closer than this are treated as parallel."""
+
+PRINTED_SQUARE_MM = 0.005
+"""A printed test square passes when it measures 25.00 mm to two decimals."""

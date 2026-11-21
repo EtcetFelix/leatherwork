@@ -171,8 +171,8 @@ def test_build_sheet_lists_pockets_and_flags_clearance_as_provisional(tmp_path: 
         "| 93.6 x 56.8 mm | 90.1 x 56.0 mm |" in sheet
     )
     rules = sheet.split("## Rules used", 1)[1]
-    assert "pocket Clearance across the opening: 3 mm (**Provisional Value**" in rules
-    assert "pocket Clearance below the contents: 2 mm (**Provisional Value**" in rules
+    assert "Pocket Clearance across the opening: 3 mm (**Provisional Value**" in rules
+    assert "Pocket Clearance below the contents: 2 mm (**Provisional Value**" in rules
     assert "ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)" in rules
 
 

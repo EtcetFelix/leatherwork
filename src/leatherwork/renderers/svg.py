@@ -10,6 +10,7 @@ from xml.sax.saxutils import escape
 
 from leatherwork.design import Design, Piece, Point
 from leatherwork.geometry import ArcTo, Path, arc_angles, arc_center, outline_path, path_bounds
+from leatherwork.renderers.numbers import number
 from leatherwork.stitching import holes_by_piece
 
 LAYERS = ("CUT", "SCORE", "ENGRAVE", "GUIDE")
@@ -20,7 +21,8 @@ HOLE_MARK_RADIUS_MM = 0.5
 
 
 def fmt(value: float) -> str:
-    return f"{round(value, 3) + 0.0:.3f}"
+    """SVG coordinates to 0.001 mm."""
+    return number(value, 3)
 
 
 def _xy(point: Point, dx: float, dy: float) -> str:

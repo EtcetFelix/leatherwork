@@ -1,10 +1,13 @@
 """Build Sheet renderer: deterministic Markdown for the maker."""
 
+from dataclasses import dataclass
+
 from leatherwork.construction import Step, construction_steps
 from leatherwork.design import Design, Material
 from leatherwork.geometry import area_mm2
 from leatherwork.pockets import RULES as POCKET_RULES
 from leatherwork.pockets import pocket_fits
+from leatherwork.renderers.numbers import number
 from leatherwork.rules import (
     CUTTING_WASTE,
     HOLE_SPACING_TOLERANCE,
@@ -19,18 +22,20 @@ from leatherwork.rules import (
 from leatherwork.stitching import seam_layouts, stitch_runs
 
 
-def _num(value: float) -> str:
-    return f"{value:g}"
+@dataclass(frozen=True)
+class _Section:
+    lines: list[str]
+    rules: tuple[Rule, ...] = ()
+    """Rules the section applies, for "Rules used" to cite or flag."""
 
 
-def _materials_section(design: Design, used: list[Rule]) -> list[str]:
+def _materials_section(design: Design) -> _Section:
     groups: dict[Material | None, list[tuple[str, float]]] = {}
     for piece in design.pieces:
         name = piece.name if piece.quantity == 1 else f"{piece.name} x{piece.quantity}"
         groups.setdefault(design.material_for(piece), []).append(
             (name, area_mm2(piece.outline) * piece.quantity)
         )
-    used += [OZ_TO_MM, CUTTING_WASTE]
     waste = 1 + CUTTING_WASTE.value / 100
     lines = [
         "## Materials",
@@ -44,32 +49,24 @@ def _materials_section(design: Design, used: list[Rule]) -> list[str]:
         else:
             thickness = material.weight_oz * OZ_TO_MM.value
             tannage, temper = material.tannage, material.temper
-            weight = f"{_num(material.weight_oz)} oz ({thickness:.2f} mm)"
+            weight = f"{number(material.weight_oz)} oz ({number(thickness, 2)} mm)"
         names = ", ".join(name for name, _ in pieces)
         net_cm2 = sum(area for _, area in pieces) / 100
         lines.append(
             f"| {tannage} | {weight} | {temper} | {names} "
-            f"| {net_cm2:.1f} cm² | {net_cm2 * waste:.1f} cm² |"
+            f"| {number(net_cm2, 1)} cm² | {number(net_cm2 * waste, 1)} cm² |"
         )
-    return lines
+    return _Section(lines, (OZ_TO_MM, CUTTING_WASTE))
 
 
-def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
+def _stitching_section(design: Design) -> _Section | None:
     if design.stitching is None:
-        return []
+        return None
     layouts = seam_layouts(design)
-    used += [
-        STITCH_OFFSET_MIN,
-        STITCH_OFFSET_MAX,
-        STITCH_OFFSET_PER_THICKNESS,
-        HOLE_SPACING_TOLERANCE,
-        THREAD_PER_SEAM_LENGTH,
-        THREAD_TAIL_PER_RUN,
-    ]
     lines = [
         "## Stitching",
         "",
-        f"Pitch: {design.stitching.pitch:g} mm (one stitching iron for the Item).",
+        f"Pitch: {number(design.stitching.pitch)} mm (one stitching iron for the Item).",
         "",
         "| Seam | Edges | Stitch Line offset | Stitch Line | Holes per edge | Thread |",
         "|---|---|---|---|---|---|",
@@ -80,8 +77,8 @@ def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
         longest = max(line.length for line in layout.lines)
         thread = longest * THREAD_PER_SEAM_LENGTH.value
         lines.append(
-            f"| {layout.seam.name} | {edges} | {layout.offset:.2f} mm | {longest:.1f} mm "
-            f"| {len(layout.lines[0].holes)} | {thread:.0f} mm |"
+            f"| {layout.seam.name} | {edges} | {number(layout.offset, 2)} mm "
+            f"| {number(longest, 1)} mm | {len(layout.lines[0].holes)} | {number(thread, 0)} mm |"
         )
     lines += [
         "",
@@ -92,18 +89,26 @@ def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
         "| Stitching run | Holes | Stitch Line | Thread |",
         "|---|---|---|---|",
         *(
-            f"| {run.name} | {run.holes} | {run.length:.1f} mm | {run.thread:.0f} mm |"
+            f"| {run.name} | {run.holes} | {number(run.length, 1)} mm "
+            f"| {number(run.thread, 0)} mm |"
             for run in stitch_runs(layouts)
         ),
     ]
-    return lines
+    rules = (
+        STITCH_OFFSET_MIN,
+        STITCH_OFFSET_MAX,
+        STITCH_OFFSET_PER_THICKNESS,
+        HOLE_SPACING_TOLERANCE,
+        THREAD_PER_SEAM_LENGTH,
+        THREAD_TAIL_PER_RUN,
+    )
+    return _Section(lines, rules)
 
 
-def _pockets_section(design: Design, used: list[Rule]) -> list[str]:
+def _pockets_section(design: Design) -> _Section | None:
     fits = pocket_fits(design)
     if not fits:
-        return []
-    used += POCKET_RULES
+        return None
     lines = [
         "## Pockets",
         "",
@@ -117,40 +122,43 @@ def _pockets_section(design: Design, used: list[Rule]) -> list[str]:
         pocket = fit.pocket
         lines.append(
             f"| {pocket.name} | {pocket.contents.describe()} "
-            f"| {fit.stack_mm:.2f} mm | {pocket.opening.piece}:{pocket.opening.edge} "
-            f"| {', '.join(pocket.seams)} | {fit.width:.1f} x {fit.depth:.1f} mm "
-            f"| {fit.needed_width:.1f} x {fit.needed_depth:.1f} mm |"
+            f"| {number(fit.stack_mm, 2)} mm | {pocket.opening.piece}:{pocket.opening.edge} "
+            f"| {', '.join(pocket.seams)} | {number(fit.width, 1)} x {number(fit.depth, 1)} mm "
+            f"| {number(fit.needed_width, 1)} x {number(fit.needed_depth, 1)} mm |"
         )
-    return lines
+    return _Section(lines, POCKET_RULES)
 
 
-def _tools_section(steps: list[Step]) -> list[str]:
+def _tools_section(steps: list[Step]) -> _Section:
     tools = dict.fromkeys(tool for step in steps for tool in step.tools)
-    return ["## Tools", "", *(f"- {tool}" for tool in tools)]
+    return _Section(["## Tools", "", *(f"- {tool}" for tool in tools)])
 
 
-def _steps_section(steps: list[Step]) -> list[str]:
+def _steps_section(steps: list[Step]) -> _Section:
     lines = ["## Steps", ""]
-    for number, step in enumerate(steps, 1):
+    for n, step in enumerate(steps, 1):
         where = ", ".join(step.sources) or "**Provisional**: order not sourced; verify on a Mock-up"
-        lines.append(f"{number}. **{step.title}** ({where})")
+        lines.append(f"{n}. **{step.title}** ({where})")
         lines += [f"   - {action}" for action in step.actions]
-    return lines
+    return _Section(lines, tuple(rule for step in steps for rule in step.rules))
 
 
-def _rules_section(used: list[Rule]) -> list[str]:
+def _rules_section(sections: list[_Section]) -> _Section:
     lines = ["## Rules used", ""]
-    for rule in dict.fromkeys(used):
+    for rule in dict.fromkeys(rule for section in sections for rule in section.rules):
         where = "**Provisional Value**: verify on a Mock-up" if rule.provisional else rule.source
-        lines.append(f"- {rule.name}: {_num(rule.value)} {rule.unit} ({where})")
-    return lines
+        lines.append(f"- {rule.name}: {number(rule.value)} {rule.unit} ({where})")
+    return _Section(lines)
 
 
 def render_build_sheet(design: Design) -> str:
-    used: list[Rule] = []
-    sections = [[f"# Build Sheet: {design.name}"], _materials_section(design, used)]
-    sections += [s for s in [_stitching_section(design, used), _pockets_section(design, used)] if s]
-    steps = construction_steps(design, used)
-    sections += [_tools_section(steps), _steps_section(steps)]
-    sections.append(_rules_section(used))
-    return "\n\n".join("\n".join(section) for section in sections) + "\n"
+    steps = construction_steps(design)
+    sections = [
+        _Section([f"# Build Sheet: {design.name}"]),
+        _materials_section(design),
+        *(s for s in (_stitching_section(design), _pockets_section(design)) if s),
+        _tools_section(steps),
+        _steps_section(steps),
+    ]
+    sections.append(_rules_section(sections))
+    return "\n\n".join("\n".join(section.lines) for section in sections) + "\n"

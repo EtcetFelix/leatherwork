@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from leatherwork.design import Design, Point
 from leatherwork.geometry import ArcTo, arc_center, bounds
+from leatherwork.renderers.numbers import number
 from leatherwork.renderers.svg import LAYERS, PieceDrawing, piece_drawings
 from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
 
@@ -52,7 +53,9 @@ PAPERS = (A4, LETTER)
 
 
 def _num(value: float) -> str:
-    return f"{round(value, 4) + 0.0:.4f}"
+    """PDF operands to 0.0001, finer than the SVG's 0.001 mm so mm-to-point scaling adds no
+    visible rounding."""
+    return number(value, 4)
 
 
 def tile_count(length_mm: float, window_mm: float) -> int:
@@ -236,9 +239,9 @@ def _pdf_document(pages: list[str], paper: Paper) -> bytes:
         objects.append(f"<< /Length {len(stream)} >>\nstream\n{content}\nendstream")
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     offsets: list[int] = []
-    for number, body in enumerate(objects, start=1):
+    for object_number, body in enumerate(objects, start=1):
         offsets.append(len(out))
-        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+        out += f"{object_number} 0 obj\n{body}\nendobj\n".encode("latin-1")
     xref = len(out)
     out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
     out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
@@ -306,7 +309,7 @@ def render_pdf(design: Design, paper: Paper) -> bytes:
     ops = [_drawing_ops(drawing) for drawing in drawings]
     sheets = layout_sheets(drawings, paper)
     pages: list[str] = []
-    for number, views in enumerate(sheets, start=1):
+    for sheet_number, views in enumerate(sheets, start=1):
         placed: list[str] = []
         note = ""
         for view in views:
@@ -327,7 +330,7 @@ def render_pdf(design: Design, paper: Paper) -> bytes:
                 "Q",
                 "EMC",
             ]
-        pages.append(_page_content(paper, placed, number, len(sheets), note))
+        pages.append(_page_content(paper, placed, sheet_number, len(sheets), note))
     return _pdf_document(pages, paper)
 
 
