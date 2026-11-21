@@ -11,6 +11,7 @@ from pathlib import Path
 
 from leatherwork.checks import CheckResult, blocking_failures, run_checks
 from leatherwork.design import DesignError, design_json_schema, load_design
+from leatherwork.renderers.pdf import PAPERS, render_pdf
 from leatherwork.renderers.svg import render_svg
 
 EXIT_CHECK_FAILED = 1
@@ -78,5 +79,12 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_CHECK_FAILED
     output: Path = args.output
     output.mkdir(parents=True, exist_ok=True)
-    (output / "pattern.svg").write_text(render_svg(design))
+    svg = render_svg(design)
+    (output / "pattern.svg").write_text(svg)
+    for paper in PAPERS:
+        (output / f"pattern-{paper.name.lower()}.pdf").write_bytes(render_pdf(svg, paper))
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
