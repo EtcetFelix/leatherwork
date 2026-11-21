@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Net area and area with waste shown in cm² and ft² (1 ft² = 929.0304 cm²)
-- [ ] Property test: the two units agree for any Design
-- [ ] Card holder reference re-rendered
+- [x] Net area and area with waste shown in cm² and ft² (1 ft² = 929.0304 cm²)
+- [x] Property test: the two units agree for any Design
+- [x] Card holder reference re-rendered
