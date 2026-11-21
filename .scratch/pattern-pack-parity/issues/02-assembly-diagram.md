@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Page 1 of the A4 and Letter PDFs is the assembly diagram; the 1:1 Pattern pages follow
-- [ ] The diagram is clearly marked "not to scale" and carries no test square, so it can't be mistaken for a cutting sheet
-- [ ] Checks 6 and 7 still judge only the 1:1 sheets
-- [ ] Every Piece and Seam in the Design appears on the diagram (test from the PDF)
-- [ ] Output stays deterministic; card holder reference re-rendered
+- [x] Page 1 of the A4 and Letter PDFs is the assembly diagram; the 1:1 Pattern pages follow
+- [x] The diagram is clearly marked "not to scale" and carries no test square, so it can't be mistaken for a cutting sheet
+- [x] Checks 6 and 7 still judge only the 1:1 sheets
+- [x] Every Piece and Seam in the Design appears on the diagram (test from the PDF)
+- [x] Output stays deterministic; card holder reference re-rendered
