@@ -91,20 +91,18 @@ SIDES = ("left", "bottom", "right", "top")
     # Stitch Lines run 3.2 mm in from each corner, so 6.4 + 3k mm sides hold whole Pitches.
     height=st.integers(min_value=5, max_value=25).map(lambda k: 6.4 + 3 * k),
     extra_height=st.integers(min_value=1, max_value=20).map(lambda k: 3.0 * k),
-    stitched=st.integers(min_value=1, max_value=len(SIDES) - 1),
-    data=st.data(),
+    stitched=st.integers(min_value=1, max_value=len(SIDES)),
 )
-def test_adding_seams_or_holes_never_lowers_the_estimate(
-    height: float, extra_height: float, stitched: int, data: st.DataObject
+def test_adding_holes_or_pieces_never_lowers_the_estimate(
+    height: float, extra_height: float, stitched: int
 ) -> None:
     sides = SIDES[:stitched]
-    extra_side = data.draw(st.sampled_from(SIDES[stitched:]))
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         designs = {
             "base": stack(2, height, sides),
             "more holes": stack(2, height + extra_height, sides),
-            "more seams": stack(2, height, (*sides, extra_side)),
+            "more pieces": stack(3, height, sides),
         }
         times = {}
         for label, text in designs.items():
@@ -112,4 +110,4 @@ def test_adding_seams_or_holes_never_lowers_the_estimate(
             times[label] = minutes(render_build_sheet(root / label, text))
 
     assert times["more holes"] >= times["base"]
-    assert times["more seams"] >= times["base"]
+    assert times["more pieces"] >= times["base"]

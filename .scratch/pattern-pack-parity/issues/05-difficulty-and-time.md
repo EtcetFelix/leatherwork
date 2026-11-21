@@ -8,5 +8,5 @@
 
 - [x] Time estimate is computed from the Design's counts using per-task rates that are Rules, each cited or flagged as a Provisional Value
 - [x] Difficulty level comes from named thresholds, not a free guess, and is explained in one line
-- [x] Adding Seams or holes never lowers the estimate (property test)
+- [x] Adding holes or Pieces never lowers the estimate (property test). Adding a Seam may lower it: stacked edges are finished once, so a Seam can remove more edge-finishing time than its gluing and stitching add
 - [x] Card holder reference re-rendered
