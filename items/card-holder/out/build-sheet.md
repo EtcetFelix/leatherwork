@@ -4,8 +4,8 @@
 
 | Tannage | Weight | Temper | Pieces | Net area | With waste |
 |---|---|---|---|---|---|
-| vegetable | 3 oz (1.20 mm) | firm | back | 61.7 cm² | 71.0 cm² |
-| vegetable | 2 oz (0.80 mm) | medium | middle, quick | 84.6 cm² | 97.3 cm² |
+| vegetable | 3 oz (1.20 mm) | firm | back | 61.7 cm² (0.07 ft²) | 71.0 cm² (0.08 ft²) |
+| vegetable | 2 oz (0.80 mm) | medium | middle, quick | 84.6 cm² (0.09 ft²) | 97.3 cm² (0.10 ft²) |
 
 ## Stitching
 

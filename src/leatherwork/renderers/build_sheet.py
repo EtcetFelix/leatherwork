@@ -21,6 +21,13 @@ from leatherwork.rules import (
 )
 from leatherwork.stitching import seam_layouts, stitch_runs
 
+CM2_PER_FT2 = 929.0304
+"""Exact by definition (1 ft = 30.48 cm); US leather is sold by the square foot."""
+
+
+def _area(cm2: float) -> str:
+    return f"{number(cm2, 1)} cm² ({number(cm2 / CM2_PER_FT2, 2)} ft²)"
+
 
 @dataclass(frozen=True)
 class _Section:
@@ -54,7 +61,7 @@ def _materials_section(design: Design) -> _Section:
         net_cm2 = sum(area for _, area in pieces) / 100
         lines.append(
             f"| {tannage} | {weight} | {temper} | {names} "
-            f"| {number(net_cm2, 1)} cm² | {number(net_cm2 * waste, 1)} cm² |"
+            f"| {_area(net_cm2)} | {_area(net_cm2 * waste)} |"
         )
     return _Section(lines, (OZ_TO_MM, CUTTING_WASTE))
 
