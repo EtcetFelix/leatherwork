@@ -34,11 +34,12 @@ def piece(name: str, width: float, height: float, weight_oz: float | None = None
 def two_piece_seam(seam_extra: str = "", front_height: float = 60, back_height: float = 60) -> str:
     return f"""\
 name: test item
-pitch: 3.38
 pieces:
-{piece("front", 100, front_height, 3)}{piece("back", 100, back_height, 3)}seams:
-  - name: side
-    edges: [{{piece: front, edge: right}}, {{piece: back, edge: left}}]
+{piece("front", 100, front_height, 3)}{piece("back", 100, back_height, 3)}stitching:
+  pitch: 3.38
+  seams:
+    - name: side
+      edges: [{{piece: front, edge: right}}, {{piece: back, edge: left}}]
 {seam_extra}"""
 
 
@@ -47,15 +48,20 @@ pieces:
     [
         (
             two_piece_seam().replace("{piece: back, edge: left}", "{piece: bak, edge: left}"),
-            "seams.0.edges.1.piece: no Piece named 'bak'",
+            "stitching.seams.0.edges.1.piece: no Piece named 'bak'",
         ),
         (
             two_piece_seam().replace("{piece: back, edge: left}", "{piece: back, edge: top}"),
-            "seams.0.edges.1.edge: Piece 'back' has no edge named 'top'; its edges are left, right",
+            "stitching.seams.0.edges.1.edge: Piece 'back' has no edge named 'top'; "
+            "its edges are left, right",
         ),
         (
-            two_piece_seam().replace("pitch: 3.38\n", ""),
-            "seams.0.pitch: set the Item's pitch",
+            two_piece_seam().replace("  pitch: 3.38\n", ""),
+            "stitching.pitch: Field required",
+        ),
+        (
+            two_piece_seam("      pitch: 3.85\n"),
+            "stitching.seams.0.pitch: Extra inputs are not permitted",
         ),
     ],
 )
@@ -136,7 +142,7 @@ def test_holes_within_weaver_offset_range_pass_check_3(tmp_path: Path) -> None:
 
 
 def test_offset_closer_than_weaver_minimum_fails_check_3(tmp_path: Path) -> None:
-    out = check(tmp_path, two_piece_seam("    offset: 2\n"))
+    out = check(tmp_path, two_piece_seam("      offset: 2\n"))
 
     assert (
         "FAIL [blocking] stitch-line-offset: Seam 'side': holes are 2.00 to 2.00 mm "
@@ -145,25 +151,10 @@ def test_offset_closer_than_weaver_minimum_fails_check_3(tmp_path: Path) -> None
 
 
 def test_wide_offset_is_justified_by_a_thick_stack(tmp_path: Path) -> None:
-    thick = two_piece_seam("    offset: 6\n").replace("weight_oz: 3", "weight_oz: 7.5")
+    thick = two_piece_seam("      offset: 6\n").replace("weight_oz: 3", "weight_oz: 7.5")
 
     assert "PASS [blocking] stitch-line-offset: Seam 'side'" in check(tmp_path, thick)
     assert "(allowed 3.2 to 6.0 mm for a 6.00 mm stack)" in check(tmp_path, thick)
-
-
-def test_one_pitch_passes_check_4(tmp_path: Path) -> None:
-    assert "PASS [blocking] one-pitch: every Seam uses the 3.38 mm Pitch" in check(
-        tmp_path, two_piece_seam()
-    )
-
-
-def test_seam_with_its_own_pitch_fails_check_4(tmp_path: Path) -> None:
-    out = check(tmp_path, two_piece_seam("    pitch: 3.85\n"))
-
-    assert (
-        "FAIL [blocking] one-pitch: Seams use 3.38 mm (Item) and 3.85 mm (side); "
-        "punch the whole Item with one iron" in out
-    )
 
 
 def test_build_sheet_gives_thread_length_per_seam_from_weavers_4x_rule(tmp_path: Path) -> None:
@@ -253,12 +244,11 @@ def test_every_seam_side_gets_matching_holes_on_its_stitch_line(
     sides = [{"piece": "front", "edge": "seam"}, {"piece": "back", "edge": "seam"}]
     design = {
         "name": "generated",
-        "pitch": pitch,
         "pieces": [
             generated_piece("front", height, 1, shape, size, weights[0]),
             generated_piece("back", height + delta, 3, shape, size, weights[1]),
         ],
-        "seams": [{"name": "side", "edges": sides}],
+        "stitching": {"pitch": pitch, "seams": [{"name": "side", "edges": sides}]},
     }
     with tempfile.TemporaryDirectory() as tmp:
         out_dir = Path(tmp) / "out"

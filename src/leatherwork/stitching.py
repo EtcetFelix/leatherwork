@@ -159,10 +159,9 @@ def point_along(path: Path, distance: float) -> Point:
     return cx + op.radius * math.cos(angle), cy + op.radius * math.sin(angle)
 
 
-def seam_layout(design: Design, seam: Seam) -> SeamLayout:
+def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
     stack = _stack_mm(design, seam)
     offset = seam.offset or default_offset(stack)
-    pitch = design.pitch_for(seam)
     insets: list[tuple[str, str, Path | None, float]] = []
     for ref in seam.edges:
         outline = design.piece(ref.piece).outline
@@ -190,7 +189,9 @@ def seam_layout(design: Design, seam: Seam) -> SeamLayout:
 
 
 def seam_layouts(design: Design) -> list[SeamLayout]:
-    return [seam_layout(design, seam) for seam in design.seams]
+    if design.stitching is None:
+        return []
+    return [seam_layout(design, seam, design.stitching.pitch) for seam in design.stitching.seams]
 
 
 def holes_by_piece(design: Design) -> dict[str, list[Point]]:

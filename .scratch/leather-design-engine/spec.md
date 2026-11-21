@@ -68,7 +68,7 @@ Brief: *"Minimalist card holder, 4–6 cards, carried in a front trouser pocket,
   1. Every cut outline is closed.
   2. Hole counts match on every edge of a Seam.
   3. Stitch Line offset is within 3.2–4.8 mm of the edge, or justified by thickness.
-  4. One Pitch per Item.
+  4. One Pitch per Item (enforced by the Design schema: the Pitch is set once, under `stitching`, and Seams cannot override it).
   5. Each pocket fits its declared contents plus Clearance.
   6. Every Piece fits on one cardstock Mock-up sheet, or the Pattern is tiled with alignment marks.
   7. The printed test square is exactly 25.00 mm.

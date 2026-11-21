@@ -98,24 +98,6 @@ def stitch_line_offset(design: Design) -> list[CheckResult]:
     return results
 
 
-def one_pitch(design: Design) -> list[CheckResult]:
-    """Check 4: the whole Item is punched with one stitching iron."""
-    if not design.seams:
-        return []
-    users: dict[float, list[str]] = {}
-    if design.pitch is not None:
-        users[design.pitch] = ["Item"]
-    for seam in design.seams:
-        if seam.pitch is not None:
-            users.setdefault(seam.pitch, []).append(seam.name)
-    if len(users) == 1:
-        [pitch] = users
-        return [CheckResult("one-pitch", True, True, f"every Seam uses the {pitch:g} mm Pitch")]
-    used = " and ".join(f"{p:g} mm ({', '.join(names)})" for p, names in sorted(users.items()))
-    message = f"Seams use {used}; punch the whole Item with one iron"
-    return [CheckResult("one-pitch", True, False, message)]
-
-
 def pocket_fit(design: Design) -> list[CheckResult]:
     """Check 5: each pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
     results: list[CheckResult] = []
@@ -198,7 +180,6 @@ CHECKS: tuple[Callable[[Design], list[CheckResult]], ...] = (
     closed_outline,
     seam_hole_count,
     stitch_line_offset,
-    one_pitch,
     pocket_fit,
     mockup_sheet,
     test_square,

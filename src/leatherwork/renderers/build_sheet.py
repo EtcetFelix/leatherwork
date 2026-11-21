@@ -53,9 +53,9 @@ def _materials_section(design: Design, used: list[Rule]) -> list[str]:
 
 
 def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
-    layouts = seam_layouts(design)
-    if not layouts:
+    if design.stitching is None:
         return []
+    layouts = seam_layouts(design)
     used += [
         STITCH_OFFSET_MIN,
         STITCH_OFFSET_MAX,
@@ -63,11 +63,10 @@ def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
         HOLE_SPACING_TOLERANCE,
         THREAD_PER_SEAM_LENGTH,
     ]
-    pitches = sorted({layout.pitch for layout in layouts})
     lines = [
         "## Stitching",
         "",
-        f"Pitch: {' / '.join(f'{p:g} mm' for p in pitches)} (one stitching iron for the Item).",
+        f"Pitch: {design.stitching.pitch:g} mm (one stitching iron for the Item).",
         "",
         "| Seam | Edges | Stitch Line offset | Stitch Line | Holes per edge | Thread |",
         "|---|---|---|---|---|---|",

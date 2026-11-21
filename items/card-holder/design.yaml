@@ -23,7 +23,6 @@
 # continuous line of stitching, in the order listed.
 name: shouldered card holder
 material: {tannage: vegetable, weight_oz: 2, temper: medium}
-pitch: 3.0
 pieces:
   - name: back
     material: {tannage: vegetable, weight_oz: 3, temper: firm}
@@ -58,26 +57,28 @@ pieces:
         - {type: line, to: [100, 62], corner_radius: 5, edge: right}
         - {type: line, to: [0, 62], corner_radius: 5, edge: bottom}
         - {type: line, to: [0, 20.8], corner_radius: 3, edge: left}
-seams:
-  - name: left upper
-    edges: [{piece: back, edge: left upper}, {piece: middle, edge: left upper}]
-  - name: left lower
-    edges:
-      - {piece: back, edge: left lower}
-      - {piece: middle, edge: left lower}
-      - {piece: quick, edge: left}
-  - name: bottom
-    edges:
-      - {piece: back, edge: bottom}
-      - {piece: middle, edge: bottom}
-      - {piece: quick, edge: bottom}
-  - name: right lower
-    edges:
-      - {piece: back, edge: right lower}
-      - {piece: middle, edge: right lower}
-      - {piece: quick, edge: right}
-  - name: right upper
-    edges: [{piece: back, edge: right upper}, {piece: middle, edge: right upper}]
+stitching:
+  pitch: 3.0
+  seams:
+    - name: left upper
+      edges: [{piece: back, edge: left upper}, {piece: middle, edge: left upper}]
+    - name: left lower
+      edges:
+        - {piece: back, edge: left lower}
+        - {piece: middle, edge: left lower}
+        - {piece: quick, edge: left}
+    - name: bottom
+      edges:
+        - {piece: back, edge: bottom}
+        - {piece: middle, edge: bottom}
+        - {piece: quick, edge: bottom}
+    - name: right lower
+      edges:
+        - {piece: back, edge: right lower}
+        - {piece: middle, edge: right lower}
+        - {piece: quick, edge: right}
+    - name: right upper
+      edges: [{piece: back, edge: right upper}, {piece: middle, edge: right upper}]
 pockets:
   - name: main
     opening: {piece: middle, edge: mouth}

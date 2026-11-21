@@ -21,8 +21,8 @@ def panel(name: str, width: float, height: float) -> str:
 def card_slot(front_width: float = 100, pocket: str = "") -> str:
     """A front panel stitched to a back on three sides; the front's top edge is the opening."""
     seams = "".join(
-        f"  - name: {side}\n"
-        f"    edges: [{{piece: front, edge: {side}}}, {{piece: back, edge: {side}}}]\n"
+        f"    - name: {side}\n"
+        f"      edges: [{{piece: front, edge: {side}}}, {{piece: back, edge: {side}}}]\n"
         for side in ("left", "bottom", "right")
     )
     pocket = pocket or (
@@ -34,9 +34,10 @@ def card_slot(front_width: float = 100, pocket: str = "") -> str:
     return f"""\
 name: card slot
 material: {{tannage: vegetable, weight_oz: 3, temper: firm}}
-pitch: 3.38
 pieces:
-{panel("front", front_width, 60)}{panel("back", front_width, 60)}seams:
+{panel("front", front_width, 60)}{panel("back", front_width, 60)}stitching:
+  pitch: 3.38
+  seams:
 {seams}pockets:
 {pocket}"""
 
@@ -137,10 +138,10 @@ def test_pocket_seam_that_misses_the_opening_piece_is_an_invalid_design(tmp_path
         card_slot()
         .replace("pieces:\n", "pieces:\n" + panel("tab", 20, 60))
         .replace(
-            "seams:\n  - name: left",
-            "seams:\n  - name: tab\n"
-            "    edges: [{piece: back, edge: top}, {piece: tab, edge: bottom}]\n"
-            "  - name: left",
+            "  seams:\n    - name: left",
+            "  seams:\n    - name: tab\n"
+            "      edges: [{piece: back, edge: top}, {piece: tab, edge: bottom}]\n"
+            "    - name: left",
         )
         .replace("seams: [left, bottom, right]", "seams: [left, tab]")
     )
