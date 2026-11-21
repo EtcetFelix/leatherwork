@@ -44,7 +44,7 @@ def _estimate_section(design: Design) -> _Section:
     lines = [
         "## Difficulty and time",
         "",
-        f"Difficulty: {found.level} ({found.reason}).",
+        f"Difficulty: {found.level.value} ({found.reason}).",
         "",
         f"Estimated build time: about {time}, from the Pieces cut, the edges finished, the Seams "
         "glued, the holes punched and stitched, and the Pockets fitted. Drying time is not "

@@ -5,6 +5,7 @@ from pathlib import Path
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from leatherwork.rules import BEGINNER_MAX_LAYERS, INTERMEDIATE_MAX_LAYERS, TIME_RULES
 from tests.helpers import card_slot, panel, rectangle_design, render_build_sheet, section
 
 
@@ -12,6 +13,12 @@ def minutes(sheet: str) -> int:
     match = re.search(r"Estimated build time: about (?:(\d+) h )?(\d+) min", sheet)
     assert match, sheet
     return int(match[1] or 0) * 60 + int(match[2])
+
+
+def run_holes(sheet: str) -> int:
+    run = re.search(r"\| left, bottom, right \| (\d+) \|", sheet)
+    assert run, sheet
+    return int(run[1])
 
 
 def stack(layers: int, height: float = 60.4, sides: tuple[str, ...] = ("left",)) -> str:
@@ -38,12 +45,19 @@ def test_build_sheet_opens_with_difficulty_and_time(tmp_path: Path) -> None:
 def test_time_counts_seams_holes_and_pockets(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, card_slot())
 
-    # 2 Pieces 20, 640 mm of edge 32, 3 Seams glued 15, 1 Pocket 5, and the one run's holes
-    # punched (0.1 min) and stitched (0.5 min) each.
-    run = re.search(r"\| left, bottom, right \| (\d+) \|", sheet)
-    assert run
-    holes = int(run[1])
-    expected = 20 + 32 + 15 + 5 + holes * 0.6
+    # 2 Pieces 20; 640 mm of edge less the 220 mm stitched under the other layer, 420 mm: 21;
+    # 3 Seams glued 15, 1 Pocket 5, and the one run's holes punched (0.1) and stitched (0.5).
+    expected = 20 + 21 + 15 + 5 + run_holes(sheet) * 0.6
+    assert minutes(sheet) == -(-expected // 5) * 5
+
+
+def test_an_edge_stacked_in_a_seam_is_finished_once_not_per_layer(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, stack(3, sides=("left", "bottom", "right")))
+
+    # 3 Pieces 30. Each 99.4 x 60.4 panel has 319.6 mm of edge, 958.8 mm in all; the three
+    # stitched sides (60.4 + 99.4 + 60.4 mm) are finished once, not 3 times: 440.4 mm less,
+    # 518.4 mm at 0.05 min/mm: 25.92. 3 Seams glued 15, then the run's holes at 0.6 each.
+    expected = 30 + 25.92 + 15 + run_holes(sheet) * 0.6
     assert minutes(sheet) == -(-expected // 5) * 5
 
 
@@ -60,37 +74,37 @@ def test_difficulty_follows_the_most_layers_in_one_seam(tmp_path: Path) -> None:
     assert "Difficulty: Advanced (one Seam stitches 4 layers; Intermediate up to 3)" in levels[4]
 
 
-def test_time_rates_and_difficulty_thresholds_are_flagged_provisional(tmp_path: Path) -> None:
+def test_every_time_rate_and_difficulty_threshold_is_flagged_provisional(
+    tmp_path: Path,
+) -> None:
     rules = section(render_build_sheet(tmp_path, stack(2)), "Rules used")
 
-    for name in (
-        "cutting time per Piece",
-        "edge finishing time per mm of edge",
-        "gluing time per Seam",
-        "punching time per stitch hole",
-        "stitching time per stitch hole",
-        "most layers in one Seam for a Beginner",
-    ):
-        assert re.search(rf"- {name}: .*\*\*Provisional Value\*\*", rules), name
+    for rule in (*TIME_RULES, BEGINNER_MAX_LAYERS, INTERMEDIATE_MAX_LAYERS):
+        assert re.search(rf"- {re.escape(rule.name)}: .*\*\*Provisional Value\*\*", rules), rule
+
+
+SIDES = ("left", "bottom", "right", "top")
 
 
 @settings(max_examples=25)
 @given(
     # Stitch Lines run 3.2 mm in from each corner, so 6.4 + 3k mm sides hold whole Pitches.
     height=st.integers(min_value=5, max_value=25).map(lambda k: 6.4 + 3 * k),
-    extra_height=st.integers(min_value=0, max_value=20).map(lambda k: 3.0 * k),
-    sides=st.sampled_from([("left",), ("left", "right"), ("left", "bottom", "right")]),
-    extra_side=st.sampled_from(["top", "bottom", "right"]),
+    extra_height=st.integers(min_value=1, max_value=20).map(lambda k: 3.0 * k),
+    stitched=st.integers(min_value=1, max_value=len(SIDES) - 1),
+    data=st.data(),
 )
 def test_adding_seams_or_holes_never_lowers_the_estimate(
-    height: float, extra_height: float, sides: tuple[str, ...], extra_side: str
+    height: float, extra_height: float, stitched: int, data: st.DataObject
 ) -> None:
+    sides = SIDES[:stitched]
+    extra_side = data.draw(st.sampled_from(SIDES[stitched:]))
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         designs = {
             "base": stack(2, height, sides),
             "more holes": stack(2, height + extra_height, sides),
-            "more seams": stack(2, height, tuple(dict.fromkeys((*sides, extra_side)))),
+            "more seams": stack(2, height, (*sides, extra_side)),
         }
         times = {}
         for label, text in designs.items():

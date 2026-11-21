@@ -4,7 +4,7 @@
 
 Difficulty: Intermediate (one Seam stitches 3 layers; Beginner up to 2).
 
-Estimated build time: about 2 h 25 min, from the Pieces cut, the edges finished, the Seams glued, the holes punched and stitched, and the Pockets fitted. Drying time is not included.
+Estimated build time: about 2 h 10 min, from the Pieces cut, the edges finished, the Seams glued, the holes punched and stitched, and the Pockets fitted. Drying time is not included.
 
 ## Materials
 
