@@ -1,16 +1,16 @@
 """Checks: rules a Pattern is tested against. Blocking Checks stop rendering; warnings only report.
 
-To add a Check, write a function `Design -> list[CheckResult]` and append it to CHECKS.
+To add a Check, write a function `Pattern -> list[CheckResult]` and append it to CHECKS. The
+Pattern is rendered once; Checks on the printed sheets read its PDFs back.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from leatherwork.design import Design
 from leatherwork.geometry import distance_to_path, is_closed, outline_path, path_bounds
 from leatherwork.pockets import pocket_fits
-from leatherwork.renderers.pdf import PAPERS, TEST_SQUARE_MM, Sheet, read_sheets, render_pdf
-from leatherwork.renderers.svg import render_svg
+from leatherwork.renderers.pattern import Pattern
+from leatherwork.renderers.pdf import TEST_SQUARE_MM, Paper, Sheet, read_sheets
 from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM
@@ -24,7 +24,8 @@ class CheckResult:
     message: str
 
 
-def closed_outline(design: Design) -> list[CheckResult]:
+def closed_outline(pattern: Pattern) -> list[CheckResult]:
+    design = pattern.design
     results: list[CheckResult] = []
     for piece in design.pieces:
         outline = piece.outline
@@ -39,8 +40,9 @@ def closed_outline(design: Design) -> list[CheckResult]:
     return results
 
 
-def seam_hole_count(design: Design) -> list[CheckResult]:
+def seam_hole_count(pattern: Pattern) -> list[CheckResult]:
     """Check 2: every side of a Seam carries the same number of holes at about the Pitch."""
+    design = pattern.design
     results: list[CheckResult] = []
     for layout in seam_layouts(design):
         seam = f"Seam '{layout.seam.name}'"
@@ -80,8 +82,9 @@ def seam_hole_count(design: Design) -> list[CheckResult]:
     return results
 
 
-def stitch_line_offset(design: Design) -> list[CheckResult]:
+def stitch_line_offset(pattern: Pattern) -> list[CheckResult]:
     """Check 3: each hole is 3.2-4.8 mm from its Piece's edge, or as far as the stack is thick."""
+    design = pattern.design
     results: list[CheckResult] = []
     for layout in seam_layouts(design):
         distances = [
@@ -104,8 +107,9 @@ def stitch_line_offset(design: Design) -> list[CheckResult]:
     return results
 
 
-def pocket_fit(design: Design) -> list[CheckResult]:
+def pocket_fit_check(pattern: Pattern) -> list[CheckResult]:
     """Check 5: each pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
+    design = pattern.design
     results: list[CheckResult] = []
     for fit in pocket_fits(design):
         message = (
@@ -128,71 +132,83 @@ def pocket_fit(design: Design) -> list[CheckResult]:
     return results
 
 
-def _printed_sheets(design: Design) -> dict[str, list[Sheet]]:
-    svg = render_svg(design)
-    return {paper.name: read_sheets(render_pdf(svg, paper)) for paper in PAPERS}
+def _where(paper: Paper, sheets: list[Sheet], index: int, fits: bool) -> tuple[bool, str]:
+    """Whether the Piece at `index` is printed usably on `paper`, and how."""
+    shown = [(n, s.pieces[index]) for n, s in enumerate(sheets, start=1) if index in s.pieces]
+    whole = [n for n, printed in shown if printed.whole]
+    numbers = ", ".join(str(n) for n, _ in shown)
+    if whole:
+        return True, f"whole on {paper.name} sheet {whole[0]}"
+    if not shown:
+        return False, f"missing from the {paper.name} PDF"
+    if fits:
+        return False, (
+            f"cut off by the edge of {paper.name} sheet{'s' if len(shown) > 1 else ''} "
+            f"{numbers} although it fits on one sheet"
+        )
+    unmarked = [str(n) for n, _ in shown if not sheets[n - 1].has_alignment_marks]
+    if unmarked:
+        missing = ", ".join(unmarked)
+        return False, f"tiled over {paper.name} sheets {numbers}; {missing} lack alignment marks"
+    return True, f"tiled over {paper.name} sheets {numbers}, each with alignment marks"
 
 
-def mockup_sheet(design: Design) -> list[CheckResult]:
-    """Check 6: each Piece fits on one Mock-up sheet, or the printed Pattern is tiled with marks."""
-    printed = _printed_sheets(design)
+def mockup_sheet(pattern: Pattern) -> list[CheckResult]:
+    """Check 6: each Piece is printed whole on one Mock-up sheet where it fits one, else tiled
+    over sheets that all carry alignment marks; judged from where it lands in the PDFs."""
+    printed = {paper: read_sheets(pdf) for paper, pdf in pattern.pdfs.items()}
     results: list[CheckResult] = []
-    for piece in design.pieces:
+    for index, piece in enumerate(pattern.design.pieces):
         min_x, min_y, max_x, max_y = path_bounds(outline_path(piece.outline))
         width, height = max_x - min_x, max_y - min_y
-        size = f"Piece '{piece.name}' ({width:.1f} x {height:.1f} mm)"
-        too_big = [p.name for p in PAPERS if width > p.window[0] or height > p.window[1]]
-        if not too_big:
-            names = " and one ".join(p.name for p in PAPERS)
-            results.append(
-                CheckResult("mockup-sheet", True, True, f"{size} fits on one {names} sheet")
-            )
-            continue
-        tiled = [f"{name} PDF tiled over {len(printed[name])} sheets" for name in too_big]
-        marked = all(
-            len(printed[name]) > 1 and all(s.has_alignment_marks for s in printed[name])
-            for name in too_big
+        verdicts = [
+            _where(paper, sheets, index, width <= paper.window[0] and height <= paper.window[1])
+            for paper, sheets in printed.items()
+        ]
+        message = f"Piece '{piece.name}' ({width:.1f} x {height:.1f} mm) is " + "; ".join(
+            where for _, where in verdicts
         )
-        message = f"{size} spans sheets; {', '.join(tiled)}, " + (
-            "each with alignment marks" if marked else "but some sheets lack alignment marks"
-        )
-        results.append(CheckResult("mockup-sheet", True, marked, message))
+        results.append(CheckResult("mockup-sheet", True, all(ok for ok, _ in verdicts), message))
     return results
 
 
-def test_square(design: Design) -> list[CheckResult]:
-    """Check 7: every printed sheet carries a test square measuring 25.00 mm."""
+def _square_ok(sheet: Sheet) -> bool:
+    size = sheet.test_square_mm
+    return size is not None and all(abs(side - TEST_SQUARE_MM) < 0.005 for side in size)
+
+
+def test_square(pattern: Pattern) -> list[CheckResult]:
+    """Check 7: every printed sheet carries a test square measuring 25.00 mm on the page."""
     results: list[CheckResult] = []
-    for name, sheets in _printed_sheets(design).items():
-        good = sum(
-            1
-            for s in sheets
-            if s.test_square_mm
-            and all(abs(side - TEST_SQUARE_MM) < 0.005 for side in s.test_square_mm)
-        )
-        results.append(
-            CheckResult(
-                "test-square",
-                True,
-                good == len(sheets),
-                f"{name} PDF: {good} of {len(sheets)} sheets have a 25.00 mm test square",
+    for paper, pdf in pattern.pdfs.items():
+        sheets = read_sheets(pdf)
+        good = sum(1 for sheet in sheets if _square_ok(sheet))
+        message = f"{paper.name} PDF: {good} of {len(sheets)} sheets have a 25.00 mm test square"
+        bad = next(((n, s) for n, s in enumerate(sheets, start=1) if not _square_ok(s)), None)
+        if bad:
+            number, sheet = bad
+            size = sheet.test_square_mm
+            message += (
+                f"; sheet {number} measures {size[0]:.2f} x {size[1]:.2f} mm"
+                if size
+                else f"; sheet {number} has none"
             )
-        )
+        results.append(CheckResult("test-square", True, good == len(sheets), message))
     return results
 
 
-CHECKS: tuple[Callable[[Design], list[CheckResult]], ...] = (
+CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     closed_outline,
     seam_hole_count,
     stitch_line_offset,
-    pocket_fit,
+    pocket_fit_check,
     mockup_sheet,
     test_square,
 )
 
 
-def run_checks(design: Design) -> list[CheckResult]:
-    return [result for check in CHECKS for result in check(design)]
+def run_checks(pattern: Pattern) -> list[CheckResult]:
+    return [result for check in CHECKS for result in check(pattern)]
 
 
 def blocking_failures(results: list[CheckResult]) -> list[CheckResult]:

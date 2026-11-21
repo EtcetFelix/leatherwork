@@ -5,6 +5,7 @@ formatting, no timestamps or generated IDs.
 """
 
 import math
+from dataclasses import dataclass
 from xml.sax.saxutils import escape
 
 from leatherwork.design import Design, Piece, Point
@@ -89,26 +90,50 @@ def _hole_mark(centre: Point, dx: float, dy: float) -> str:
     return f'    <path d="{d}" fill="none" stroke="#00a000" stroke-width="0.1"/>'
 
 
+@dataclass(frozen=True)
+class PieceDrawing:
+    """One Piece's marks per layer, as SVG elements placed with (0, 0) at its top-left."""
+
+    name: str
+    width: float
+    height: float
+    layers: dict[str, list[str]]
+
+
+def _draw(piece: Piece, holes: list[Point], x: float, y: float) -> PieceDrawing:
+    """The Piece with its bounding box's top-left at (x, y): outline on CUT, stitch holes on
+    SCORE, label on GUIDE."""
+    path = outline_path(piece.outline)
+    min_x, min_y, max_x, max_y = path_bounds(path)
+    dx, dy = x - min_x, y - min_y
+    width, height = max_x - min_x, max_y - min_y
+    layers: dict[str, list[str]] = {layer: [] for layer in LAYERS}
+    layers["CUT"].append(
+        f'    <path d="{_path_d(path, dx, dy)}" fill="none" stroke="#ff0000" stroke-width="0.1"/>'
+    )
+    layers["SCORE"] += [_hole_mark(h, dx, dy) for h in holes]
+    layers["GUIDE"] += _label(piece, x, y, width, height)
+    return PieceDrawing(piece.name, width, height, layers)
+
+
+def piece_drawings(design: Design) -> list[PieceDrawing]:
+    """Each Piece drawn on its own, for placing on printed sheets."""
+    holes = holes_by_piece(design)
+    return [_draw(piece, holes.get(piece.name, []), 0, 0) for piece in design.pieces]
+
+
 def render_svg(design: Design) -> str:
-    """Lay Pieces out left to right, each `MARGIN_MM` apart: outlines on CUT, stitch holes on
-    SCORE, labels on GUIDE."""
+    """Lay Pieces out left to right, each `MARGIN_MM` apart."""
     layer_content: dict[str, list[str]] = {layer: [] for layer in LAYERS}
     holes = holes_by_piece(design)
     cursor_x = MARGIN_MM
     tallest = 0.0
     for piece in design.pieces:
-        path = outline_path(piece.outline)
-        min_x, min_y, max_x, max_y = path_bounds(path)
-        d = _path_d(path, cursor_x - min_x, MARGIN_MM - min_y)
-        layer_content["CUT"].append(
-            f'    <path d="{d}" fill="none" stroke="#ff0000" stroke-width="0.1"/>'
-        )
-        layer_content["SCORE"] += [
-            _hole_mark(h, cursor_x - min_x, MARGIN_MM - min_y) for h in holes.get(piece.name, [])
-        ]
-        layer_content["GUIDE"] += _label(piece, cursor_x, MARGIN_MM, max_x - min_x, max_y - min_y)
-        cursor_x += (max_x - min_x) + MARGIN_MM
-        tallest = max(tallest, max_y - min_y)
+        drawing = _draw(piece, holes.get(piece.name, []), cursor_x, MARGIN_MM)
+        for layer in LAYERS:
+            layer_content[layer] += drawing.layers[layer]
+        cursor_x += drawing.width + MARGIN_MM
+        tallest = max(tallest, drawing.height)
 
     width = fmt(cursor_x)
     height = fmt(tallest + 2 * MARGIN_MM)

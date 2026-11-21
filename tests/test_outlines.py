@@ -197,7 +197,7 @@ def test_pdf_draws_arcs_at_1_to_1_and_carries_the_labels(tmp_path: Path) -> None
 
     [page] = read_pdf(out_dir / "pattern-a4.pdf")
 
-    pieces = [extent(points) for tag, points in page.paths if tag is None]
+    pieces = [extent(points) for tag, points in page.paths if tag == "CUT"]
     assert pytest.approx((120.0, 40.0), abs=0.01) in pieces
     assert {"tab", "Cut 1"} <= set(page.texts)
 

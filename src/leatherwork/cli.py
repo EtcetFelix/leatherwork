@@ -12,8 +12,7 @@ from pathlib import Path
 from leatherwork.checks import CheckResult, blocking_failures, run_checks
 from leatherwork.design import DesignError, design_json_schema, load_design
 from leatherwork.renderers.build_sheet import render_build_sheet
-from leatherwork.renderers.pdf import PAPERS, render_pdf
-from leatherwork.renderers.svg import render_svg
+from leatherwork.renderers.pattern import render_pattern
 
 EXIT_CHECK_FAILED = 1
 EXIT_INVALID_DESIGN = 2
@@ -67,7 +66,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {error}", file=sys.stderr)
         return EXIT_INVALID_DESIGN
 
-    results = run_checks(design)
+    pattern = render_pattern(design)
+    results = run_checks(pattern)
     failed = bool(blocking_failures(results))
 
     if args.command == "check":
@@ -80,10 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_CHECK_FAILED
     output: Path = args.output
     output.mkdir(parents=True, exist_ok=True)
-    svg = render_svg(design)
-    (output / "pattern.svg").write_text(svg)
-    for paper in PAPERS:
-        (output / f"pattern-{paper.name.lower()}.pdf").write_bytes(render_pdf(svg, paper))
+    (output / "pattern.svg").write_text(pattern.svg)
+    for paper, pdf in pattern.pdfs.items():
+        (output / f"pattern-{paper.name.lower()}.pdf").write_bytes(pdf)
     (output / "build-sheet.md").write_text(render_build_sheet(design))
     return 0
 

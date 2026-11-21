@@ -1,4 +1,7 @@
-"""Printable PDFs: the master SVG Pattern tiled at 1:1 onto A4 or Letter sheets.
+"""Printable PDFs: the Pattern's Pieces at 1:1 on A4 or Letter sheets.
+
+A Piece that fits the printed area is placed whole; one that does not is tiled over sheets
+of its own with alignment marks. Checks read the sheets back from the PDF bytes.
 
 Written by hand rather than via Inkscape: Inkscape 1.4 rounds page sizes to whole points,
 scales content by ~0.1 %, and stamps a CreationDate, so its output is neither 1:1 nor
@@ -10,9 +13,10 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from leatherwork.design import Point
-from leatherwork.geometry import ArcTo, arc_center
-from leatherwork.tolerances import ANGLE_RAD
+from leatherwork.design import Design, Point
+from leatherwork.geometry import ArcTo, arc_center, bounds
+from leatherwork.renderers.svg import LAYERS, PieceDrawing, piece_drawings
+from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
 
 PT_PER_MM = 72 / 25.4
 SHEET_MARGIN_MM = 10.0
@@ -21,6 +25,7 @@ OVERLAP_MM = 15.0
 TEST_SQUARE_MM = 25.0
 MARK_ARM_MM = 4.0
 MARK_SPACING_MM = 40.0
+PIECE_GAP_MM = 5.0
 
 _SVG_NS = "{http://www.w3.org/2000/svg}"
 _CONTAINERS = {f"{_SVG_NS}svg", f"{_SVG_NS}g"}
@@ -55,12 +60,6 @@ def tile_count(length_mm: float, window_mm: float) -> int:
     if length_mm <= window_mm:
         return 1
     return math.ceil((length_mm - window_mm) / (window_mm - OVERLAP_MM)) + 1
-
-
-def _mm(value: str) -> float:
-    if not value.endswith("mm"):
-        raise ValueError(f"SVG size {value!r} is not in mm")
-    return float(value.removesuffix("mm"))
 
 
 def _stroke_rgb(color: str) -> str:
@@ -169,47 +168,40 @@ def _cross(x: float, y: float) -> str:
     )
 
 
+def _mark_positions(length: float) -> list[float]:
+    """Every MARK_SPACING_MM along a strip, or its middle when the Piece is narrower."""
+    count = math.ceil(length / MARK_SPACING_MM - 0.5)
+    return [MARK_SPACING_MM * (k + 0.5) for k in range(count)] or [length / 2]
+
+
 def _alignment_marks(width: float, height: float, cols: int, rows: int, paper: Paper) -> str:
     """Crosses down the middle of every overlap strip; each shows on both neighbouring sheets."""
     win_w, win_h = paper.window
     marks: list[str] = []
     for c in range(1, cols):
         x = c * (win_w - OVERLAP_MM) + OVERLAP_MM / 2
-        y = MARK_SPACING_MM / 2
-        while y < height:
-            marks.append(_cross(x, y))
-            y += MARK_SPACING_MM
+        marks += [_cross(x, y) for y in _mark_positions(height)]
     for r in range(1, rows):
         y = r * (win_h - OVERLAP_MM) + OVERLAP_MM / 2
-        x = MARK_SPACING_MM / 2
-        while x < width:
-            marks.append(_cross(x, y))
-            x += MARK_SPACING_MM
+        marks += [_cross(x, y) for x in _mark_positions(width)]
     if not marks:
         return ""
     return "/AlignmentMarks BMC\n0 0 1 RG 0.2 w\n" + "\n".join(marks) + "\nEMC"
 
 
-def _page_content(
-    paper: Paper, pattern: str, marks: str, col: int, row: int, cols: int, rows: int
-) -> str:
+def _page_content(paper: Paper, views: list[str], number: int, total: int, note: str) -> str:
+    """One sheet: each placed Piece clipped to the window, then the frame, test square and
+    footer. Page space is mm with y down, matching the SVG."""
     win_w, win_h = paper.window
     m = SHEET_MARGIN_MM
-    origin_x = col * (win_w - OVERLAP_MM)
-    origin_y = row * (win_h - OVERLAP_MM)
     square_y = paper.height_mm - m - TEST_SQUARE_MM
-    label = (
-        f"{paper.name} sheet {row * cols + col + 1} of {cols * rows} "
-        f"(row {row + 1}, column {col + 1}). Print at 100% / actual size."
-    )
+    label = f"{paper.name} sheet {number} of {total}.{note} Print at 100% / actual size."
     return "\n".join(
         [
-            # Page space in mm with y down, matching the SVG.
             f"q {_num(PT_PER_MM)} 0 0 {_num(-PT_PER_MM)} 0 {_num(paper.height_mm * PT_PER_MM)} cm",
             f"q {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re W n",
-            f"1 0 0 1 {_num(m - origin_x)} {_num(m - origin_y)} cm",
-            pattern,
-            marks,
+            f"1 0 0 1 {_num(m)} {_num(m)} cm",
+            *views,
             "Q",
             f"0.5 0.5 0.5 RG 0.1 w {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re S",
             "/TestSquare BMC",
@@ -217,7 +209,7 @@ def _page_content(
             f" {_num(TEST_SQUARE_MM)} re S",
             "EMC",
             f"BT /F1 3 Tf 1 0 0 -1 {_num(m + TEST_SQUARE_MM + 5)} {_num(square_y + 10)} Tm",
-            f"({label}) Tj",
+            f"{_pdf_string(label)} Tj",
             "0 -5 Td (The square must measure 25.00 mm. Line up the blue crosses"
             " where sheets overlap.) Tj",
             "ET",
@@ -256,50 +248,261 @@ def _pdf_document(pages: list[str], paper: Paper) -> bytes:
     return bytes(out)
 
 
-def render_pdf(svg: str, paper: Paper) -> bytes:
-    """Tile the master SVG Pattern at 1:1 across sheets of `paper`, left to right, top down."""
-    root = ET.fromstring(svg)
-    width, height = _mm(root.attrib["width"]), _mm(root.attrib["height"])
-    if [float(v) for v in root.attrib["viewBox"].split()] != [0, 0, width, height]:
-        raise ValueError("SVG viewBox must map 1 user unit to 1 mm")
+@dataclass(frozen=True)
+class View:
+    """A Piece placed on a sheet: its drawing's top-left lands at (x, y) in the window."""
+
+    piece: int
+    """Index of the Piece in the Design."""
+    x: float
+    y: float
+    tile: tuple[int, int, int, int] | None = None
+    """(row, column, rows, columns) when the Piece is too big for a sheet and is tiled."""
+
+
+def layout_sheets(drawings: list[PieceDrawing], paper: Paper) -> list[list[View]]:
+    """Place each Piece that fits the window whole, packing them in rows across sheets; tile
+    each one that does not over sheets of its own, neighbours overlapping by OVERLAP_MM."""
     win_w, win_h = paper.window
-    cols, rows = tile_count(width, win_w), tile_count(height, win_h)
-    pattern = _pattern_ops(root)
-    marks = _alignment_marks(width, height, cols, rows, paper)
-    pages = [
-        _page_content(paper, pattern, marks, col, row, cols, rows)
-        for row in range(rows)
-        for col in range(cols)
-    ]
+    sheets: list[list[View]] = []
+    packing: list[View] | None = None
+    x = y = row_height = 0.0
+    for i, drawing in enumerate(drawings):
+        w, h = drawing.width, drawing.height
+        if w > win_w or h > win_h:
+            cols, rows = tile_count(w, win_w), tile_count(h, win_h)
+            sheets += [
+                [View(i, -c * (win_w - OVERLAP_MM), -r * (win_h - OVERLAP_MM), (r, c, rows, cols))]
+                for r in range(rows)
+                for c in range(cols)
+            ]
+            continue
+        if packing is not None and x + w > win_w:
+            x, y, row_height = 0.0, y + row_height + PIECE_GAP_MM, 0.0
+        if packing is None or y + h > win_h:
+            packing = []
+            sheets.append(packing)
+            x = y = row_height = 0.0
+        packing.append(View(i, x, y))
+        x += w + PIECE_GAP_MM
+        row_height = max(row_height, h)
+    return sheets
+
+
+def _drawing_ops(drawing: PieceDrawing) -> str:
+    """The Piece's marks, each non-empty layer tagged with its name."""
+    ops: list[str] = []
+    for layer in LAYERS:
+        elements = "".join(drawing.layers[layer])
+        if elements:
+            group = ET.fromstring(f'<g xmlns="http://www.w3.org/2000/svg">{elements}</g>')
+            ops += [f"/{layer} BMC", _pattern_ops(group), "EMC"]
+    return "\n".join(ops)
+
+
+def render_pdf(design: Design, paper: Paper) -> bytes:
+    """Print the Pattern at 1:1 on sheets of `paper`."""
+    drawings = piece_drawings(design)
+    ops = [_drawing_ops(drawing) for drawing in drawings]
+    sheets = layout_sheets(drawings, paper)
+    pages: list[str] = []
+    for number, views in enumerate(sheets, start=1):
+        placed: list[str] = []
+        note = ""
+        for view in views:
+            drawing = drawings[view.piece]
+            marks = ""
+            if view.tile:
+                row, col, rows, cols = view.tile
+                marks = _alignment_marks(drawing.width, drawing.height, cols, rows, paper)
+                note = (
+                    f" Piece '{drawing.name}', part {row * cols + col + 1} of {rows * cols}"
+                    f" (row {row + 1}, column {col + 1})."
+                )
+            placed += [
+                f"/Piece << /Index {view.piece} >> BDC",
+                f"q 1 0 0 1 {_num(view.x)} {_num(view.y)} cm",
+                ops[view.piece],
+                *([marks] if marks else []),
+                "Q",
+                "EMC",
+            ]
+        pages.append(_page_content(paper, placed, number, len(sheets), note))
     return _pdf_document(pages, paper)
+
+
+Box = tuple[float, float, float, float]
+"""(min_x, min_y, max_x, max_y) in mm on the page."""
+
+
+@dataclass(frozen=True)
+class PiecePrint:
+    """Where a Piece's cut outline landed on a sheet, and whether the printed area shows all
+    of it."""
+
+    box: Box
+    whole: bool
 
 
 @dataclass(frozen=True)
 class Sheet:
-    """What a printed sheet carries, read back from the PDF bytes."""
+    """What a printed sheet carries, measured from the PDF's content stream."""
 
     test_square_mm: tuple[float, float] | None
     has_alignment_marks: bool
+    pieces: dict[int, PiecePrint]
+    """By Piece index in the Design."""
 
 
 _STREAM = re.compile(rb"stream\n(.*?)\nendstream", re.DOTALL)
-_PAGE_SCALE = re.compile(r"^q (\S+) 0 0 (\S+) 0 \S+ cm")
-_SQUARE = re.compile(r"/TestSquare BMC\n.* (\S+) (\S+) re S\nEMC")
+_TOKEN = re.compile(
+    r"\((?:\\.|[^\\()])*\)|<<|>>|\[|\]|/[^\s/<>\[\]()]+|[-+]?(?:\d+\.?\d*|\.\d+)|[A-Za-z'\"*]+"
+)
+_BEZIER_SAMPLES = 16
+
+Matrix = tuple[float, float, float, float, float, float]
+
+
+def _union(a: Box | None, b: Box) -> Box:
+    if a is None:
+        return b
+    return min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])
+
+
+def _inside(inner: Box, outer: Box) -> bool:
+    return (
+        inner[0] >= outer[0] - LENGTH_MM
+        and inner[1] >= outer[1] - LENGTH_MM
+        and inner[2] <= outer[2] + LENGTH_MM
+        and inner[3] <= outer[3] + LENGTH_MM
+    )
+
+
+class _SheetReader:
+    """Follows a content stream's transforms, clipping and marked content, so every stroke
+    is measured where it lands on the page."""
+
+    def __init__(self) -> None:
+        self.ctm: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        self.clip: Box = (-math.inf, -math.inf, math.inf, math.inf)
+        self.saved: list[tuple[Matrix, Box]] = []
+        self.tags: list[tuple[str, int | None]] = []
+        self.path: list[Point] = []
+        self.pending_clip = False
+        self.square: Box | None = None
+        self.marks = False
+        self.pieces: dict[int, Box] = {}
+        self.cut_off: set[int] = set()
+
+    def page_mm(self, x: float, y: float) -> Point:
+        a, b, c, d, e, f = self.ctm
+        return (a * x + c * y + e) / PT_PER_MM, (b * x + d * y + f) / PT_PER_MM
+
+    def concat(self, m: list[float]) -> None:
+        a, b, c, d, e, f = m
+        ca, cb, cc, cd, ce, cf = self.ctm
+        self.ctm = (
+            a * ca + b * cc,
+            a * cb + b * cd,
+            c * ca + d * cc,
+            c * cb + d * cd,
+            e * ca + f * cc + ce,
+            e * cb + f * cd + cf,
+        )
+
+    def bezier(self, nums: list[float]) -> None:
+        x0, y0 = self.path[-1]
+        (x1, y1), (x2, y2), (x3, y3) = (self.page_mm(nums[i], nums[i + 1]) for i in (0, 2, 4))
+        for k in range(1, _BEZIER_SAMPLES + 1):
+            t = k / _BEZIER_SAMPLES
+            u = 1 - t
+            w = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
+            self.path.append(
+                (
+                    w[0] * x0 + w[1] * x1 + w[2] * x2 + w[3] * x3,
+                    w[0] * y0 + w[1] * y1 + w[2] * y2 + w[3] * y3,
+                )
+            )
+
+    def end_path(self, stroked: bool) -> None:
+        if self.path:
+            box = bounds(self.path)
+            if self.pending_clip:
+                self.clip = (
+                    max(self.clip[0], box[0]),
+                    max(self.clip[1], box[1]),
+                    min(self.clip[2], box[2]),
+                    min(self.clip[3], box[3]),
+                )
+            if stroked:
+                self.stroke(box)
+        self.path = []
+        self.pending_clip = False
+
+    def stroke(self, box: Box) -> None:
+        names = [name for name, _ in self.tags]
+        if "TestSquare" in names:
+            self.square = box
+        elif "AlignmentMarks" in names:
+            self.marks = True
+        elif "CUT" in names:
+            piece = next((i for name, i in reversed(self.tags) if name == "Piece"), None)
+            if piece is not None:
+                self.pieces[piece] = _union(self.pieces.get(piece), box)
+                if not _inside(box, self.clip):
+                    self.cut_off.add(piece)
+
+    def operator(self, op: str, operands: list[str]) -> None:
+        nums = [float(t) for t in operands if t[0] not in "(/<>[]"]
+        match op:
+            case "q":
+                self.saved.append((self.ctm, self.clip))
+            case "Q":
+                self.ctm, self.clip = self.saved.pop()
+            case "cm":
+                self.concat(nums)
+            case "m" | "l":
+                self.path.append(self.page_mm(nums[0], nums[1]))
+            case "c":
+                self.bezier(nums)
+            case "re":
+                x, y, w, h = nums
+                corners = ((x, y), (x + w, y), (x + w, y + h), (x, y + h))
+                self.path += [self.page_mm(px, py) for px, py in corners]
+            case "W":
+                self.pending_clip = True
+            case "S" | "s":
+                self.end_path(stroked=True)
+            case "n":
+                self.end_path(stroked=False)
+            case "BMC":
+                self.tags.append((operands[0].lstrip("/"), None))
+            case "BDC":
+                index = operands[operands.index("/Index") + 1] if "/Index" in operands else None
+                self.tags.append((operands[0].lstrip("/"), None if index is None else int(index)))
+            case "EMC":
+                self.tags.pop()
+            case _:
+                pass
+
+    def read(self, content: str) -> Sheet:
+        operands: list[str] = []
+        for token in _TOKEN.findall(content):
+            if token[0].isalpha() or token[0] in "'\"":
+                self.operator(token, operands)
+                operands = []
+            else:
+                operands.append(token)
+        square = None
+        if self.square:
+            square = (self.square[2] - self.square[0], self.square[3] - self.square[1])
+        return Sheet(
+            square,
+            self.marks,
+            {i: PiecePrint(box, i not in self.cut_off) for i, box in self.pieces.items()},
+        )
 
 
 def read_sheets(pdf: bytes) -> list[Sheet]:
-    """Measure each sheet's test square in mm from its content stream."""
-    sheets: list[Sheet] = []
-    for raw in _STREAM.findall(pdf):
-        content = raw.decode("latin-1")
-        scale = _PAGE_SCALE.match(content)
-        square = _SQUARE.search(content)
-        size = None
-        if scale and square:
-            sx, sy = abs(float(scale[1])), abs(float(scale[2]))
-            size = (
-                float(square[1]) * sx / PT_PER_MM,
-                float(square[2]) * sy / PT_PER_MM,
-            )
-        sheets.append(Sheet(size, "/AlignmentMarks BMC" in content))
-    return sheets
+    """Measure each sheet's test square, alignment marks and placed Pieces from its content."""
+    return [_SheetReader().read(raw.decode("latin-1")) for raw in _STREAM.findall(pdf)]
