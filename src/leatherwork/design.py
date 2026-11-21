@@ -30,16 +30,31 @@ class Outline(_Model):
     segments: list[Segment] = Field(min_length=1)
 
 
+class Material(_Model):
+    """Leather spec. Weight is in oz (1 oz = 1/64 in); the engine derives thickness in mm."""
+
+    tannage: Literal["vegetable", "chrome", "combination"]
+    weight_oz: float = Field(gt=0)
+    temper: Literal["soft", "semi-soft", "medium", "firm"]
+
+
 class Piece(_Model):
     name: str = Field(min_length=1)
     outline: Outline
+    material: Material | None = Field(
+        default=None, description="Overrides the Item's material for this Piece."
+    )
 
 
 class Design(_Model):
     """The agent-authored description of one Item."""
 
     name: str = Field(min_length=1)
+    material: Material | None = None
     pieces: list[Piece] = Field(min_length=1)
+
+    def material_for(self, piece: Piece) -> Material | None:
+        return piece.material or self.material
 
 
 class DesignError(Exception):

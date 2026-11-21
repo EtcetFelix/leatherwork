@@ -11,6 +11,7 @@ from pathlib import Path
 
 from leatherwork.checks import CheckResult, blocking_failures, run_checks
 from leatherwork.design import DesignError, design_json_schema, load_design
+from leatherwork.renderers.build_sheet import render_build_sheet
 from leatherwork.renderers.svg import render_svg
 
 EXIT_CHECK_FAILED = 1
@@ -42,7 +43,7 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("design", type=Path)
     check.add_argument("--json", action="store_true", help="machine-readable report")
 
-    render = commands.add_parser("render", help="render a Design's Pattern")
+    render = commands.add_parser("render", help="render a Design's Pattern and Build Sheet")
     render.add_argument("design", type=Path)
     render.add_argument("-o", "--output", type=Path, required=True, help="output directory")
 
@@ -79,4 +80,5 @@ def main(argv: list[str] | None = None) -> int:
     output: Path = args.output
     output.mkdir(parents=True, exist_ok=True)
     (output / "pattern.svg").write_text(render_svg(design))
+    (output / "build-sheet.md").write_text(render_build_sheet(design))
     return 0
