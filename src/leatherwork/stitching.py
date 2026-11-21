@@ -16,7 +16,8 @@ from leatherwork.geometry import (
     arc_angles,
     arc_center,
     edge_path,
-    signed_area_mm2,
+    interior_side,
+    inward_normal,
 )
 from leatherwork.rules import (
     HOLE_SPACING_TOLERANCE,
@@ -124,11 +125,10 @@ def _inset_edge(outline: Outline, name: str, offset: float) -> tuple[Path | None
     index = next(i for i, s in enumerate(outline.segments) if s.edge == name)
     edge = edge_path(outline, name)
     [op] = edge.ops
-    # Interior lies to the right of travel on a clockwise (y-down) outline.
-    inward = 1 if signed_area_mm2(outline) > 0 else -1
+    inward = interior_side(outline)
     if isinstance(op, LineTo):
-        ux, uy = _tangent(outline, index, at_end=False)
-        nx, ny = -uy * inward * offset, ux * inward * offset
+        nx, ny = inward_normal(outline, _tangent(outline, index, at_end=False))
+        nx, ny = nx * offset, ny * offset
         (ax, ay), (bx, by) = edge.start, op.to
         full = Path((ax + nx, ay + ny), [LineTo((bx + nx, by + ny))])
         length = math.dist(edge.start, op.to)

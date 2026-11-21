@@ -1,6 +1,11 @@
+import math
+import re
+import tempfile
 from pathlib import Path
 
 import pytest
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 from tests.helpers import run_cli, write_design
 
@@ -208,3 +213,93 @@ def test_reveal_outside_the_cards_is_an_invalid_design(
 
     assert result.code == 2
     assert reason in result.err
+
+
+def needs(out: str, pocket: str) -> tuple[float, float]:
+    """The (width, depth) Check 5 says the named Pocket needs."""
+    match = re.search(rf"Pocket '{pocket}' holds .*needs ([\d.]+) x ([\d.]+) mm", out)
+    assert match, out
+    return float(match[1]), float(match[2])
+
+
+def slot_holding(count: int, reveal: float) -> str:
+    return card_slot(
+        pocket="  - name: quick slot\n"
+        "    opening: {piece: front, edge: top}\n"
+        "    seams: [left, bottom, right]\n"
+        f"    contents: {{type: id-1-card, count: {count}}}\n"
+        f"    reveal: {reveal}\n"
+    )
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    counts=st.lists(st.integers(min_value=1, max_value=12), min_size=2, max_size=2, unique=True),
+    reveal=st.floats(min_value=0, max_value=40),
+)
+def test_more_cards_need_a_wider_pocket(counts: list[int], reveal: float) -> None:
+    fewer, more = sorted(counts)
+    with tempfile.TemporaryDirectory() as tmp:
+        narrow = needs(check(Path(tmp), slot_holding(fewer, reveal)), "quick slot")
+        wide = needs(check(Path(tmp), slot_holding(more, reveal)), "quick slot")
+
+    assert wide[0] > narrow[0]
+    assert wide[1] == narrow[1]
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    reveals=st.lists(st.floats(min_value=0, max_value=50), min_size=2, max_size=2, unique=True),
+    count=st.integers(min_value=1, max_value=6),
+)
+def test_a_bigger_reveal_needs_a_shallower_pocket(reveals: list[float], count: int) -> None:
+    low, high = sorted(reveals)
+    assume(high - low > 0.01)
+    with tempfile.TemporaryDirectory() as tmp:
+        deep = needs(check(Path(tmp), slot_holding(count, low)), "quick slot")
+        shallow = needs(check(Path(tmp), slot_holding(count, high)), "quick slot")
+
+    assert shallow[1] < deep[1]
+    assert shallow[0] == deep[0]
+
+
+def trapezoid(name: str, top: float, bottom: float, height: float) -> str:
+    """Wide at the top edge (the opening), narrowing evenly to `bottom` at `height`."""
+    inset = (top - bottom) / 2
+    return f"""\
+  - name: {name}
+    outline:
+      start: [0, 0]
+      segments:
+        - {{type: line, to: [{top}, 0], edge: top}}
+        - {{type: line, to: [{top - inset}, {height}], edge: right}}
+        - {{type: line, to: [{inset}, {height}], edge: bottom}}
+        - {{type: line, to: [0, 0], edge: left}}
+"""
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    top=st.floats(min_value=100, max_value=130),
+    bottom=st.floats(min_value=40, max_value=130),
+    height=st.floats(min_value=62, max_value=80),
+)
+def test_a_tapered_pocket_narrower_than_the_cards_fails_check_5(
+    top: float, bottom: float, height: float
+) -> None:
+    assume(bottom < top)
+    # Stitch Lines 3.2 mm in from the slanted sides sit 3.2 / cos(slant) further in across.
+    across = 3.2 / math.cos(math.atan2((top - bottom) / 2, height))
+    needed_width, needed_depth = 85.60 + 2 * 0.76 + 3, 53.98 + 2
+    room_at_needed_depth = top - (top - bottom) * needed_depth / height - 2 * across
+    assume(room_at_needed_depth < needed_width - 0.5)
+    panels = card_slot().split("pieces:\n", 1)[1].split("stitching:", 1)[0]
+    tapered = trapezoid("front", top, bottom, height) + trapezoid("back", top, bottom, height)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = check(Path(tmp), card_slot().replace(panels, tapered))
+
+    # The mouth alone is wide enough; the cards jam where the sides close in.
+    assert top - 2 * across > needed_width
+    line = next(line for line in out.splitlines() if "pocket-fit" in line)
+    assert line.startswith("FAIL [blocking] pocket-fit: Pocket 'quick slot'"), line
+    assert "too narrow" in line or "too shallow" in line, line

@@ -176,3 +176,15 @@ def signed_area_mm2(outline: Outline) -> float:
             segment = op.radius**2 / 2 * (angle - math.sin(angle))
             segments += segment if op.clockwise else -segment
     return twice / 2 + segments
+
+
+def interior_side(outline: Outline) -> int:
+    """1 when the Piece lies to the right of travel along its outline (clockwise, y down), else
+    -1."""
+    return 1 if signed_area_mm2(outline) > 0 else -1
+
+
+def inward_normal(outline: Outline, direction: Point) -> Point:
+    """The unit normal to a unit `direction` along the outline that points into the Piece."""
+    side = interior_side(outline)
+    return -direction[1] * side, direction[0] * side
