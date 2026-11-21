@@ -13,9 +13,10 @@ from leatherwork.rules import (
     STITCH_OFFSET_MIN,
     STITCH_OFFSET_PER_THICKNESS,
     THREAD_PER_SEAM_LENGTH,
+    THREAD_TAIL_PER_RUN,
     Rule,
 )
-from leatherwork.stitching import seam_layouts
+from leatherwork.stitching import seam_layouts, stitch_runs
 
 
 def _num(value: float) -> str:
@@ -63,6 +64,7 @@ def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
         STITCH_OFFSET_PER_THICKNESS,
         HOLE_SPACING_TOLERANCE,
         THREAD_PER_SEAM_LENGTH,
+        THREAD_TAIL_PER_RUN,
     ]
     lines = [
         "## Stitching",
@@ -81,6 +83,19 @@ def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
             f"| {layout.seam.name} | {edges} | {layout.offset:.2f} mm | {longest:.1f} mm "
             f"| {len(layout.lines[0].holes)} | {thread:.0f} mm |"
         )
+    lines += [
+        "",
+        "Seams whose end holes meet, shared or a stitch apart round a corner, are stitched "
+        "end to end as one run with one thread; a shared hole is punched once. Run thread "
+        "includes the tails.",
+        "",
+        "| Stitching run | Holes | Stitch Line | Thread |",
+        "|---|---|---|---|",
+        *(
+            f"| {run.name} | {run.holes} | {run.length:.1f} mm | {run.thread:.0f} mm |"
+            for run in stitch_runs(layouts)
+        ),
+    ]
     return lines
 
 

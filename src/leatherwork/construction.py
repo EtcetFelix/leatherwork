@@ -13,9 +13,10 @@ from leatherwork.rules import (
     THREAD_FOR_THICK_STACK,
     THREAD_FOR_THIN_STACK,
     THREAD_PER_SEAM_LENGTH,
+    THREAD_TAIL_PER_RUN,
     Rule,
 )
-from leatherwork.stitching import SeamLayout, seam_layouts
+from leatherwork.stitching import SeamLayout, StitchRun, seam_layouts, stitch_runs
 
 _ATKINSON = "https://www.ianatkinson.net/leather/learn/leatherguide.htm"
 _WEAVER_SEWING = "https://weaverleathersupply.com/pages/hand-sewing-leather"
@@ -130,6 +131,15 @@ def _pocket_openings_step(design: Design) -> Step | None:
     return Step("Finish the pocket openings", (), tuple(actions), tuple(tools))
 
 
+def _punch_run(run: StitchRun) -> str:
+    if len(run.layouts) == 1:
+        return f"Seam '{run.name}': {run.holes} holes."
+    counts = ", ".join(f"{m.seam.name} {len(m.lines[0].holes)}" for m in run.layouts)
+    if any(gap == 0 for gap in run.junctions):
+        counts += "; shared corner holes punched once"
+    return f"Seams {run.name}: {run.holes} holes in one run ({counts})."
+
+
 def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> list[Step]:
     if not layouts:
         return []
@@ -144,7 +154,8 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
             return ""
         return f"; it closes pocket {', '.join(repr(n) for n in names)}, so keep glue out of it"
 
-    used.append(THREAD_PER_SEAM_LENGTH)
+    used += [THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN]
+    runs = stitch_runs(layouts)
     thread, needles = _thread_and_needles(layouts, used)
     pitch = layouts[0].pitch
     spi = 25.4 / pitch
@@ -179,10 +190,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
         (
             "Punch through the glued layers with the iron held upright, starting at the "
             "corners and working outward; use the 2-prong on curves.",
-            *(
-                f"Seam '{layout.seam.name}': {len(layout.lines[0].holes)} holes."
-                for layout in layouts
-            ),
+            *(_punch_run(run) for run in runs),
         ),
         (iron, "Mallet", "Poundo board"),
     )
@@ -193,10 +201,10 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
             "Thread a needle on each end, cross both through every hole, backstitch 3-4 "
             "holes to finish, then hammer the stitches flat.",
             *(
-                f"Seam '{layout.seam.name}': "
-                f"{max(line.length for line in layout.lines) * THREAD_PER_SEAM_LENGTH.value:.0f}"
-                " mm of thread."
-                for layout in layouts
+                f"Seam '{run.name}': {run.thread:.0f} mm of thread."
+                if len(run.layouts) == 1
+                else f"Seams {run.name}: {run.thread:.0f} mm of thread for one run."
+                for run in runs
             ),
         ),
         (needles, thread, "Stitching pony or clamp", "Scissors"),

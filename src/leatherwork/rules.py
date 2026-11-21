@@ -65,6 +65,13 @@ THREAD_PER_SEAM_LENGTH = Rule(
     "https://weaverleathersupply.com/pages/hand-sewing-leather",
 )
 
+THREAD_TAIL_PER_RUN = Rule(
+    "thread tail allowance per stitching run",
+    200,
+    "mm",
+    None,
+)
+
 _ISO_7810 = "https://en.wikipedia.org/wiki/ISO/IEC_7810"
 
 ID1_CARD_WIDTH = Rule("ID-1 bank card width", 85.60, "mm", _ISO_7810)

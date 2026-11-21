@@ -19,6 +19,12 @@ Pitch: 3 mm (one stitching iron for the Item).
 | right lower | back:right lower, middle:right lower, quick:right | 3.20 mm | 27.0 mm | 10 | 108 mm |
 | right upper | back:right upper, middle:right upper | 3.20 mm | 12.0 mm | 5 | 48 mm |
 
+Seams whose end holes meet, shared or a stitch apart round a corner, are stitched end to end as one run with one thread; a shared hole is punched once. Run thread includes the tails.
+
+| Stitching run | Holes | Stitch Line | Thread |
+|---|---|---|---|
+| left upper, left lower, bottom, right lower, right upper | 59 | 173.1 mm | 892 mm |
+
 ## Pockets
 
 Room is measured inside the Stitch Lines. Needs = contents + stack thickness across + Clearance.
@@ -78,18 +84,10 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Seam 'right upper': groove 3.20 mm in from the edge.
 6. **Punch the stitch holes** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Punch through the glued layers with the iron held upright, starting at the corners and working outward; use the 2-prong on curves.
-   - Seam 'left upper': 3 holes.
-   - Seam 'left lower': 12 holes.
-   - Seam 'bottom': 31 holes.
-   - Seam 'right lower': 10 holes.
-   - Seam 'right upper': 5 holes.
+   - Seams left upper, left lower, bottom, right lower, right upper: 59 holes in one run (left upper 3, left lower 12, bottom 31, right lower 10, right upper 5; shared corner holes punched once).
 7. **Saddle stitch** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Thread a needle on each end, cross both through every hole, backstitch 3-4 holes to finish, then hammer the stitches flat.
-   - Seam 'left upper': 24 mm of thread.
-   - Seam 'left lower': 132 mm of thread.
-   - Seam 'bottom': 360 mm of thread.
-   - Seam 'right lower': 108 mm of thread.
-   - Seam 'right upper': 48 mm of thread.
+   - Seams left upper, left lower, bottom, right lower, right upper: 892 mm of thread for one run.
 8. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
    - back, middle, quick: trim the edges flush, then bevel, sand and burnish them.
    - Already finished: middle:mouth, quick:shoulder, quick:step, quick:mouth.
@@ -103,6 +101,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Stitch Line offset per mm of stacked leather thickness (Stohlman): 1 mm/mm (https://makezine.com/article/craft/yarncraft/handstitch-leather/)
 - stitch hole spacing allowed off the Pitch, and between the sides of a Seam: 3 % (**Provisional Value**: verify on a Mock-up)
 - saddle-stitch thread length per length of Stitch Line: 4 x (https://weaverleathersupply.com/pages/hand-sewing-leather)
+- thread tail allowance per stitching run: 200 mm (**Provisional Value**: verify on a Mock-up)
 - ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card height: 53.98 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card thickness: 0.76 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)

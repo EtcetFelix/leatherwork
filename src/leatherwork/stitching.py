@@ -5,6 +5,7 @@ the offset and stopped short of each corner where the neighbouring edge's inset 
 every hole is the offset away from the whole outline.
 """
 
+import itertools
 import math
 from dataclasses import dataclass, replace
 
@@ -24,7 +25,10 @@ from leatherwork.rules import (
     OZ_TO_MM,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
+    THREAD_PER_SEAM_LENGTH,
+    THREAD_TAIL_PER_RUN,
 )
+from leatherwork.tolerances import LENGTH_MM
 
 
 @dataclass(frozen=True)
@@ -203,9 +207,80 @@ def seam_layouts(design: Design) -> list[SeamLayout]:
     return [seam_layout(design, seam, design.stitching.pitch) for seam in design.stitching.seams]
 
 
+def _same_hole(a: Point, b: Point) -> bool:
+    return math.dist(a, b) <= LENGTH_MM
+
+
 def holes_by_piece(design: Design) -> dict[str, list[Point]]:
+    """Each Piece's stitch holes; a hole where two Seams meet is listed once."""
     holes: dict[str, list[Point]] = {}
     for layout in seam_layouts(design):
         for line in layout.lines:
-            holes.setdefault(line.piece, []).extend(line.holes)
+            listed = holes.setdefault(line.piece, [])
+            listed += [h for h in line.holes if not any(_same_hole(h, o) for o in listed)]
     return holes
+
+
+def _junction(a: SeamLayout, b: SeamLayout) -> float | None:
+    """How far apart two Seams' nearest end holes are on a Piece they both stitch, if close
+    enough for the thread to carry on from one to the other: within a stitch, so they are one
+    continuous run. Zero when they share the hole."""
+    reach = a.pitch * (1 + HOLE_SPACING_TOLERANCE.value / 100)
+    gaps = [
+        math.dist(p, q)
+        for x in a.lines
+        for y in b.lines
+        if x.piece == y.piece and x.holes and y.holes
+        for p in (x.holes[0], x.holes[-1])
+        for q in (y.holes[0], y.holes[-1])
+    ]
+    nearest = min(gaps, default=math.inf)
+    if nearest <= LENGTH_MM:
+        return 0.0
+    return nearest if nearest <= reach else None
+
+
+@dataclass(frozen=True)
+class StitchRun:
+    """Seams stitched end to end with one thread: they share a corner hole, or their end holes
+    are a stitch apart (round a rounded corner)."""
+
+    layouts: tuple[SeamLayout, ...]
+    junctions: tuple[float, ...]
+    """Gap between each meeting pair of Seams' end holes; 0 where they share the hole."""
+
+    @property
+    def name(self) -> str:
+        return ", ".join(layout.seam.name for layout in self.layouts)
+
+    @property
+    def holes(self) -> int:
+        """Distinct holes along the run; a shared hole counts once."""
+        shared = sum(1 for gap in self.junctions if gap == 0)
+        return sum(len(layout.lines[0].holes) for layout in self.layouts) - shared
+
+    @property
+    def length(self) -> float:
+        """Stitch Line along the run, following each Seam's longest side and across the
+        junctions."""
+        lines = sum(max(line.length for line in layout.lines) for layout in self.layouts)
+        return lines + sum(self.junctions)
+
+    @property
+    def thread(self) -> float:
+        return self.length * THREAD_PER_SEAM_LENGTH.value + THREAD_TAIL_PER_RUN.value
+
+
+def stitch_runs(layouts: list[SeamLayout]) -> list[StitchRun]:
+    """Group Seams into runs, each listed in Design order, runs in order of their first Seam."""
+    groups: list[list[int]] = []
+    for i, layout in enumerate(layouts):
+        meeting = [g for g in groups if any(_junction(layouts[j], layout) is not None for j in g)]
+        merged = sorted([i, *(j for g in meeting for j in g)])
+        groups = [g for g in groups if g not in meeting] + [merged]
+    runs: list[StitchRun] = []
+    for group in sorted(groups):
+        members = [layouts[i] for i in group]
+        junctions = (_junction(a, b) for a, b in itertools.combinations(members, 2))
+        runs.append(StitchRun(tuple(members), tuple(j for j in junctions if j is not None)))
+    return runs
