@@ -1,7 +1,7 @@
 %PDF-1.4
 %‚„œ”
 1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
+<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /S /D /P (Diagram ) >> 1 << /S /D /P (Sheet ) >>] >> >>
 endobj
 2 0 obj
 << /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
@@ -13,13 +13,12 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.2756 841.8898] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 46551 >>
+<< /Length 47445 >>
 stream
-/AssemblyDiagram BMC
 q 2.8346 0 0 -2.8346 0 841.8898 cm
 0 0 0 rg
 BT /F1 6.0000 Tf 1 0 0 -1 10.0000 16.0000 Tm (Assembly diagram - NOT TO SCALE) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 23.0000 Tm (An overview of the whole Item. Do not cut from this page: cut from the 1:1 sheets that follow.) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 22.2000 Tm (An overview of the whole Item. Do not cut from this page: cut from the 1:1 sheets that follow.) Tj ET
 q 0.5000 0 0 0.5000 10.0000 32.0000 cm
 /CUT BMC
 1.0000 0.0000 0.0000 RG
@@ -1677,48 +1676,62 @@ BT /F1 4.0000 Tf 1 0 0 -1 29.0000 25.6000 Tm (Cut 1) Tj ET
 S
 EMC
 Q
-0 0 0 rg
-BT /F1 3.6000 Tf 1 0 0 -1 10.0000 75.0000 Tm (Seams \(orange numbers on the Pieces above\)) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 80.0000 Tm (Number, name, then the layers it stitches together, in the order the Design lists them.) Tj ET
-0 0 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 85.8000 Tm (1 left upper, 2 layers: back \(left upper\) / middle \(left upper\)) Tj ET
 0.85 0.35 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 12.1600 43.5800 Tm (1) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 72.1600 36.1300 Tm (1) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 12.1660 43.5770 Tm (1) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 72.1660 36.1270 Tm (1) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 12.1660 53.3270 Tm (2) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 72.1660 45.9270 Tm (2) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 132.1660 42.8770 Tm (2) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 34.1660 61.0770 Tm (3) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 94.1660 53.6770 Tm (3) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 154.1660 50.6770 Tm (3) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 56.1660 54.8270 Tm (4) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 116.1660 47.4270 Tm (4) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 176.1660 44.3770 Tm (4) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 56.1660 45.0770 Tm (5) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 116.1660 37.6270 Tm (5) Tj ET
 0 0 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 90.6000 Tm (2 left lower, 3 layers: back \(left lower\) / middle \(left lower\) / quick \(left\)) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 76.0000 Tm (How the layers stack \(Layer Order\), front at the top: each bar spans its Piece from its top edge \(left\) to its bottom edge \(right\).) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 82.2000 Tm (layer 3: quick) Tj ET
+0.3 0.3 0.3 RG 0.8000 w
+20.4000 87.4000 m 41.0000 87.4000 l S
 0.85 0.35 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 12.1600 53.3300 Tm (2) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 72.1600 45.9300 Tm (2) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 132.1600 42.8800 Tm (2) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 92.4000 Tm (Pocket 'quick slot' \(2 ID-1 cards\) lies here, between middle and quick; it opens at quick:mouth.) Tj ET
 0 0 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 95.4000 Tm (3 bottom, 3 layers: back \(bottom\) / middle \(bottom\) / quick \(bottom\)) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 98.6000 Tm (layer 2: middle) Tj ET
+0.3 0.3 0.3 RG 0.8000 w
+17.4000 103.8000 m 41.0000 103.8000 l S
 0.85 0.35 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 34.1600 61.0800 Tm (3) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 94.1600 53.6800 Tm (3) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 154.1600 50.6800 Tm (3) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 108.8000 Tm (Pocket 'main' \(4 ID-1 cards\) lies here, between back and middle; it opens at middle:mouth.) Tj ET
 0 0 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 100.2000 Tm (4 right lower, 3 layers: back \(right lower\) / middle \(right lower\) / quick \(right\)) Tj ET
-0.85 0.35 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 56.1600 54.8300 Tm (4) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 116.1600 47.4300 Tm (4) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 176.1600 44.3800 Tm (4) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 115.0000 Tm (layer 1: back) Tj ET
+0.3 0.3 0.3 RG 0.8000 w
+10.0000 120.2000 m 41.0000 120.2000 l S
 0 0 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 105.0000 Tm (5 right upper, 2 layers: back \(right upper\) / middle \(right upper\)) Tj ET
-0.85 0.35 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 56.1600 45.0800 Tm (5) Tj ET
-BT /F1 3.0000 Tf 1 0 0 -1 116.1600 37.6300 Tm (5) Tj ET
+BT /F1 3.6000 Tf 1 0 0 -1 10.0000 125.8000 Tm (Seams \(orange numbers on the Pieces above\)) Tj ET
 0 0 0 rg
-BT /F1 3.0000 Tf 1 0 0 -1 10.0000 272.0000 Tm (A4 assembly diagram, not to scale. The 1:1 Pattern starts on the next page.) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 132.2400 Tm (Number, name, then the layers it stitches together, in the order the Design lists them.) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 138.4400 Tm (1 left upper, 2 layers: back \(left upper\) / middle \(left upper\)) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 144.6400 Tm (2 left lower, 3 layers: back \(left lower\) / middle \(left lower\) / quick \(left\)) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 150.8400 Tm (3 bottom, 3 layers: back \(bottom\) / middle \(bottom\) / quick \(bottom\)) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 157.0400 Tm (4 right lower, 3 layers: back \(right lower\) / middle \(right lower\) / quick \(right\)) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 163.2400 Tm (5 right upper, 2 layers: back \(right upper\) / middle \(right upper\)) Tj ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 279.2000 Tm (A4 assembly diagram, not to scale, PDF page 1 of 2. The 1:1 Pattern starts on PDF page 2.) Tj ET
 Q
-EMC
 endstream
 endobj
 6 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.2756 841.8898] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 45002 >>
+<< /Length 45122 >>
 stream
 q 2.8346 0 0 -2.8346 0 841.8898 cm
 q 10.0000 10.0000 190.0000 242.0000 re W n
@@ -3393,13 +3406,11 @@ Q
 10.0000 262.0000 25.0000 25.0000 re S
 40.0000 261.6000 25.4000 25.4000 re S
 EMC
-BT /F1 3 Tf
-1 0 0 -1 12.0000 267.0000 Tm (25 mm) Tj
-1 0 0 -1 42.0000 266.6000 Tm (1 in) Tj
-1 0 0 -1 10.0000 255.6000 Tm
-(A4 sheet 1 of 1. Print at 100% / actual size.) Tj
-0 -4 Td (Check scale: each square must measure exactly what it is labelled. Line up the blue crosses where sheets overlap.) Tj
-ET
+0 0 0 rg
+BT /F1 3.0000 Tf 1 0 0 -1 12.0000 267.0000 Tm (25 mm) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 42.0000 266.6000 Tm (1 in) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 255.4000 Tm (A4 Pattern sheet 1 of 1, PDF page 2 of 2. Print at 100% / actual size.) Tj ET
+BT /F1 3.0000 Tf 1 0 0 -1 10.0000 259.6000 Tm (Check scale: each square must measure exactly what it is labelled. Line up the blue crosses where sheets overlap.) Tj ET
 Q
 endstream
 endobj
@@ -3407,14 +3418,14 @@ xref
 0 8
 0000000000 65535 f 
 0000000015 00000 n 
-0000000064 00000 n 
-0000000127 00000 n 
-0000000224 00000 n 
-0000000360 00000 n 
-0000046964 00000 n 
-0000047100 00000 n 
+0000000144 00000 n 
+0000000207 00000 n 
+0000000304 00000 n 
+0000000440 00000 n 
+0000047938 00000 n 
+0000048074 00000 n 
 trailer
 << /Size 8 /Root 1 0 R >>
 startxref
-92155
+93249
 %%EOF

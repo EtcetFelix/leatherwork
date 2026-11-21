@@ -9,6 +9,7 @@ from pathlib import Path
 from hypothesis import strategies as st
 
 from leatherwork.cli import main
+from leatherwork.renderers.pdf import PageKind
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
@@ -137,16 +138,22 @@ class PdfPage:
     texts: list[str]
     text_origins: list[tuple[str, tuple[float, float]]]
     """Each shown string with where its line starts on the page, in mm."""
+    text_ends: list[float]
+    """Where each shown string ends across the page in mm, by the Helvetica metrics in pypdf."""
+    label: str
+    """The page label a PDF viewer shows, such as "Sheet 2"."""
 
 
 def read_pdf(path: Path) -> list[PdfPage]:
     """Parse a PDF with pypdf, tracking the CTM so path points come back in page mm."""
     from pypdf import PdfReader
+    from pypdf._codecs.core_font_metrics import CORE_FONT_METRICS
     from pypdf.generic import ContentStream
 
+    widths = CORE_FONT_METRICS["Helvetica"].character_widths
     reader = PdfReader(path)
     pages: list[PdfPage] = []
-    for page in reader.pages:
+    for page, label in zip(reader.pages, reader.page_labels, strict=True):
         box = page.mediabox
         ctm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
         stack: list[tuple[float, ...]] = []
@@ -155,7 +162,9 @@ def read_pdf(path: Path) -> list[PdfPage]:
         paths: list[tuple[str | None, list[tuple[float, float]]]] = []
         texts: list[str] = []
         text_origins: list[tuple[str, tuple[float, float]]] = []
+        text_ends: list[float] = []
         tm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        font_size = 0.0
 
         def to_mm(x: float, y: float, m: tuple[float, ...]) -> tuple[float, float]:
             a, b, c, d, e, f = m
@@ -201,6 +210,8 @@ def read_pdf(path: Path) -> list[PdfPage]:
                             w[0] * y0 + w[1] * y1 + w[2] * y2 + w[3] * y3,
                         )
                     )
+            elif op == b"Tf":
+                font_size = nums[0]
             elif op == b"Tm":
                 tm = tuple(nums)
             elif op == b"Td":
@@ -208,8 +219,13 @@ def read_pdf(path: Path) -> list[PdfPage]:
                 tx, ty = nums
                 tm = (a, b, c, d, a * tx + c * ty + e, b * tx + d * ty + f)
             elif op == b"Tj":
-                texts.append(str(operands[0]))
-                text_origins.append((str(operands[0]), to_mm(tm[4], tm[5], ctm)))
+                text = str(operands[0])
+                texts.append(text)
+                origin = to_mm(tm[4], tm[5], ctm)
+                text_origins.append((text, origin))
+                advance = sum(widths.get(ch, widths["default"]) for ch in text) / 1000 * font_size
+                vx, vy = advance * tm[0], advance * tm[1]
+                text_ends.append(origin[0] + (ctm[0] * vx + ctm[2] * vy) / PT_PER_MM)
             elif op == b"re":
                 x, y, w, h = nums
                 corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
@@ -226,6 +242,8 @@ def read_pdf(path: Path) -> list[PdfPage]:
                 paths,
                 texts,
                 text_origins,
+                text_ends,
+                label,
             )
         )
     return pages
@@ -237,9 +255,17 @@ def extent(points: list[tuple[float, float]]) -> tuple[float, float]:
     return max(xs) - min(xs), max(ys) - min(ys)
 
 
+def pages_of_kind(path: Path, kind: PageKind) -> list[PdfPage]:
+    return [page for page in read_pdf(path) if page.label.startswith(kind.value)]
+
+
 def pattern_sheets(path: Path) -> list[PdfPage]:
-    """The 1:1 Pattern sheets: every page after the assembly diagram on page 1."""
-    return read_pdf(path)[1:]
+    """The 1:1 Pattern sheets, by the page labels the writer gives them."""
+    return pages_of_kind(path, PageKind.SHEET)
+
+
+def diagram_pages(path: Path) -> list[PdfPage]:
+    return pages_of_kind(path, PageKind.DIAGRAM)
 
 
 def render_build_sheet(tmp_path: Path, design_text: str) -> str:

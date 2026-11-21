@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from leatherwork.geometry import distance_to_path, is_closed, outline_path, path_bounds
 from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.pattern import Pattern
-from leatherwork.renderers.pdf import TEST_SQUARES_MM, Paper, Sheet, read_sheets
+from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
 from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM, PRINTED_SQUARE_MM
@@ -173,7 +173,7 @@ def mockup_sheet(pattern: Pattern) -> list[CheckResult]:
 
 
 def _squares_ok(sheet: Sheet) -> bool:
-    expected = sorted(TEST_SQUARES_MM.values())
+    expected = sorted(square.size_mm for square in SCALE_SQUARES)
     measured = sheet.test_squares_mm
     return len(measured) == len(expected) and all(
         abs(side - size) < PRINTED_SQUARE_MM
@@ -185,9 +185,7 @@ def _squares_ok(sheet: Sheet) -> bool:
 def test_square(pattern: Pattern) -> list[CheckResult]:
     """Check 7: every printed sheet carries test squares measuring 25.00 mm and 1 in on the
     page."""
-    names = " and ".join(
-        f"{size:.2f} mm" if "mm" in label else label for label, size in TEST_SQUARES_MM.items()
-    )
+    names = " and ".join(square.stated for square in SCALE_SQUARES)
     results: list[CheckResult] = []
     for paper, pdf in pattern.pdfs.items():
         sheets = read_sheets(pdf)

@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     output.mkdir(parents=True, exist_ok=True)
     (output / "pattern.svg").write_text(pattern.svg)
     for paper, pdf in pattern.pdfs.items():
-        (output / f"pattern-{paper.name.lower()}.pdf").write_bytes(pdf)
+        (output / f"pattern-{paper.name.lower()}.pdf").write_bytes(pdf.data)
     (output / "build-sheet.md").write_text(render_build_sheet(design))
     return 0
 

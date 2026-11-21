@@ -252,6 +252,12 @@ class Design(_Model):
     pieces: list[Piece] = Field(min_length=1)
     stitching: Stitching | None = None
     pockets: list[Pocket] = Field(default_factory=list[Pocket])
+    layer_order: list[str] | None = Field(
+        default=None,
+        description="The Layer Order: every Piece's name once, from the back layer to the "
+        "front one. The assembly diagram draws how the layers stack from it; unset, the "
+        "diagram says the order is not specified.",
+    )
 
     def material_for(self, piece: Piece) -> Material | None:
         return piece.material or self.material
@@ -272,6 +278,20 @@ class Design(_Model):
                     f"pieces.{i}.name: '{piece.name}' is already used; names are unique"
                 )
             pieces[piece.name] = piece
+        if self.layer_order is not None:
+            listed: set[str] = set()
+            for i, name in enumerate(self.layer_order):
+                if name not in pieces:
+                    raise ValueError(f"layer_order.{i}: no Piece named '{name}'")
+                if name in listed:
+                    raise ValueError(f"layer_order.{i}: lists Piece '{name}' twice")
+                listed.add(name)
+            missing = [name for name in pieces if name not in listed]
+            if missing:
+                raise ValueError(
+                    f"layer_order: leaves out Piece {', '.join(repr(n) for n in missing)}; "
+                    "list every Piece, back to front"
+                )
         seam_names: set[str] = set()
         for i, seam in enumerate(self.seams):
             if seam.name in seam_names:

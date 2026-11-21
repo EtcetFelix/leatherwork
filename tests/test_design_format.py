@@ -54,3 +54,21 @@ def test_unparseable_yaml_is_reported_not_raised(tmp_path: Path) -> None:
 
     assert result.code == 2
     assert "Invalid Design" in result.err
+
+
+@pytest.mark.parametrize(
+    ("order", "reason"),
+    [
+        ("[front, front]", "layer_order.1: lists Piece 'front' twice"),
+        ("[front, bak]", "layer_order.1: no Piece named 'bak'"),
+        ("[front]", "layer_order: leaves out Piece 'back'; list every Piece, back to front"),
+    ],
+)
+def test_layer_order_must_list_every_piece_once(tmp_path: Path, order: str, reason: str) -> None:
+    second = rectangle_design(10, 10, name="back").split("pieces:\n", 1)[1]
+    text = f"layer_order: {order}\n" + rectangle_design(10, 10) + second
+
+    result = run_cli("check", write_design(tmp_path, text))
+
+    assert result.code == 2
+    assert reason in result.err

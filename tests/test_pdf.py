@@ -1,14 +1,26 @@
 import os
 import subprocess
 import sys
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from leatherwork.renderers import pattern, pdf
-from tests.helpers import extent, pattern_sheets, read_pdf, rectangle_design, run_cli, write_design
+from tests.helpers import (
+    diagram_pages,
+    extent,
+    panel,
+    pattern_sheets,
+    read_pdf,
+    rectangle_design,
+    run_cli,
+    write_design,
+)
 
 A4_MM = (210.0, 297.0)
 LETTER_MM = (215.9, 279.4)
@@ -144,8 +156,10 @@ def test_check_7_measures_the_printed_square_so_a_scaled_sheet_fails(
     # A writer bug that scales everything on the sheet by 1% must fail the test square.
     real = pattern.render_pdf
 
-    def scaled(design: Any, paper: pdf.Paper) -> bytes:
-        return real(design, paper).replace(b"stream\n", b"stream\n1.01 0 0 1.01 0 0 cm\n")
+    def scaled(design: Any, paper: pdf.Paper) -> pdf.Pdf:
+        printed = real(design, paper)
+        data = printed.data.replace(b"stream\n", b"stream\n1.01 0 0 1.01 0 0 cm\n")
+        return replace(printed, data=data)
 
     monkeypatch.setattr(pattern, "render_pdf", scaled)
 
@@ -191,6 +205,8 @@ def render_card_holder(tmp_path: Path) -> Path:
 def test_page_1_is_an_assembly_diagram_marked_not_to_scale(tmp_path: Path, name: str) -> None:
     diagram, *sheets = read_pdf(render_card_holder(tmp_path) / name)
 
+    assert [page.label for page in (diagram, *sheets)] == ["Diagram 1", "Sheet 1"]
+
     assert any("NOT TO SCALE" in text for text in diagram.texts)
     assert not any(tag == "TestSquare" for tag, _ in diagram.paths)
     assert sheets
@@ -201,7 +217,7 @@ def test_page_1_is_an_assembly_diagram_marked_not_to_scale(tmp_path: Path, name:
 def test_assembly_diagram_shows_every_piece_and_which_edges_each_seam_joins(
     tmp_path: Path,
 ) -> None:
-    [diagram, *_] = read_pdf(render_card_holder(tmp_path) / "pattern-a4.pdf")
+    [diagram] = diagram_pages(render_card_holder(tmp_path) / "pattern-a4.pdf")
     text = "\n".join(diagram.texts)
 
     for piece in ("back", "middle", "quick"):
@@ -220,3 +236,121 @@ def test_card_holder_passes_checks_6_and_7_with_its_diagram_page(tmp_path: Path)
 
     assert result.code == 0, result.out
     assert "A4 PDF: 1 of 1 sheets have 25.00 mm and 1 in test squares" in result.out
+
+
+def _first_line_y(page: Any, starts: str) -> float:
+    return next(y for text, (_, y) in page.text_origins if text.startswith(starts))
+
+
+def test_assembly_diagram_stacks_the_layers_with_each_pocket_between_its_layers(
+    tmp_path: Path,
+) -> None:
+    [diagram] = diagram_pages(render_card_holder(tmp_path) / "pattern-a4.pdf")
+
+    # Page y grows upwards, and the front layer is drawn at the top.
+    back, middle, quick = (
+        _first_line_y(diagram, f"layer {n}: {name}")
+        for n, name in enumerate(("back", "middle", "quick"), start=1)
+    )
+    assert back < middle < quick
+    assert back < _first_line_y(diagram, "Pocket 'main'") < middle
+    assert middle < _first_line_y(diagram, "Pocket 'quick slot'") < quick
+
+
+def test_without_a_layer_order_the_diagram_says_the_stacking_is_not_specified(
+    tmp_path: Path,
+) -> None:
+    [diagram] = diagram_pages(render(tmp_path, rectangle_design(100, 60)) / "pattern-a4.pdf")
+
+    assert any(text.startswith("Layer Order: not specified") for text in diagram.texts)
+    assert not any(text.startswith("layer 1:") for text in diagram.texts)
+
+
+@pytest.mark.parametrize(
+    ("design", "sheets"), [(rectangle_design(100, 60), 1), (rectangle_design(250, 300), 4)]
+)
+def test_sheet_footer_numbers_the_sheet_and_the_pdf_page_apart(
+    tmp_path: Path, design: str, sheets: int
+) -> None:
+    pages = read_pdf(render(tmp_path, design) / "pattern-a4.pdf")
+    total = len(pages)
+
+    for n, page in enumerate(pattern_sheets(render(tmp_path, design) / "pattern-a4.pdf"), 1):
+        footer = f"A4 Pattern sheet {n} of {sheets}, PDF page {total - sheets + n} of {total}."
+        assert any(text.startswith(footer) for text in page.texts), page.texts
+
+
+PDF_ROUNDING_MM = 0.001
+"""Operands are written to 0.0001 pt."""
+YAML_WORDS = {"y", "n", "yes", "no", "on", "off", "true", "false", "null"}
+NAME = st.text(alphabet="abcdefghijklmnopqrstuvwxyz", min_size=1, max_size=8).filter(
+    lambda name: name not in YAML_WORDS
+)
+SIDES = ("top", "right", "bottom", "left")
+
+
+@st.composite
+def stitched_designs(draw: st.DrawFn) -> tuple[str, list[str], list[str]]:
+    """Equal square panels joined by many Seams of up to every panel, optionally stacked."""
+    pieces = draw(st.lists(NAME, min_size=2, max_size=8, unique=True))
+    seam_names = draw(
+        st.lists(
+            st.lists(NAME, min_size=1, max_size=4).map(" ".join),
+            min_size=1,
+            max_size=40,
+            unique=True,
+        )
+    )
+    seams = ""
+    for name in seam_names:
+        joined = draw(st.lists(st.sampled_from(pieces), min_size=2, unique=True))
+        side = draw(st.sampled_from(SIDES))
+        edges = ", ".join(f"{{piece: {p}, edge: {side}}}" for p in joined)
+        seams += f"    - name: {name}\n      edges: [{edges}]\n"
+    order = draw(st.one_of(st.none(), st.permutations(pieces)))
+    layer_order = f"layer_order: [{', '.join(order)}]\n" if order else ""
+    # 6.4 + 3k mm sides hold whole 3 mm Pitches inside 3.2 mm Stitch Line offsets.
+    body = "".join(panel(p, 60.4, 60.4) for p in pieces)
+    text = f"name: generated\n{layer_order}pieces:\n{body}stitching:\n  pitch: 3\n  seams:\n{seams}"
+    return text, pieces, seam_names
+
+
+@settings(max_examples=30)
+@given(generated=stitched_designs())
+def test_assembly_diagram_names_every_piece_and_seam_within_the_page(
+    generated: tuple[str, list[str], list[str]],
+) -> None:
+    text, pieces, seams = generated
+    with tempfile.TemporaryDirectory() as tmp:
+        out_dir = render(Path(tmp), text)
+        for name in ("pattern-a4.pdf", "pattern-letter.pdf"):
+            pages = diagram_pages(out_dir / name)
+            shown = " ".join(t for page in pages for t in page.texts)
+
+            for piece in pieces:
+                assert any(piece in page.texts for page in pages), piece
+            for seam in seams:
+                assert f" {seam}, " in shown, seam
+            for page in pages:
+                assert any("NOT TO SCALE" in t for t in page.texts)
+                for (_, (x, y)), end in zip(page.text_origins, page.text_ends, strict=True):
+                    margin = pdf.SHEET_MARGIN_MM - PDF_ROUNDING_MM
+                    assert margin <= x and end <= page.width_mm - margin
+                    assert margin <= y <= page.height_mm - margin
+
+
+def test_a_long_seam_key_continues_on_another_not_to_scale_page(tmp_path: Path) -> None:
+    pieces = "".join(panel(f"layer {n}", 60.4, 60.4) for n in range(8))
+    edges = ", ".join(f"{{piece: layer {n}, edge: left}}" for n in range(8))
+    seams = "".join(
+        f"    - name: seam number {n} with a long name\n      edges: [{edges}]\n" for n in range(40)
+    )
+    text = f"name: tall key\npieces:\n{pieces}stitching:\n  pitch: 3\n  seams:\n{seams}"
+
+    pages = diagram_pages(render(tmp_path, text) / "pattern-a4.pdf")
+
+    assert len(pages) > 1
+    assert [p.label for p in pages] == [f"Diagram {n}" for n in range(1, len(pages) + 1)]
+    for page in pages:
+        assert any("NOT TO SCALE" in t for t in page.texts)
+        assert not any(tag == "TestSquare" for tag, _ in page.paths)

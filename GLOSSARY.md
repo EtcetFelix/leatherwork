@@ -40,6 +40,9 @@ _Avoid_: Stitch length, spacing, SPI (SPI is a derived unit, not the term)
 Space between Pieces, closed by Seams and entered through one open edge, sized for what it holds.
 _Avoid_: Slot, sleeve (a quick-access slot is a Pocket)
 
+**Layer Order**:
+The order an Item's Pieces lie in, from the back layer to the front one.
+
 **Reveal**:
 How far a Pocket's contents stand out of its opening, left bare so they can be gripped.
 _Avoid_: Proud, overhang

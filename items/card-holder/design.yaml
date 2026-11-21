@@ -23,6 +23,7 @@
 # continuous line of stitching, in the order listed.
 name: shouldered card holder
 material: {tannage: vegetable, weight_oz: 2, temper: medium}
+layer_order: [back, middle, quick]
 pieces:
   - name: back
     material: {tannage: vegetable, weight_oz: 3, temper: firm}

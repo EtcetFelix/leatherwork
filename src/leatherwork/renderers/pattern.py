@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from leatherwork.design import Design
-from leatherwork.renderers.pdf import PAPERS, Paper, render_pdf
+from leatherwork.renderers.pdf import PAPERS, Paper, Pdf, render_pdf
 from leatherwork.renderers.svg import render_svg
 
 
@@ -11,7 +11,7 @@ from leatherwork.renderers.svg import render_svg
 class Pattern:
     design: Design
     svg: str
-    pdfs: dict[Paper, bytes]
+    pdfs: dict[Paper, Pdf]
 
 
 def render_pattern(design: Design) -> Pattern:

@@ -11,9 +11,11 @@ deterministic. Output here is uncompressed, with fixed formatting and no dates o
 import math
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from dataclasses import dataclass
+from enum import Enum
 
-from leatherwork.design import Design, Point
+from leatherwork.design import Design, Pocket, Point, Seam
 from leatherwork.geometry import (
     ArcTo,
     arc_angles,
@@ -32,16 +34,70 @@ PT_PER_MM = 72 / 25.4
 SHEET_MARGIN_MM = 10.0
 FOOTER_MM = 35.0
 OVERLAP_MM = 15.0
-TEST_SQUARES_MM = {"25 mm": 25.0, "1 in": 25.4}
-"""Each printed sheet's scale-check squares by label, smallest first: one per unit a maker
-measures in."""
 MARK_ARM_MM = 4.0
 MARK_SPACING_MM = 40.0
 PIECE_GAP_MM = 5.0
+FONT_MM = 3.0
+LINE_MM = FONT_MM * 1.4
+SQUARE_GAP_MM = 5.0
+SQUARE_LABEL_INSET_MM = (2.0, 5.0)
+"""Where a test square's label starts, in from its top-left corner."""
+SQUARE_TO_TEXT_MM = 2.0
 DIAGRAM_SCALE_MAX = 0.5
-DIAGRAM_FONT_MM = 3.0
+DIAGRAM_TITLE_FONT_MM = 6.0
+DIAGRAM_HEADER_MM = 22.0
+"""From the top margin to where the diagram's content starts, below the title lines."""
+DIAGRAM_FOOTER_MM = 12.0
 DIAGRAM_GAP_MM = 10.0
+DIAGRAM_BLOCK_GAP_MM = 4.0
 SEAM_MARK_INSET_MM = 3.0
+LAYER_BAR_MM = 4.0
+"""Room under a layer's name for its bar in the cross-section."""
+LAYER_BAR_WIDTH_MM = 0.8
+
+HELVETICA_CAP_HEIGHT = 0.718
+HELVETICA_WIDTHS = (
+    *(278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278),
+    *(556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556),
+    *(1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778),
+    *(667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556),
+    *(333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556),
+    *(556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584),
+)
+"""Advance widths of printable ASCII (from ' ') in Helvetica, per 1000 units of font size, from
+Adobe's Core 14 AFM metrics."""
+HELVETICA_OTHER_WIDTH = 556
+"""Width assumed for any other character: the AFM's default, also the width of '?'."""
+
+
+@dataclass(frozen=True)
+class ScaleSquare:
+    """A square printed on every sheet so the maker can check the print scale."""
+
+    label: str
+    """Printed inside the square."""
+    size_mm: float
+    stated: str
+    """Its size as the maker reads it off a rule."""
+
+
+SCALE_SQUARES = (ScaleSquare("25 mm", 25.0, "25.00 mm"), ScaleSquare("1 in", 25.4, "1 in"))
+"""One per unit a maker measures in, smallest first."""
+
+
+class PageKind(Enum):
+    """What a PDF page is for; the value prefixes its page label, such as "Sheet 2"."""
+
+    DIAGRAM = "Diagram "
+    SHEET = "Sheet "
+
+
+@dataclass(frozen=True)
+class Pdf:
+    data: bytes
+    pages: tuple[PageKind, ...]
+    """What each page is, in page order."""
+
 
 _SVG_NS = "{http://www.w3.org/2000/svg}"
 _CONTAINERS = {f"{_SVG_NS}svg", f"{_SVG_NS}g"}
@@ -156,6 +212,124 @@ def _text(x: float, y: float, size: float, text: str) -> str:
     return f"BT /F1 {_num(size)} Tf 1 0 0 -1 {_num(x)} {_num(y)} Tm {_pdf_string(text)} Tj ET"
 
 
+def _text_width(text: str, size: float) -> float:
+    units = sum(
+        HELVETICA_WIDTHS[ord(c) - 32] if 32 <= ord(c) < 127 else HELVETICA_OTHER_WIDTH for c in text
+    )
+    return units / 1000 * size
+
+
+def _wrap(text: str, size: float, width: float) -> list[str]:
+    """Break text at spaces into lines no wider than `width`; a word wider than that is
+    broken between characters."""
+    words: list[str] = []
+    for word in text.split(" "):
+        while len(word) > 1 and _text_width(word, size) > width:
+            fits = (n for n in range(len(word) - 1, 0, -1) if _text_width(word[:n], size) <= width)
+            cut = next(fits, 1)
+            words.append(word[:cut])
+            word = word[cut:]
+        words.append(word)
+    lines: list[str] = []
+    for word in words:
+        joined = f"{lines[-1]} {word}" if lines else word
+        if lines and _text_width(joined, size) <= width:
+            lines[-1] = joined
+        else:
+            lines.append(word)
+    return lines
+
+
+def _to_page_mm(paper: Paper) -> str:
+    """Make page space mm with y down, matching the SVG."""
+    return f"q {_num(PT_PER_MM)} 0 0 {_num(-PT_PER_MM)} 0 {_num(paper.height_mm * PT_PER_MM)} cm"
+
+
+def _page_content(
+    paper: Paper, views: list[str], sheet: tuple[int, int], page: tuple[int, int], note: str
+) -> str:
+    """One 1:1 sheet: each placed Piece clipped to the window, then the frame, test squares and
+    footer. `sheet` and `page` are (number, of how many): Pattern sheets and PDF pages."""
+    win_w, win_h = paper.window
+    m = SHEET_MARGIN_MM
+    bottom = paper.height_mm - m
+    squares: list[str] = []
+    labels: list[str] = []
+    x = m
+    for square in SCALE_SQUARES:
+        size = square.size_mm
+        y = bottom - size
+        squares.append(f"{_num(x)} {_num(y)} {_num(size)} {_num(size)} re S")
+        dx, dy = SQUARE_LABEL_INSET_MM
+        labels.append(_text(x + dx, y + dy, FONT_MM, square.label))
+        x += size + SQUARE_GAP_MM
+    footer = [
+        f"{paper.name} Pattern sheet {sheet[0]} of {sheet[1]}, PDF page {page[0]} of {page[1]}."
+        f"{note} Print at 100% / actual size.",
+        "Check scale: each square must measure exactly what it is labelled. Line up the blue "
+        "crosses where sheets overlap.",
+    ]
+    lines = [line for text in footer for line in _wrap(text, FONT_MM, win_w)]
+    last = bottom - max(square.size_mm for square in SCALE_SQUARES) - SQUARE_TO_TEXT_MM
+    first = last - LINE_MM * (len(lines) - 1)
+    return "\n".join(
+        [
+            _to_page_mm(paper),
+            f"q {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re W n",
+            f"1 0 0 1 {_num(m)} {_num(m)} cm",
+            *views,
+            "Q",
+            f"0.5 0.5 0.5 RG 0.1 w {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re S",
+            "/TestSquare BMC",
+            "0 0 0 RG 0.2 w",
+            *squares,
+            "EMC",
+            "0 0 0 rg",
+            *labels,
+            *(_text(m, first + n * LINE_MM, FONT_MM, line) for n, line in enumerate(lines)),
+            "Q",
+        ]
+    )
+
+
+def _page_labels(kinds: list[PageKind]) -> str:
+    """Each run of pages of one kind numbered from 1, prefixed by the kind."""
+    starts = [i for i, kind in enumerate(kinds) if i == 0 or kinds[i - 1] != kind]
+    ranges = " ".join(f"{i} << /S /D /P {_pdf_string(kinds[i].value)} >>" for i in starts)
+    return f"<< /Nums [{ranges}] >>"
+
+
+def _pdf_document(pages: list[tuple[PageKind, str]], paper: Paper) -> Pdf:
+    """Assemble an uncompressed PDF; object numbers and byte layout depend only on input."""
+    page_ids = [4 + 2 * i for i in range(len(pages))]
+    media = f"[0 0 {_num(paper.width_mm * PT_PER_MM)} {_num(paper.height_mm * PT_PER_MM)}]"
+    kinds = [kind for kind, _ in pages]
+    objects = [
+        f"<< /Type /Catalog /Pages 2 0 R /PageLabels {_page_labels(kinds)} >>",
+        f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {len(pages)} >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ]
+    for page_id, (_, content) in zip(page_ids, pages, strict=True):
+        stream = content.encode("latin-1")
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox {media}"
+            f" /Resources << /Font << /F1 3 0 R >> >> /Contents {page_id + 1} 0 R >>"
+        )
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n{content}\nendstream")
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets: list[int] = []
+    for object_number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{object_number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
+    out += (
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    )
+    return Pdf(bytes(out), tuple(kinds))
+
+
 def _text_ops(element: ET.Element) -> str:
     """Start-anchored SVG <text> in Helvetica; the flipped Tm keeps glyphs upright in y-down mm."""
     if element.attrib.get("text-anchor", "start") != "start":
@@ -209,76 +383,6 @@ def _alignment_marks(width: float, height: float, cols: int, rows: int, paper: P
     if not marks:
         return ""
     return "/AlignmentMarks BMC\n0 0 1 RG 0.2 w\n" + "\n".join(marks) + "\nEMC"
-
-
-def _page_content(paper: Paper, views: list[str], number: int, total: int, note: str) -> str:
-    """One sheet: each placed Piece clipped to the window, then the frame, test square and
-    footer. Page space is mm with y down, matching the SVG."""
-    win_w, win_h = paper.window
-    m = SHEET_MARGIN_MM
-    bottom = paper.height_mm - m
-    squares: list[str] = []
-    labels: list[str] = []
-    x = m
-    for text, size in TEST_SQUARES_MM.items():
-        y = bottom - size
-        squares.append(f"{_num(x)} {_num(y)} {_num(size)} {_num(size)} re S")
-        labels.append(f"1 0 0 -1 {_num(x + 2)} {_num(y + 5)} Tm {_pdf_string(text)} Tj")
-        x += size + 5
-    text_y = bottom - max(TEST_SQUARES_MM.values()) - 2
-    label = f"{paper.name} sheet {number} of {total}.{note} Print at 100% / actual size."
-    return "\n".join(
-        [
-            f"q {_num(PT_PER_MM)} 0 0 {_num(-PT_PER_MM)} 0 {_num(paper.height_mm * PT_PER_MM)} cm",
-            f"q {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re W n",
-            f"1 0 0 1 {_num(m)} {_num(m)} cm",
-            *views,
-            "Q",
-            f"0.5 0.5 0.5 RG 0.1 w {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re S",
-            "/TestSquare BMC",
-            "0 0 0 RG 0.2 w",
-            *squares,
-            "EMC",
-            "BT /F1 3 Tf",
-            *labels,
-            f"1 0 0 -1 {_num(m)} {_num(text_y - 4)} Tm",
-            f"{_pdf_string(label)} Tj",
-            "0 -4 Td (Check scale: each square must measure exactly what it is labelled."
-            " Line up the blue crosses where sheets overlap.) Tj",
-            "ET",
-            "Q",
-        ]
-    )
-
-
-def _pdf_document(pages: list[str], paper: Paper) -> bytes:
-    """Assemble an uncompressed PDF; object numbers and byte layout depend only on input."""
-    page_ids = [4 + 2 * i for i in range(len(pages))]
-    media = f"[0 0 {_num(paper.width_mm * PT_PER_MM)} {_num(paper.height_mm * PT_PER_MM)}]"
-    objects = [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        f"<< /Type /Pages /Kids [{' '.join(f'{p} 0 R' for p in page_ids)}] /Count {len(pages)} >>",
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    ]
-    for page_id, content in zip(page_ids, pages, strict=True):
-        stream = content.encode("latin-1")
-        objects.append(
-            f"<< /Type /Page /Parent 2 0 R /MediaBox {media}"
-            f" /Resources << /Font << /F1 3 0 R >> >> /Contents {page_id + 1} 0 R >>"
-        )
-        objects.append(f"<< /Length {len(stream)} >>\nstream\n{content}\nendstream")
-    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
-    offsets: list[int] = []
-    for object_number, body in enumerate(objects, start=1):
-        offsets.append(len(out))
-        out += f"{object_number} 0 obj\n{body}\nendobj\n".encode("latin-1")
-    xref = len(out)
-    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
-    out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
-    out += (
-        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
-    )
-    return bytes(out)
 
 
 @dataclass(frozen=True)
@@ -352,81 +456,238 @@ def _edge_middle(design: Design, piece_name: str, edge: str) -> tuple[Point, Poi
     return (mx - min_x, my - min_y), normal
 
 
-def _diagram_page(
-    design: Design, drawings: list[PieceDrawing], ops: list[str], paper: Paper
-) -> str:
-    """Page 1: every Piece at reduced scale in one row, each Seam's number marked on the edges
-    it joins, and a key listing each Seam's layers. No test square: it is not for cutting."""
-    win_w, _ = paper.window
-    m = SHEET_MARGIN_MM
+@dataclass(frozen=True)
+class _Block:
+    """A strip of the assembly diagram, kept whole on one page."""
+
+    height: float
+    draw: Callable[[float], list[str]]
+    """Its operators, given the page y its top lands at."""
+
+
+def _text_block(text: str, width: float, size: float = FONT_MM, rgb: str = "0 0 0") -> _Block:
+    lines = _wrap(text, size, width)
+    step = size * LINE_MM / FONT_MM
+
+    def draw(y: float) -> list[str]:
+        x = SHEET_MARGIN_MM
+        return [f"{rgb} rg", *(_text(x, y + size + n * step, size, t) for n, t in enumerate(lines))]
+
+    return _Block(len(lines) * step + DIAGRAM_BLOCK_GAP_MM / 2, draw)
+
+
+def _seam_marks(
+    design: Design, origins: dict[str, Point], scale: float, seam_number: int, seam: Seam
+) -> list[str]:
+    """The Seam's number, centred just inside the middle of each edge it joins."""
+    label = str(seam_number)
+    half_width = _text_width(label, FONT_MM) / 2
+    half_height = HELVETICA_CAP_HEIGHT * FONT_MM / 2
+    marks: list[str] = []
+    for e in seam.edges:
+        (mx, my), (nx, ny) = _edge_middle(design, e.piece, e.edge)
+        ox, oy = origins[e.piece]
+        x = ox + mx * scale + nx * SEAM_MARK_INSET_MM - half_width
+        y = oy + my * scale + ny * SEAM_MARK_INSET_MM + half_height
+        marks.append(_text(x, y, FONT_MM, label))
+    return marks
+
+
+def _pieces_block(
+    design: Design, drawings: list[PieceDrawing], ops: list[str], width: float, height: float
+) -> _Block:
+    """Every Piece at reduced scale in one row, each Seam's number on the edges it joins."""
     gaps = DIAGRAM_GAP_MM * (len(drawings) - 1)
-    scale = min(DIAGRAM_SCALE_MAX, (win_w - gaps) / sum(d.width for d in drawings))
-    top = m + 22
-    body = [
-        "0 0 0 rg",
-        _text(m, m + 6, 6, "Assembly diagram - NOT TO SCALE"),
-        _text(
-            m,
-            m + 13,
-            DIAGRAM_FONT_MM,
-            "An overview of the whole Item. Do not cut from this page: cut from the 1:1 sheets"
-            " that follow.",
+    tallest = max(d.height for d in drawings)
+    scale = min(
+        DIAGRAM_SCALE_MAX, (width - gaps) / sum(d.width for d in drawings), height / tallest
+    )
+
+    def draw(top: float) -> list[str]:
+        body: list[str] = []
+        origins: dict[str, Point] = {}
+        x = SHEET_MARGIN_MM
+        for drawing, piece_ops in zip(drawings, ops, strict=True):
+            origins[drawing.name] = (x, top)
+            body += [f"q {_num(scale)} 0 0 {_num(scale)} {_num(x)} {_num(top)} cm", piece_ops, "Q"]
+            x += drawing.width * scale + DIAGRAM_GAP_MM
+        body.append("0.85 0.35 0 rg")
+        for seam_number, seam in enumerate(design.seams, start=1):
+            body += _seam_marks(design, origins, scale, seam_number, seam)
+        return body
+
+    return _Block(tallest * scale + DIAGRAM_GAP_MM, draw)
+
+
+def _layer_row(name: str, number: int, span: tuple[float, float], width: float) -> _Block:
+    label = _text_block(f"layer {number}: {name}", width)
+    start, end = span
+
+    def draw(y: float) -> list[str]:
+        bar_y = y + label.height + LAYER_BAR_MM / 2
+        return [
+            *label.draw(y),
+            f"0.3 0.3 0.3 RG {_num(LAYER_BAR_WIDTH_MM)} w",
+            f"{_num(start)} {_num(bar_y)} m {_num(end)} {_num(bar_y)} l S",
+        ]
+
+    return _Block(label.height + LAYER_BAR_MM, draw)
+
+
+def _layer_blocks(design: Design, width: float) -> list[_Block]:
+    """A cross-section in the Design's Layer Order, front layer at the top, each Pocket marked
+    between the layers that hold it."""
+    order = design.layer_order
+    if order is None:
+        return [
+            _text_block(
+                "Layer Order: not specified in the Design, so how the layers stack is not drawn. "
+                "Set layer_order, every Piece from back to front, to draw it.",
+                width,
+            )
+        ]
+    spans: dict[str, tuple[float, float]] = {}
+    for piece in design.pieces:
+        _, min_y, _, max_y = path_bounds(outline_path(piece.outline))
+        spans[piece.name] = (min_y, max_y)
+    low = min(a for a, _ in spans.values())
+    high = max(b for _, b in spans.values())
+    scale = min(DIAGRAM_SCALE_MAX, width / (high - low))
+    between: dict[int, list[Pocket]] = {}
+    for pocket in design.pockets:
+        opening = order.index(pocket.opening.piece)
+        neighbour = opening - 1 if opening > 0 else opening + 1
+        between.setdefault(max(opening, neighbour), []).append(pocket)
+    blocks = [
+        _text_block(
+            "How the layers stack (Layer Order), front at the top: each bar spans its Piece "
+            "from its top edge (left) to its bottom edge (right).",
+            width,
+        )
+    ]
+    for index in reversed(range(len(order))):
+        a, b = spans[order[index]]
+        x = SHEET_MARGIN_MM
+        span = (x + (a - low) * scale, x + (b - low) * scale)
+        blocks.append(_layer_row(order[index], index + 1, span, width))
+        for pocket in between.get(index, []):
+            text = (
+                f"Pocket '{pocket.name}' ({pocket.contents.describe()}) lies here, between "
+                f"{order[index - 1]} and {order[index]}; it opens at "
+                f"{pocket.opening.piece}:{pocket.opening.edge}."
+            )
+            blocks.append(_text_block(text, width, rgb="0.85 0.35 0"))
+    return blocks
+
+
+def _key_blocks(design: Design, width: float) -> list[_Block]:
+    """Each Seam's number, name and the layers it stitches together."""
+    if not design.seams:
+        return []
+    blocks = [
+        _text_block("Seams (orange numbers on the Pieces above)", width, FONT_MM * 1.2),
+        _text_block(
+            "Number, name, then the layers it stitches together, in the order the Design lists "
+            "them.",
+            width,
         ),
     ]
-    origins: dict[str, Point] = {}
-    x = m
-    for drawing, piece_ops in zip(drawings, ops, strict=True):
-        origins[drawing.name] = (x, top)
-        body += [f"q {_num(scale)} 0 0 {_num(scale)} {_num(x)} {_num(top)} cm", piece_ops, "Q"]
-        x += drawing.width * scale + DIAGRAM_GAP_MM
-    y = top + max(d.height for d in drawings) * scale + 12
-    if design.seams:
-        body += [
-            "0 0 0 rg",
-            _text(m, y, DIAGRAM_FONT_MM * 1.2, "Seams (orange numbers on the Pieces above)"),
-            _text(
-                m,
-                y + 5,
-                DIAGRAM_FONT_MM,
-                "Number, name, then the layers it stitches together, in the order the Design"
-                " lists them.",
-            ),
-        ]
-        y += 6
     for seam_number, seam in enumerate(design.seams, start=1):
-        y += DIAGRAM_FONT_MM * 1.6
         layers = " / ".join(f"{e.piece} ({e.edge})" for e in seam.edges)
         line = f"{seam_number} {seam.name}, {len(seam.edges)} layers: {layers}"
-        body += ["0 0 0 rg", _text(m, y, DIAGRAM_FONT_MM, line), "0.85 0.35 0 rg"]
-        for e in seam.edges:
-            (mx, my), (nx, ny) = _edge_middle(design, e.piece, e.edge)
-            ox, oy = origins[e.piece]
-            # Centre the digit on a point just inside the edge.
-            px = ox + mx * scale + nx * SEAM_MARK_INSET_MM - DIAGRAM_FONT_MM * 0.28
-            py = oy + my * scale + ny * SEAM_MARK_INSET_MM + DIAGRAM_FONT_MM * 0.36
-            body.append(_text(px, py, DIAGRAM_FONT_MM, str(seam_number)))
-    footer = (
-        f"{paper.name} assembly diagram, not to scale. The 1:1 Pattern starts on the next page."
+        blocks.append(_text_block(line, width))
+    return blocks
+
+
+def _paginate(blocks: list[_Block], top: float, bottom: float) -> list[list[str]]:
+    """Fill pages from `top`, starting a new page where the next block would pass `bottom`."""
+    pages: list[list[str]] = [[]]
+    y = top
+    for block in blocks:
+        if pages[-1] and y + block.height > bottom:
+            pages.append([])
+            y = top
+        pages[-1] += block.draw(y)
+        y += block.height
+    return pages
+
+
+def _diagram_bodies(
+    design: Design, drawings: list[PieceDrawing], ops: list[str], paper: Paper
+) -> list[list[str]]:
+    """The assembly diagram's content, split over as many pages as it needs."""
+    width, _ = paper.window
+    top = SHEET_MARGIN_MM + DIAGRAM_HEADER_MM
+    bottom = paper.height_mm - SHEET_MARGIN_MM - DIAGRAM_FOOTER_MM
+    blocks = [
+        _pieces_block(design, drawings, ops, width, (bottom - top) / 2),
+        *_layer_blocks(design, width),
+        *_key_blocks(design, width),
+    ]
+    return _paginate(blocks, top, bottom)
+
+
+def _diagram_title(paper: Paper, part: tuple[int, int]) -> list[str]:
+    width, _ = paper.window
+    m = SHEET_MARGIN_MM
+    title = "Assembly diagram - NOT TO SCALE"
+    if part[1] > 1:
+        title += f" (part {part[0]} of {part[1]})"
+    intro = (
+        "An overview of the whole Item. Do not cut from this page: cut from the 1:1 sheets "
+        "that follow."
     )
+    lines = _wrap(intro, FONT_MM, width)
+    return [
+        "0 0 0 rg",
+        _text(m, m + DIAGRAM_TITLE_FONT_MM, DIAGRAM_TITLE_FONT_MM, title),
+        *(
+            _text(m, m + DIAGRAM_TITLE_FONT_MM + (n + 1) * LINE_MM + 2, FONT_MM, line)
+            for n, line in enumerate(lines)
+        ),
+    ]
+
+
+def _diagram_page(
+    paper: Paper, body: list[str], part: tuple[int, int], page: tuple[int, int], first_sheet: int
+) -> str:
+    """One page of the assembly diagram. No test square: it is not for cutting."""
+    width, _ = paper.window
+    m = SHEET_MARGIN_MM
+    footer = (
+        f"{paper.name} assembly diagram, not to scale, PDF page {page[0]} of {page[1]}. "
+        f"The 1:1 Pattern starts on PDF page {first_sheet}."
+    )
+    footer_top = paper.height_mm - m - DIAGRAM_FOOTER_MM + LINE_MM
     return "\n".join(
         [
-            "/AssemblyDiagram BMC",
-            f"q {_num(PT_PER_MM)} 0 0 {_num(-PT_PER_MM)} 0 {_num(paper.height_mm * PT_PER_MM)} cm",
+            _to_page_mm(paper),
+            *_diagram_title(paper, part),
             *body,
             "0 0 0 rg",
-            _text(m, paper.height_mm - m - 15, DIAGRAM_FONT_MM, footer),
+            *(
+                _text(m, footer_top + n * LINE_MM, FONT_MM, line)
+                for n, line in enumerate(_wrap(footer, FONT_MM, width))
+            ),
             "Q",
-            "EMC",
         ]
     )
 
 
-def render_pdf(design: Design, paper: Paper) -> bytes:
+def render_pdf(design: Design, paper: Paper) -> Pdf:
     """Print the assembly diagram, then the Pattern at 1:1 on sheets of `paper`."""
     drawings = piece_drawings(design)
     ops = [_drawing_ops(drawing) for drawing in drawings]
     sheets = layout_sheets(drawings, paper)
-    pages: list[str] = [_diagram_page(design, drawings, ops, paper)]
+    bodies = _diagram_bodies(design, drawings, ops, paper)
+    total = len(bodies) + len(sheets)
+    pages = [
+        (
+            PageKind.DIAGRAM,
+            _diagram_page(paper, body, (n, len(bodies)), (n, total), len(bodies) + 1),
+        )
+        for n, body in enumerate(bodies, start=1)
+    ]
     for sheet_number, views in enumerate(sheets, start=1):
         placed: list[str] = []
         note = ""
@@ -448,7 +709,10 @@ def render_pdf(design: Design, paper: Paper) -> bytes:
                 "Q",
                 "EMC",
             ]
-        pages.append(_page_content(paper, placed, sheet_number, len(sheets), note))
+        page = (len(bodies) + sheet_number, total)
+        pages.append(
+            (PageKind.SHEET, _page_content(paper, placed, (sheet_number, len(sheets)), page, note))
+        )
     return _pdf_document(pages, paper)
 
 
@@ -622,11 +886,11 @@ class _SheetReader:
         )
 
 
-def read_sheets(pdf: bytes) -> list[Sheet]:
-    """Measure each 1:1 sheet's test square, alignment marks and placed Pieces from its content;
-    the assembly diagram is not a sheet."""
+def read_sheets(pdf: Pdf) -> list[Sheet]:
+    """Measure each 1:1 sheet's test squares, alignment marks and placed Pieces from its
+    content."""
     return [
         _SheetReader().read(raw.decode("latin-1"))
-        for raw in _STREAM.findall(pdf)
-        if b"/AssemblyDiagram BMC" not in raw
+        for raw, kind in zip(_STREAM.findall(pdf.data), pdf.pages, strict=True)
+        if kind is PageKind.SHEET
     ]
