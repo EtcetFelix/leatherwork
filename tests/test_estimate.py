@@ -76,7 +76,7 @@ def test_time_rates_and_difficulty_thresholds_are_flagged_provisional(tmp_path: 
         assert re.search(rf"- {name}: .*\*\*Provisional Value\*\*", rules), name
 
 
-@settings(max_examples=25, deadline=None)
+@settings(max_examples=25)
 @given(
     # Stitch Lines run 3.2 mm in from each corner, so 6.4 + 3k mm sides hold whole Pitches.
     height=st.integers(min_value=5, max_value=25).map(lambda k: 6.4 + 3 * k),

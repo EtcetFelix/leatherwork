@@ -239,7 +239,7 @@ def _distance_to_cut(p: Pt, cut: ParsedPath) -> float:
     return min(_distance_to_segment(p, a, b) for a, b in itertools.pairwise(cut.points))
 
 
-@settings(max_examples=40, deadline=None)
+@settings(max_examples=40)
 @given(
     height=st.floats(min_value=40, max_value=150),
     delta=st.floats(min_value=-0.5, max_value=0.5),

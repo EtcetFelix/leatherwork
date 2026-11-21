@@ -232,7 +232,7 @@ def slot_holding(count: int, reveal: float) -> str:
     )
 
 
-@settings(max_examples=25, deadline=None)
+@settings(max_examples=25)
 @given(
     counts=st.lists(st.integers(min_value=1, max_value=12), min_size=2, max_size=2, unique=True),
     reveal=st.floats(min_value=0, max_value=40),
@@ -247,7 +247,7 @@ def test_more_cards_need_a_wider_pocket(counts: list[int], reveal: float) -> Non
     assert wide[1] == narrow[1]
 
 
-@settings(max_examples=25, deadline=None)
+@settings(max_examples=25)
 @given(
     reveals=st.lists(st.floats(min_value=0, max_value=50), min_size=2, max_size=2, unique=True),
     count=st.integers(min_value=1, max_value=6),
@@ -278,7 +278,7 @@ def trapezoid(name: str, top: float, bottom: float, height: float) -> str:
 """
 
 
-@settings(max_examples=25, deadline=None)
+@settings(max_examples=25)
 @given(
     top=st.floats(min_value=100, max_value=130),
     bottom=st.floats(min_value=40, max_value=130),

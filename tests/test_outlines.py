@@ -135,7 +135,7 @@ pieces:
     return GeneratedOutline(design, w, height)
 
 
-@settings(max_examples=50, deadline=None)
+@settings(max_examples=50)
 @given(outline=outlines())
 def test_generated_outlines_render_closed_true_size_and_deterministic(
     outline: GeneratedOutline,
