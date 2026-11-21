@@ -93,6 +93,29 @@ def test_a_pocket_opening_is_finished_before_gluing_and_skipped_at_the_end(
     assert "Already finished: front:top." in blocks["Finish the edges"]
 
 
+def test_unstitched_edges_running_on_from_a_stepped_opening_are_finished_with_it(
+    tmp_path: Path,
+) -> None:
+    # The front's top steps down: shoulder, step, then the opening edge, all left unstitched.
+    stepped = (
+        card_slot().replace(
+            "        - {type: line, to: [100, 0], edge: top}\n",
+            "        - {type: line, to: [40, 0], edge: shoulder}\n"
+            "        - {type: line, to: [50, 2], edge: step}\n"
+            "        - {type: line, to: [100, 2], edge: top}\n",
+            1,
+        )
+        + "    reveal: 10\n"
+    )
+    blocks = dict(step_blocks(render_build_sheet(tmp_path, stepped)))
+
+    assert (
+        "front:shoulder, front:step, front:top (opening of pocket 'quick slot'): "
+        "bevel, sand and burnish them now"
+    ) in blocks["Finish the pocket openings"]
+    assert "Already finished: front:shoulder, front:step, front:top." in blocks["Finish the edges"]
+
+
 def test_an_item_without_seams_or_pockets_is_cut_and_edge_finished_only(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, rectangle_design(100, 60))
 

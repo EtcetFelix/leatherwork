@@ -7,7 +7,7 @@ needs it, and its tools are the tool kit.
 
 from dataclasses import dataclass
 
-from leatherwork.design import Design, Piece
+from leatherwork.design import Design, Piece, Pocket
 from leatherwork.rules import (
     THREAD_FOR_MEDIUM_STACK,
     THREAD_FOR_THICK_STACK,
@@ -95,6 +95,24 @@ def _edge_finish(chrome: bool) -> str:
     return "sand and paint" if chrome else "bevel, sand and burnish"
 
 
+def _opening_edges(design: Design, pocket: Pocket) -> list[str]:
+    """The opening edge plus the named, unstitched edges running on from it either way.
+
+    A shaped mouth (a step or shoulder beside the opening) is as hard to reach once stitched.
+    """
+    piece = design.piece(pocket.opening.piece)
+    stitched = {ref.edge for seam in design.seams for ref in seam.edges if ref.piece == piece.name}
+    names = [segment.edge for segment in piece.outline.segments]
+    n, at = len(names), names.index(pocket.opening.edge)
+    run = [at]
+    for direction in (-1, 1):
+        i = (at + direction) % n
+        while i not in run and (name := names[i]) is not None and name not in stitched:
+            run.append(i)
+            i = (i + direction) % n
+    return [f"{piece.name}:{names[i]}" for i in sorted(run)]
+
+
 def _pocket_openings_step(design: Design) -> Step | None:
     if not design.pockets:
         return None
@@ -102,10 +120,11 @@ def _pocket_openings_step(design: Design) -> Step | None:
     tools: list[str] = []
     for pocket in design.pockets:
         chrome = _chrome(design, design.piece(pocket.opening.piece))
+        edges = _opening_edges(design, pocket)
         actions.append(
-            f"{pocket.opening.piece}:{pocket.opening.edge} (opening of pocket "
-            f"'{pocket.name}'): {_edge_finish(chrome)} it now; once its Seams are stitched "
-            "it is hard to reach."
+            f"{', '.join(edges)} (opening of pocket '{pocket.name}'): {_edge_finish(chrome)} "
+            f"{'them' if len(edges) > 1 else 'it'} now; once its Seams are stitched "
+            f"{'they are' if len(edges) > 1 else 'it is'} hard to reach."
         )
         tools += _PAINT_TOOLS if chrome else _BURNISH_TOOLS
     return Step("Finish the pocket openings", (), tuple(actions), tuple(tools))
@@ -186,7 +205,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout], used: list[Rule]) -> 
 
 
 def _edges_step(design: Design) -> Step:
-    done = [f"{p.opening.piece}:{p.opening.edge}" for p in design.pockets]
+    done = [edge for pocket in design.pockets for edge in _opening_edges(design, pocket)]
     actions: list[str] = []
     tools: list[str] = []
     sources: list[str] = []

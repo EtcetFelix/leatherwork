@@ -1,0 +1,91 @@
+# Shouldered card holder.
+#
+# What makes it original: the quick-access slot has an asymmetric, shouldered mouth. Typical
+# minimalist card holders give the outer slot a straight mouth, maybe with a centred thumb
+# notch, so every card is gripped the same way. Here the slot's mouth steps down part-way
+# across: on the left a raised shoulder keeps about 38 mm of the card covered so it cannot
+# ride out in a trouser pocket, while on the right the mouth drops 6 mm and leaves about 22 mm
+# of the card's face bare. One thumb on that bare face slides the card up and out, so the
+# everyday card comes out one-handed while the holder is still half in the pocket. Mirror the
+# x coordinates for a left-handed maker.
+#
+# Layout (all Pieces share one frame, mm, y grows downwards; the bottom edge is y = 62):
+#   back    100 x 62    3 oz firm, the stiff spine; covers the main pocket's cards from behind
+#   middle  100 x 47.2  2 oz, front wall of the main pocket (4 cards, standing 10 mm proud)
+#   quick   100 x 41.2 at the shoulder, 35.2 at the mouth; 2 oz, the outer face. The quick
+#           slot (2 cards) lies between it and the middle.
+# 4 + 2 cards meets the Brief's 4-6. 100 x 62 mm with 5 mm bottom corners slides into a front
+# trouser pocket; commercial card wallets run about 95-105 mm wide (docs/research/01 §2.6).
+# Where a shorter Piece's side ends, the taller Pieces' sides are split so every Seam joins
+# edges of equal length: the split sits 3.2 mm (the Stitch Line offset) below the shorter
+# Piece's top, where its Stitch Line ends. Split points and corner radii are chosen so each
+# Stitch Line is a whole number of 3 mm Pitches. The five side and bottom Seams run as one
+# continuous line of stitching, in the order listed.
+name: shouldered card holder
+material: {tannage: vegetable, weight_oz: 2, temper: medium}
+pitch: 3.0
+pieces:
+  - name: back
+    material: {tannage: vegetable, weight_oz: 3, temper: firm}
+    outline:
+      start: [0, 0]
+      segments:
+        - {type: line, to: [100, 0], corner_radius: 6}
+        - {type: line, to: [100, 18]}
+        - {type: line, to: [100, 30], edge: right upper}
+        - {type: line, to: [100, 62], corner_radius: 5, edge: right lower}
+        - {type: line, to: [0, 62], corner_radius: 5, edge: bottom}
+        - {type: line, to: [0, 24], edge: left lower}
+        - {type: line, to: [0, 18], edge: left upper}
+        - {type: line, to: [0, 0], corner_radius: 6}
+  - name: middle
+    outline:
+      start: [0, 14.8]
+      segments:
+        - {type: line, to: [100, 14.8], corner_radius: 3, edge: mouth}
+        - {type: line, to: [100, 30], edge: right upper}
+        - {type: line, to: [100, 62], corner_radius: 5, edge: right lower}
+        - {type: line, to: [0, 62], corner_radius: 5, edge: bottom}
+        - {type: line, to: [0, 24], edge: left lower}
+        - {type: line, to: [0, 14.8], corner_radius: 3, edge: left upper}
+  - name: quick
+    outline:
+      start: [0, 20.8]
+      segments:
+        - {type: line, to: [38, 20.8], corner_radius: 4, edge: shoulder}
+        - {type: line, to: [46, 26.8], corner_radius: 4, edge: step}
+        - {type: line, to: [100, 26.8], corner_radius: 3, edge: mouth}
+        - {type: line, to: [100, 62], corner_radius: 5, edge: right}
+        - {type: line, to: [0, 62], corner_radius: 5, edge: bottom}
+        - {type: line, to: [0, 20.8], corner_radius: 3, edge: left}
+seams:
+  - name: left upper
+    edges: [{piece: back, edge: left upper}, {piece: middle, edge: left upper}]
+  - name: left lower
+    edges:
+      - {piece: back, edge: left lower}
+      - {piece: middle, edge: left lower}
+      - {piece: quick, edge: left}
+  - name: bottom
+    edges:
+      - {piece: back, edge: bottom}
+      - {piece: middle, edge: bottom}
+      - {piece: quick, edge: bottom}
+  - name: right lower
+    edges:
+      - {piece: back, edge: right lower}
+      - {piece: middle, edge: right lower}
+      - {piece: quick, edge: right}
+  - name: right upper
+    edges: [{piece: back, edge: right upper}, {piece: middle, edge: right upper}]
+pockets:
+  - name: main
+    opening: {piece: middle, edge: mouth}
+    seams: [left upper, left lower, bottom, right lower, right upper]
+    contents: {type: id-1-card, count: 4}
+    reveal: 13
+  - name: quick slot
+    opening: {piece: quick, edge: mouth}
+    seams: [left lower, bottom, right lower]
+    contents: {type: id-1-card, count: 2}
+    reveal: 25

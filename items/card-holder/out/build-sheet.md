@@ -1,0 +1,112 @@
+# Build Sheet: shouldered card holder
+
+## Materials
+
+| Tannage | Weight | Temper | Pieces | Net area | With waste |
+|---|---|---|---|---|---|
+| vegetable | 3 oz (1.20 mm) | firm | back | 61.7 cm² | 71.0 cm² |
+| vegetable | 2 oz (0.80 mm) | medium | middle, quick | 84.6 cm² | 97.3 cm² |
+
+## Stitching
+
+Pitch: 3 mm (one stitching iron for the Item).
+
+| Seam | Edges | Stitch Line offset | Stitch Line | Holes per edge | Thread |
+|---|---|---|---|---|---|
+| left upper | back:left upper, middle:left upper | 3.20 mm | 6.0 mm | 3 | 24 mm |
+| left lower | back:left lower, middle:left lower, quick:left | 3.20 mm | 33.0 mm | 12 | 132 mm |
+| bottom | back:bottom, middle:bottom, quick:bottom | 3.20 mm | 90.0 mm | 31 | 360 mm |
+| right lower | back:right lower, middle:right lower, quick:right | 3.20 mm | 27.0 mm | 10 | 108 mm |
+| right upper | back:right upper, middle:right upper | 3.20 mm | 12.0 mm | 5 | 48 mm |
+
+## Pockets
+
+Room is measured inside the Stitch Lines. Needs = contents + stack thickness across + Clearance.
+
+| Pocket | Holds | Stack | Opening | Seams | Inside Stitch Lines | Needs |
+|---|---|---|---|---|---|---|
+| main | 4 ID-1 cards | 3.04 mm | middle:mouth | left upper, left lower, bottom, right lower, right upper | 93.6 x 44.0 mm | 91.6 x 43.0 mm |
+| quick slot | 2 ID-1 cards | 1.52 mm | quick:mouth | left lower, bottom, right lower | 93.6 x 32.0 mm | 90.1 x 31.0 mm |
+
+## Tools
+
+- Printer
+- Steel rule
+- Scratch awl
+- Utility or round knife
+- Cutting mat
+- Edge beveler
+- Sandpaper
+- Slicker
+- Tokonole or gum tragacanth
+- Contact cement
+- Glue spreader
+- Roller or hammer
+- Binder clips
+- Stitch groover
+- Wing dividers
+- Stitching irons, 3 mm pitch (8.5 SPI): a 2-prong and a 4- or 6-prong
+- Mallet
+- Poundo board
+- Harness needles x2, size 0-2
+- Thread, 0.6-0.8 mm
+- Stitching pony or clamp
+- Scissors
+
+## Steps
+
+1. **Print the Pattern** (**Provisional**: order not sourced; verify on a Mock-up)
+   - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test square on every sheet must measure 25.00 mm.
+   - Tape the sheets together at the blue alignment crosses.
+2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
+   - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: back x1, middle x1, quick x1.
+3. **Finish the pocket openings** (**Provisional**: order not sourced; verify on a Mock-up)
+   - middle:mouth (opening of pocket 'main'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
+   - quick:shoulder, quick:step, quick:mouth (opening of pocket 'quick slot'): bevel, sand and burnish them now; once its Seams are stitched they are hard to reach.
+4. **Glue the Seams** (https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
+   - Rough up any grain to be glued. Spread a thin coat of contact cement on both surfaces, only between the edge and the Stitch Line; wait until tacky, then press together.
+   - Seam 'left upper' (back:left upper, middle:left upper): glue 3.20 mm in from the edge; it closes pocket 'main', so keep glue out of it.
+   - Seam 'left lower' (back:left lower, middle:left lower, quick:left): glue 3.20 mm in from the edge; it closes pocket 'main', 'quick slot', so keep glue out of it.
+   - Seam 'bottom' (back:bottom, middle:bottom, quick:bottom): glue 3.20 mm in from the edge; it closes pocket 'main', 'quick slot', so keep glue out of it.
+   - Seam 'right lower' (back:right lower, middle:right lower, quick:right): glue 3.20 mm in from the edge; it closes pocket 'main', 'quick slot', so keep glue out of it.
+   - Seam 'right upper' (back:right upper, middle:right upper): glue 3.20 mm in from the edge; it closes pocket 'main', so keep glue out of it.
+5. **Mark the Stitch Lines** (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
+   - Seam 'left upper': groove 3.20 mm in from the edge.
+   - Seam 'left lower': groove 3.20 mm in from the edge.
+   - Seam 'bottom': groove 3.20 mm in from the edge.
+   - Seam 'right lower': groove 3.20 mm in from the edge.
+   - Seam 'right upper': groove 3.20 mm in from the edge.
+6. **Punch the stitch holes** (https://weaverleathersupply.com/pages/hand-sewing-leather)
+   - Punch through the glued layers with the iron held upright, starting at the corners and working outward; use the 2-prong on curves.
+   - Seam 'left upper': 3 holes.
+   - Seam 'left lower': 12 holes.
+   - Seam 'bottom': 31 holes.
+   - Seam 'right lower': 10 holes.
+   - Seam 'right upper': 5 holes.
+7. **Saddle stitch** (https://weaverleathersupply.com/pages/hand-sewing-leather)
+   - Thread a needle on each end, cross both through every hole, backstitch 3-4 holes to finish, then hammer the stitches flat.
+   - Seam 'left upper': 24 mm of thread.
+   - Seam 'left lower': 132 mm of thread.
+   - Seam 'bottom': 360 mm of thread.
+   - Seam 'right lower': 108 mm of thread.
+   - Seam 'right upper': 48 mm of thread.
+8. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
+   - back, middle, quick: trim the edges flush, then bevel, sand and burnish them.
+   - Already finished: middle:mouth, quick:shoulder, quick:step, quick:mouth.
+
+## Rules used
+
+- leather thickness per oz of weight (nominal): 0.4 mm/oz (https://weaverleathersupply.com/pages/leather-thickness)
+- leather cutting waste allowance on net Piece area: 15 % (**Provisional Value**: verify on a Mock-up)
+- Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
+- Stitch Line offset from the edge, maximum unless the stack is thicker: 4.8 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
+- Stitch Line offset per mm of stacked leather thickness (Stohlman): 1 mm/mm (https://makezine.com/article/craft/yarncraft/handstitch-leather/)
+- hole spacing difference allowed between sides of a Seam sharing one hole count: 10 % (**Provisional Value**: verify on a Mock-up)
+- saddle-stitch thread length per length of Stitch Line: 4 x (https://weaverleathersupply.com/pages/hand-sewing-leather)
+- ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
+- ID-1 bank card height: 53.98 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
+- ID-1 bank card thickness: 0.76 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
+- pocket Clearance across the opening: 3 mm (**Provisional Value**: verify on a Mock-up)
+- pocket Clearance below the contents: 2 mm (**Provisional Value**: verify on a Mock-up)
+- pocket width taken up per mm of content stack thickness: 1 mm/mm (**Provisional Value**: verify on a Mock-up)
+- stitched thickness up to which 0.6-0.8 mm thread and size 0-2 harness needles suit: 4 mm (https://tandyleather.com/blogs/tandy-blog/how-to-choose-the-right-thread-and-needle-size-for-hand-sewing-leather)
