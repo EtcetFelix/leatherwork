@@ -4,11 +4,11 @@
 
 **Blocked by:** 05 (Pockets and Clearance), 06 (Printable tiled PDFs), 07 (Complete Build Sheet)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Item folder holds the Brief, the Design and the rendered outputs
-- [ ] The Design passes every blocking Check
-- [ ] The Design includes at least one deliberate non-standard feature and a note explaining it
-- [ ] Replay test: rendering the Design reproduces the committed outputs byte for byte
-- [ ] A Mock-up notes template exists in the Item folder listing every Provisional Value to measure
-- [ ] Quality checklist (fit to Brief, originality, buildability, Build Sheet completeness and order, proportions and weights, Provisional Values flagged) is written down for later reviewers
+- [x] Item folder holds the Brief, the Design and the rendered outputs
+- [x] The Design passes every blocking Check
+- [x] The Design includes at least one deliberate non-standard feature and a note explaining it
+- [x] Replay test: rendering the Design reproduces the committed outputs byte for byte
+- [x] A Mock-up notes template exists in the Item folder listing every Provisional Value to measure
+- [x] Quality checklist (fit to Brief, originality, buildability, Build Sheet completeness and order, proportions and weights, Provisional Values flagged) is written down for later reviewers
