@@ -1,5 +1,6 @@
 """Build Sheet renderer: deterministic Markdown for the maker."""
 
+from leatherwork.construction import Step, construction_steps
 from leatherwork.design import Design, Material
 from leatherwork.geometry import area_mm2
 from leatherwork.pockets import RULES as POCKET_RULES
@@ -108,6 +109,20 @@ def _pockets_section(design: Design, used: list[Rule]) -> list[str]:
     return lines
 
 
+def _tools_section(steps: list[Step]) -> list[str]:
+    tools = dict.fromkeys(tool for step in steps for tool in step.tools)
+    return ["## Tools", "", *(f"- {tool}" for tool in tools)]
+
+
+def _steps_section(steps: list[Step]) -> list[str]:
+    lines = ["## Steps", ""]
+    for number, step in enumerate(steps, 1):
+        where = ", ".join(step.sources) or "**Provisional**: order not sourced; verify on a Mock-up"
+        lines.append(f"{number}. **{step.title}** ({where})")
+        lines += [f"   - {action}" for action in step.actions]
+    return lines
+
+
 def _rules_section(used: list[Rule]) -> list[str]:
     lines = ["## Rules used", ""]
     for rule in dict.fromkeys(used):
@@ -120,5 +135,7 @@ def render_build_sheet(design: Design) -> str:
     used: list[Rule] = []
     sections = [[f"# Build Sheet: {design.name}"], _materials_section(design, used)]
     sections += [s for s in [_stitching_section(design, used), _pockets_section(design, used)] if s]
+    steps = construction_steps(design, used)
+    sections += [_tools_section(steps), _steps_section(steps)]
     sections.append(_rules_section(used))
     return "\n\n".join("\n".join(section) for section in sections) + "\n"

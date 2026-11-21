@@ -81,3 +81,24 @@ POCKET_STACK_WIDTH = Rule(
     "mm/mm",
     None,
 )
+
+_TANDY_THREAD = (
+    "https://tandyleather.com/blogs/tandy-blog/"
+    "how-to-choose-the-right-thread-and-needle-size-for-hand-sewing-leather"
+)
+
+THREAD_FOR_THIN_STACK = Rule(
+    "stitched thickness up to which 0.4-0.6 mm thread and size 2-4 harness needles suit",
+    2,
+    "mm",
+    _TANDY_THREAD,
+)
+THREAD_FOR_MEDIUM_STACK = Rule(
+    "stitched thickness up to which 0.6-0.8 mm thread and size 0-2 harness needles suit",
+    4,
+    "mm",
+    _TANDY_THREAD,
+)
+THREAD_FOR_THICK_STACK = Rule(
+    "stitched thickness above which 1.0 mm or heavier thread suits", 4, "mm", _TANDY_THREAD
+)
