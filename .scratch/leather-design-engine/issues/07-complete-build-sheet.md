@@ -4,10 +4,10 @@
 
 **Blocked by:** 04 (Seams and stitch holes), 05 (Pockets and Clearance)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Tool list drawn from the research's minimum kit, limited to tools the Design actually needs
-- [ ] Steps follow the canonical order; each Seam and pocket appears in the right step
-- [ ] Gluing precedes punching for every Seam that needs both
-- [ ] Every Provisional Value used is still flagged
-- [ ] Build Sheet sections asserted in tests
+- [x] Tool list drawn from the research's minimum kit, limited to tools the Design actually needs
+- [x] Steps follow the canonical order; each Seam and pocket appears in the right step
+- [x] Gluing precedes punching for every Seam that needs both
+- [x] Every Provisional Value used is still flagged
+- [x] Build Sheet sections asserted in tests
