@@ -7,9 +7,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from leatherwork.design import Design
-from leatherwork.geometry import is_closed, outline_path, path_bounds
+from leatherwork.geometry import distance_to_path, is_closed, outline_path, path_bounds
 from leatherwork.renderers.pdf import PAPERS, TEST_SQUARE_MM, Sheet, read_sheets, render_pdf
 from leatherwork.renderers.svg import render_svg
+from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
+from leatherwork.stitching import seam_layouts
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,82 @@ def closed_outline(design: Design) -> list[CheckResult]:
             )
         results.append(CheckResult("closed-outline", True, is_closed(outline), message))
     return results
+
+
+def seam_hole_count(design: Design) -> list[CheckResult]:
+    """Check 2: every side of a Seam carries the same number of holes at about the Pitch."""
+    results: list[CheckResult] = []
+    for layout in seam_layouts(design):
+        seam = f"Seam '{layout.seam.name}'"
+        sides = [f"{line.piece}:{line.edge}" for line in layout.lines]
+        if not layout.stitchable:
+            short = [s for s, line in zip(sides, layout.lines, strict=True) if line.path is None]
+            message = (
+                f"{seam}: {', '.join(short)} too short for a Stitch Line "
+                f"{layout.offset:.2f} mm in from the edge and both ends"
+            )
+            results.append(CheckResult("seam-hole-count", True, False, message))
+            continue
+        spacings = [line.spacing or 0.0 for line in layout.lines]
+        lengths = [line.length for line in layout.lines]
+        count = len(layout.lines[0].holes)
+        spread = f"{min(spacings):.2f} to {max(spacings):.2f} mm"
+        if layout.spacing_ok:
+            message = (
+                f"{seam}: {count} holes on each of {', '.join(sides)}, spaced {spread} "
+                f"for a {layout.pitch:g} mm Pitch"
+            )
+        else:
+            message = (
+                f"{seam}: Stitch Lines of {min(lengths):.1f} to {max(lengths):.1f} mm would need "
+                f"hole spacing {spread} to share {count} holes, more than "
+                f"{HOLE_SPACING_TOLERANCE.value:g}% off the {layout.pitch:g} mm Pitch; "
+                "make the edges about the same length"
+            )
+        results.append(CheckResult("seam-hole-count", True, layout.spacing_ok, message))
+    return results
+
+
+def stitch_line_offset(design: Design) -> list[CheckResult]:
+    """Check 3: each hole is 3.2-4.8 mm from its Piece's edge, or as far as the stack is thick."""
+    results: list[CheckResult] = []
+    for layout in seam_layouts(design):
+        distances = [
+            distance_to_path(outline_path(design.piece(line.piece).outline), hole)
+            for line in layout.lines
+            for hole in line.holes
+        ]
+        if not distances:
+            continue
+        low = STITCH_OFFSET_MIN.value
+        high = max(STITCH_OFFSET_MAX.value, layout.stack_mm or 0.0)
+        passed = all(low - 1e-6 <= d <= high + 1e-6 for d in distances)
+        stack = "an unknown" if layout.stack_mm is None else f"a {layout.stack_mm:.2f} mm"
+        message = (
+            f"Seam '{layout.seam.name}': {'every hole is' if passed else 'holes are'} "
+            f"{min(distances):.2f} to {max(distances):.2f} mm from its Piece's edge "
+            f"(allowed {low:g} to {high:.1f} mm for {stack} stack)"
+        )
+        results.append(CheckResult("stitch-line-offset", True, passed, message))
+    return results
+
+
+def one_pitch(design: Design) -> list[CheckResult]:
+    """Check 4: the whole Item is punched with one stitching iron."""
+    if not design.seams:
+        return []
+    users: dict[float, list[str]] = {}
+    if design.pitch is not None:
+        users[design.pitch] = ["Item"]
+    for seam in design.seams:
+        if seam.pitch is not None:
+            users.setdefault(seam.pitch, []).append(seam.name)
+    if len(users) == 1:
+        [pitch] = users
+        return [CheckResult("one-pitch", True, True, f"every Seam uses the {pitch:g} mm Pitch")]
+    used = " and ".join(f"{p:g} mm ({', '.join(names)})" for p, names in sorted(users.items()))
+    message = f"Seams use {used}; punch the whole Item with one iron"
+    return [CheckResult("one-pitch", True, False, message)]
 
 
 def _printed_sheets(design: Design) -> dict[str, list[Sheet]]:
@@ -90,6 +168,9 @@ def test_square(design: Design) -> list[CheckResult]:
 
 CHECKS: tuple[Callable[[Design], list[CheckResult]], ...] = (
     closed_outline,
+    seam_hole_count,
+    stitch_line_offset,
+    one_pitch,
     mockup_sheet,
     test_square,
 )

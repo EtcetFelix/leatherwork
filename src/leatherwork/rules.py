@@ -29,3 +29,38 @@ OZ_TO_MM = Rule(
 )
 
 CUTTING_WASTE = Rule("leather cutting waste allowance on net Piece area", 15, "%", None)
+
+STITCH_OFFSET_MIN = Rule(
+    "Stitch Line offset from the edge, minimum",
+    3.2,
+    "mm",
+    "https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained",
+)
+
+STITCH_OFFSET_MAX = Rule(
+    "Stitch Line offset from the edge, maximum unless the stack is thicker",
+    4.8,
+    "mm",
+    STITCH_OFFSET_MIN.source,
+)
+
+STITCH_OFFSET_PER_THICKNESS = Rule(
+    "Stitch Line offset per mm of stacked leather thickness (Stohlman)",
+    1,
+    "mm/mm",
+    "https://makezine.com/article/craft/yarncraft/handstitch-leather/",
+)
+
+HOLE_SPACING_TOLERANCE = Rule(
+    "hole spacing allowed off Pitch so every side of a Seam gets the same hole count",
+    10,
+    "%",
+    None,
+)
+
+THREAD_PER_SEAM_LENGTH = Rule(
+    "saddle-stitch thread length per length of Stitch Line",
+    4,
+    "x",
+    "https://weaverleathersupply.com/pages/hand-sewing-leather",
+)

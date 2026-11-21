@@ -75,19 +75,69 @@ def arc_center(start: Point, arc: ArcTo) -> Point:
     return (sx + ex) / 2 - side * h * wy, (sy + ey) / 2 + side * h * wx
 
 
-def _arc_extremes(start: Point, arc: ArcTo) -> list[Point]:
-    """Points where the arc reaches its furthest left, right, top or bottom."""
+def arc_angles(start: Point, arc: ArcTo) -> tuple[float, float]:
+    """(start angle, signed sweep) in radians about the arc's centre; positive is clockwise."""
     cx, cy = arc_center(start, arc)
     a0 = math.atan2(start[1] - cy, start[0] - cx)
     a1 = math.atan2(arc.to[1] - cy, arc.to[0] - cx)
-    if not arc.clockwise:
-        a0, a1 = a1, a0
-    span = (a1 - a0) % (2 * math.pi)
+    sweep = (a1 - a0) % (2 * math.pi) if arc.clockwise else -((a0 - a1) % (2 * math.pi))
+    return a0, sweep
+
+
+def _on_arc(start: Point, arc: ArcTo, angle: float) -> bool:
+    a0, sweep = arc_angles(start, arc)
+    return ((angle - a0) * math.copysign(1, sweep)) % (2 * math.pi) <= abs(sweep)
+
+
+def _arc_extremes(start: Point, arc: ArcTo) -> list[Point]:
+    """Points where the arc reaches its furthest left, right, top or bottom."""
+    cx, cy = arc_center(start, arc)
     return [
         (cx + arc.radius * math.cos(q * math.pi / 2), cy + arc.radius * math.sin(q * math.pi / 2))
         for q in range(4)
-        if (q * math.pi / 2 - a0) % (2 * math.pi) <= span
+        if _on_arc(start, arc, q * math.pi / 2)
     ]
+
+
+def distance_to_path(path: Path, point: Point) -> float:
+    """Shortest distance from `point` to any line or arc of `path`."""
+    nearest = math.inf
+    current = path.start
+    for op in path.ops:
+        if isinstance(op, ArcTo):
+            cx, cy = arc_center(current, op)
+            if _on_arc(current, op, math.atan2(point[1] - cy, point[0] - cx)):
+                d = abs(math.dist(point, (cx, cy)) - op.radius)
+            else:
+                d = min(math.dist(point, current), math.dist(point, op.to))
+        else:
+            (ax, ay), (bx, by) = current, op.to
+            length2 = (bx - ax) ** 2 + (by - ay) ** 2
+            t = ((point[0] - ax) * (bx - ax) + (point[1] - ay) * (by - ay)) / (length2 or 1)
+            t = min(1.0, max(0.0, t))
+            d = math.dist(point, (ax + t * (bx - ax), ay + t * (by - ay)))
+        nearest = min(nearest, d)
+        current = op.to
+    return nearest
+
+
+def edge_path(outline: Outline, name: str) -> Path:
+    """The named edge as drawn: an arc, or a line trimmed where rounded corners take over."""
+    i = next(i for i, s in enumerate(outline.segments) if s.edge == name)
+    segment = outline.segments[i]
+    start = outline.segment_start(i)
+    if isinstance(segment, Arc):
+        return Path(start, [ArcTo(segment.to, segment.radius, segment.clockwise)])
+    end = segment.to
+    length = math.dist(start, end)
+    ux, uy = (end[0] - start[0]) / length, (end[1] - start[1]) / length
+    before = outline.rounded_corner(i - 1)
+    after = outline.rounded_corner(i)
+    t0 = corner_setback(*before) if before else 0.0
+    t1 = corner_setback(*after) if after else 0.0
+    return Path(
+        (start[0] + ux * t0, start[1] + uy * t0), [LineTo((end[0] - ux * t1, end[1] - uy * t1))]
+    )
 
 
 def path_bounds(path: Path) -> tuple[float, float, float, float]:
@@ -110,6 +160,10 @@ def bounds(points: list[Point]) -> tuple[float, float, float, float]:
 
 
 def area_mm2(outline: Outline) -> float:
+    return abs(signed_area_mm2(outline))
+
+
+def signed_area_mm2(outline: Outline) -> float:
     """Enclosed area of a closed outline: shoelace over the path's vertices, plus each arc's
     circular segment. Signed area is positive for clockwise travel (y down), and a clockwise
     arc bulges to the left of travel, so it adds area on a clockwise outline."""
@@ -122,4 +176,4 @@ def area_mm2(outline: Outline) -> float:
             angle = 2 * math.asin(min(1.0, math.dist(start, op.to) / (2 * op.radius)))
             segment = op.radius**2 / 2 * (angle - math.sin(angle))
             segments += segment if op.clockwise else -segment
-    return abs(twice / 2 + segments)
+    return twice / 2 + segments

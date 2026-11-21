@@ -4,15 +4,18 @@ Output must be byte-identical for the same Design: fixed element order, fixed nu
 formatting, no timestamps or generated IDs.
 """
 
+import math
 from xml.sax.saxutils import escape
 
 from leatherwork.design import Design, Piece, Point
-from leatherwork.geometry import ArcTo, Path, outline_path, path_bounds
+from leatherwork.geometry import ArcTo, Path, arc_angles, arc_center, outline_path, path_bounds
+from leatherwork.stitching import holes_by_piece
 
 LAYERS = ("CUT", "SCORE", "ENGRAVE", "GUIDE")
 MARGIN_MM = 10.0
 LABEL_FONT_MM = 4.0
 ARROW_HEAD_MM = 1.5
+HOLE_MARK_RADIUS_MM = 0.5
 
 
 def fmt(value: float) -> str:
@@ -25,12 +28,22 @@ def _xy(point: Point, dx: float, dy: float) -> str:
 
 def _path_d(path: Path, dx: float, dy: float) -> str:
     commands = [f"M {_xy(path.start, dx, dy)}"]
+    current = path.start
     for op in path.ops:
         if isinstance(op, ArcTo):
             r, sweep = fmt(op.radius), int(op.clockwise)
+            # Near 180 degrees, rounded endpoints and radius move an SVG arc's centre a lot,
+            # so wide arcs are written as two halves.
+            a0, span = arc_angles(current, op)
+            if abs(span) > math.pi / 2:
+                cx, cy = arc_center(current, op)
+                mid = a0 + span / 2
+                middle = (cx + op.radius * math.cos(mid), cy + op.radius * math.sin(mid))
+                commands.append(f"A {r} {r} 0 0 {sweep} {_xy(middle, dx, dy)}")
             commands.append(f"A {r} {r} 0 0 {sweep} {_xy(op.to, dx, dy)}")
         else:
             commands.append(f"L {_xy(op.to, dx, dy)}")
+        current = op.to
     return " ".join([*commands, "Z"])
 
 
@@ -67,9 +80,20 @@ def _label(piece: Piece, x: float, y: float, w: float, h: float) -> list[str]:
     ]
 
 
+def _hole_mark(centre: Point, dx: float, dy: float) -> str:
+    """A small circle (two half arcs) centred on a stitch hole, for aligning the iron."""
+    r = HOLE_MARK_RADIUS_MM
+    x, y = centre
+    left, right = _xy((x - r, y), dx, dy), _xy((x + r, y), dx, dy)
+    d = f"M {left} A {fmt(r)} {fmt(r)} 0 0 1 {right} A {fmt(r)} {fmt(r)} 0 0 1 {left} Z"
+    return f'    <path d="{d}" fill="none" stroke="#00a000" stroke-width="0.1"/>'
+
+
 def render_svg(design: Design) -> str:
-    """Lay Pieces out left to right, each `MARGIN_MM` apart: outlines on CUT, labels on GUIDE."""
+    """Lay Pieces out left to right, each `MARGIN_MM` apart: outlines on CUT, stitch holes on
+    SCORE, labels on GUIDE."""
     layer_content: dict[str, list[str]] = {layer: [] for layer in LAYERS}
+    holes = holes_by_piece(design)
     cursor_x = MARGIN_MM
     tallest = 0.0
     for piece in design.pieces:
@@ -79,6 +103,9 @@ def render_svg(design: Design) -> str:
         layer_content["CUT"].append(
             f'    <path d="{d}" fill="none" stroke="#ff0000" stroke-width="0.1"/>'
         )
+        layer_content["SCORE"] += [
+            _hole_mark(h, cursor_x - min_x, MARGIN_MM - min_y) for h in holes.get(piece.name, [])
+        ]
         layer_content["GUIDE"] += _label(piece, cursor_x, MARGIN_MM, max_x - min_x, max_y - min_y)
         cursor_x += (max_x - min_x) + MARGIN_MM
         tallest = max(tallest, max_y - min_y)

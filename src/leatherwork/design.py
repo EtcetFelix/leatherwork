@@ -174,15 +174,80 @@ class Piece(_Model):
     )
 
 
+class EdgeRef(_Model):
+    """One side of a Seam: the named edge of a Piece."""
+
+    piece: str
+    edge: str
+
+
+class Seam(_Model):
+    """Piece edges joined by stitching. The engine derives the Stitch Line and holes."""
+
+    name: str = Field(min_length=1)
+    edges: list[EdgeRef] = Field(min_length=2)
+    pitch: float | None = Field(
+        default=None,
+        gt=0,
+        description="Overrides the Item's pitch for this Seam; an Item must use one Pitch.",
+    )
+    offset: float | None = Field(
+        default=None,
+        gt=0,
+        description="Stitch Line distance from the edge in mm; leave unset to derive it from "
+        "the material thickness.",
+    )
+
+
 class Design(_Model):
     """The agent-authored description of one Item."""
 
     name: str = Field(min_length=1)
     material: Material | None = None
+    pitch: float | None = Field(
+        default=None, gt=0, description="Distance between stitch holes in mm (the iron's pitch)."
+    )
     pieces: list[Piece] = Field(min_length=1)
+    seams: list[Seam] = Field(default_factory=list[Seam])
 
     def material_for(self, piece: Piece) -> Material | None:
         return piece.material or self.material
+
+    def piece(self, name: str) -> Piece:
+        return next(p for p in self.pieces if p.name == name)
+
+    def pitch_for(self, seam: Seam) -> float:
+        pitch = seam.pitch or self.pitch
+        assert pitch is not None, "validated: every Seam has a pitch"
+        return pitch
+
+    @model_validator(mode="after")
+    def _check_seams_resolve(self) -> Self:
+        pieces: dict[str, Piece] = {}
+        for i, piece in enumerate(self.pieces):
+            if piece.name in pieces:
+                raise ValueError(
+                    f"pieces.{i}.name: '{piece.name}' is already used; names are unique"
+                )
+            pieces[piece.name] = piece
+        seam_names: set[str] = set()
+        for i, seam in enumerate(self.seams):
+            if seam.name in seam_names:
+                raise ValueError(f"seams.{i}.name: '{seam.name}' is already used; names are unique")
+            seam_names.add(seam.name)
+            if seam.pitch is None and self.pitch is None:
+                raise ValueError(f"seams.{i}.pitch: set the Item's pitch (the stitching iron's)")
+            for j, ref in enumerate(seam.edges):
+                where = f"seams.{i}.edges.{j}"
+                if ref.piece not in pieces:
+                    raise ValueError(f"{where}.piece: no Piece named '{ref.piece}'")
+                edges = sorted(s.edge for s in pieces[ref.piece].outline.segments if s.edge)
+                if ref.edge not in edges:
+                    raise ValueError(
+                        f"{where}.edge: Piece '{ref.piece}' has no edge named '{ref.edge}'; "
+                        f"its edges are {', '.join(edges) or '(none named)'}"
+                    )
+        return self
 
 
 class DesignError(Exception):

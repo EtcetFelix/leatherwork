@@ -2,7 +2,17 @@
 
 from leatherwork.design import Design, Material
 from leatherwork.geometry import area_mm2
-from leatherwork.rules import CUTTING_WASTE, OZ_TO_MM, Rule
+from leatherwork.rules import (
+    CUTTING_WASTE,
+    HOLE_SPACING_TOLERANCE,
+    OZ_TO_MM,
+    STITCH_OFFSET_MAX,
+    STITCH_OFFSET_MIN,
+    STITCH_OFFSET_PER_THICKNESS,
+    THREAD_PER_SEAM_LENGTH,
+    Rule,
+)
+from leatherwork.stitching import seam_layouts
 
 
 def _num(value: float) -> str:
@@ -39,6 +49,38 @@ def _materials_section(design: Design, used: list[Rule]) -> list[str]:
     return lines
 
 
+def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
+    layouts = seam_layouts(design)
+    if not layouts:
+        return []
+    used += [
+        STITCH_OFFSET_MIN,
+        STITCH_OFFSET_MAX,
+        STITCH_OFFSET_PER_THICKNESS,
+        HOLE_SPACING_TOLERANCE,
+        THREAD_PER_SEAM_LENGTH,
+    ]
+    pitches = sorted({layout.pitch for layout in layouts})
+    lines = [
+        "## Stitching",
+        "",
+        f"Pitch: {' / '.join(f'{p:g} mm' for p in pitches)} (one stitching iron for the Item).",
+        "",
+        "| Seam | Edges | Stitch Line offset | Stitch Line | Holes per edge | Thread |",
+        "|---|---|---|---|---|---|",
+    ]
+    for layout in layouts:
+        edges = ", ".join(f"{line.piece}:{line.edge}" for line in layout.lines)
+        # Thread follows the longest side, so a slightly longer edge never runs short.
+        longest = max(line.length for line in layout.lines)
+        thread = longest * THREAD_PER_SEAM_LENGTH.value
+        lines.append(
+            f"| {layout.seam.name} | {edges} | {layout.offset:.2f} mm | {longest:.1f} mm "
+            f"| {len(layout.lines[0].holes)} | {thread:.0f} mm |"
+        )
+    return lines
+
+
 def _rules_section(used: list[Rule]) -> list[str]:
     lines = ["## Rules used", ""]
     for rule in dict.fromkeys(used):
@@ -50,5 +92,6 @@ def _rules_section(used: list[Rule]) -> list[str]:
 def render_build_sheet(design: Design) -> str:
     used: list[Rule] = []
     sections = [[f"# Build Sheet: {design.name}"], _materials_section(design, used)]
+    sections += [s for s in [_stitching_section(design, used)] if s]
     sections.append(_rules_section(used))
     return "\n\n".join("\n".join(section) for section in sections) + "\n"
