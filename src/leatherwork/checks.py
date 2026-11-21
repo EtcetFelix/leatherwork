@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from leatherwork.geometry import distance_to_path, is_closed, outline_path, path_bounds
 from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.pattern import Pattern
-from leatherwork.renderers.pdf import TEST_SQUARE_MM, Paper, Sheet, read_sheets
+from leatherwork.renderers.pdf import TEST_SQUARES_MM, Paper, Sheet, read_sheets
 from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM, PRINTED_SQUARE_MM
@@ -172,26 +172,33 @@ def mockup_sheet(pattern: Pattern) -> list[CheckResult]:
     return results
 
 
-def _square_ok(sheet: Sheet) -> bool:
-    size = sheet.test_square_mm
-    return size is not None and all(abs(side - TEST_SQUARE_MM) < PRINTED_SQUARE_MM for side in size)
+def _squares_ok(sheet: Sheet) -> bool:
+    expected = sorted(TEST_SQUARES_MM.values())
+    measured = sheet.test_squares_mm
+    return len(measured) == len(expected) and all(
+        abs(side - size) < PRINTED_SQUARE_MM
+        for (w, h), size in zip(measured, expected, strict=True)
+        for side in (w, h)
+    )
 
 
 def test_square(pattern: Pattern) -> list[CheckResult]:
-    """Check 7: every printed sheet carries a test square measuring 25.00 mm on the page."""
+    """Check 7: every printed sheet carries test squares measuring 25.00 mm and 1 in on the
+    page."""
+    names = " and ".join(
+        f"{size:.2f} mm" if "mm" in label else label for label, size in TEST_SQUARES_MM.items()
+    )
     results: list[CheckResult] = []
     for paper, pdf in pattern.pdfs.items():
         sheets = read_sheets(pdf)
-        good = sum(1 for sheet in sheets if _square_ok(sheet))
-        message = f"{paper.name} PDF: {good} of {len(sheets)} sheets have a 25.00 mm test square"
-        bad = next(((n, s) for n, s in enumerate(sheets, start=1) if not _square_ok(s)), None)
+        good = sum(1 for sheet in sheets if _squares_ok(sheet))
+        message = f"{paper.name} PDF: {good} of {len(sheets)} sheets have {names} test squares"
+        bad = next(((n, s) for n, s in enumerate(sheets, start=1) if not _squares_ok(s)), None)
         if bad:
             number, sheet = bad
-            size = sheet.test_square_mm
+            sizes = " and ".join(f"{w:.2f} x {h:.2f} mm" for w, h in sheet.test_squares_mm)
             message += (
-                f"; sheet {number} measures {size[0]:.2f} x {size[1]:.2f} mm"
-                if size
-                else f"; sheet {number} has none"
+                f"; sheet {number} measures {sizes}" if sizes else f"; sheet {number} has none"
             )
         results.append(CheckResult("test-square", True, good == len(sheets), message))
     return results

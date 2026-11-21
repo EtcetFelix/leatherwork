@@ -97,8 +97,8 @@ def _print_step() -> Step:
         "Print the Pattern",
         (),
         (
-            "Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test square on "
-            "every sheet must measure 25.00 mm.",
+            "Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on "
+            "every sheet must measure 25.00 mm and 1 in.",
             "Tape the sheets together at the blue alignment crosses.",
         ),
         ("Printer", "Steel rule"),

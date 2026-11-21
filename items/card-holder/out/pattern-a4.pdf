@@ -13,7 +13,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.2756 841.8898] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
 endobj
 5 0 obj
-<< /Length 44852 >>
+<< /Length 45002 >>
 stream
 q 2.8346 0 0 -2.8346 0 841.8898 cm
 q 10.0000 10.0000 190.0000 242.0000 re W n
@@ -1684,11 +1684,16 @@ EMC
 Q
 0.5 0.5 0.5 RG 0.1 w 10.0000 10.0000 190.0000 242.0000 re S
 /TestSquare BMC
-0 0 0 RG 0.2 w 10.0000 262.0000 25.0000 25.0000 re S
+0 0 0 RG 0.2 w
+10.0000 262.0000 25.0000 25.0000 re S
+40.0000 261.6000 25.4000 25.4000 re S
 EMC
-BT /F1 3 Tf 1 0 0 -1 40.0000 272.0000 Tm
+BT /F1 3 Tf
+1 0 0 -1 12.0000 267.0000 Tm (25 mm) Tj
+1 0 0 -1 42.0000 266.6000 Tm (1 in) Tj
+1 0 0 -1 10.0000 255.6000 Tm
 (A4 sheet 1 of 1. Print at 100% / actual size.) Tj
-0 -5 Td (The square must measure 25.00 mm. Line up the blue crosses where sheets overlap.) Tj
+0 -4 Td (Check scale: each square must measure exactly what it is labelled. Line up the blue crosses where sheets overlap.) Tj
 ET
 Q
 endstream
@@ -1704,5 +1709,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-45259
+45409
 %%EOF

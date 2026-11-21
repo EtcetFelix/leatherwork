@@ -62,7 +62,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 ## Steps
 
 1. **Print the Pattern** (**Provisional**: order not sourced; verify on a Mock-up)
-   - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test square on every sheet must measure 25.00 mm.
+   - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on every sheet must measure 25.00 mm and 1 in.
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: back x1, middle x1, quick x1.
