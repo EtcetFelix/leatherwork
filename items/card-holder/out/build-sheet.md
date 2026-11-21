@@ -1,5 +1,11 @@
 # Build Sheet: shouldered card holder
 
+## Difficulty and time
+
+Difficulty: Intermediate (one Seam stitches 3 layers; Beginner up to 2).
+
+Estimated build time: about 2 h 25 min, from the Pieces cut, the edges finished, the Seams glued, the holes punched and stitched, and the Pockets fitted. Drying time is not included.
+
 ## Materials
 
 | Tannage | Weight | Temper | Pieces | Net area | With waste |
@@ -94,6 +100,14 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 
 ## Rules used
 
+- cutting time per Piece: 10 min (**Provisional Value**: verify on a Mock-up)
+- edge finishing time per mm of edge: 0.05 min/mm (**Provisional Value**: verify on a Mock-up)
+- gluing time per Seam: 5 min (**Provisional Value**: verify on a Mock-up)
+- punching time per stitch hole: 0.1 min (**Provisional Value**: verify on a Mock-up)
+- stitching time per stitch hole: 0.5 min (**Provisional Value**: verify on a Mock-up)
+- fitting time per Pocket (finish its opening, try its contents): 5 min (**Provisional Value**: verify on a Mock-up)
+- most layers in one Seam for a Beginner: 2 layers (**Provisional Value**: verify on a Mock-up)
+- most layers in one Seam for an Intermediate: 3 layers (**Provisional Value**: verify on a Mock-up)
 - leather thickness per oz of weight (nominal): 0.4 mm/oz (https://weaverleathersupply.com/pages/leather-thickness)
 - leather cutting waste allowance on net Piece area: 15 % (**Provisional Value**: verify on a Mock-up)
 - Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)

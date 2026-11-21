@@ -151,6 +151,17 @@ def path_bounds(path: Path) -> tuple[float, float, float, float]:
     return bounds(points)
 
 
+def path_length(path: Path) -> float:
+    total, current = 0.0, path.start
+    for op in path.ops:
+        if isinstance(op, ArcTo):
+            total += op.radius * abs(arc_angles(current, op)[1])
+        else:
+            total += math.dist(current, op.to)
+        current = op.to
+    return total
+
+
 def bounds(points: list[Point]) -> tuple[float, float, float, float]:
     """(min_x, min_y, max_x, max_y)."""
     xs = [x for x, _ in points]
