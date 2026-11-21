@@ -113,9 +113,18 @@ def test_edges_too_different_to_share_a_hole_count_fail_check_2(tmp_path: Path) 
 
     assert (
         "FAIL [blocking] seam-hole-count: Seam 'side': Stitch Lines of 53.6 to 73.6 mm "
-        "would need hole spacing 2.82 to 3.87 mm to share 20 holes, more than 10% off "
-        "the 3.38 mm Pitch; make the edges about the same length" in out
+        "would space their 20 holes 2.82 to 3.87 mm apart, 37% wider on one side than "
+        "another (more than 10%); make the edges about the same length" in out
     )
+
+
+def test_short_matching_edges_pass_although_whole_holes_cannot_land_on_pitch(
+    tmp_path: Path,
+) -> None:
+    # 15.5 - 2 * 3.2 = 9.1 mm of Stitch Line: 4 holes at 3.03 mm, 10% under the 3.38 mm Pitch.
+    out = check(tmp_path, two_piece_seam(front_height=15.5, back_height=15.5))
+
+    assert "PASS [blocking] seam-hole-count: Seam 'side': 4 holes on each" in out
 
 
 def test_holes_within_weaver_offset_range_pass_check_3(tmp_path: Path) -> None:
@@ -173,7 +182,7 @@ def test_build_sheet_gives_thread_length_per_seam_from_weavers_4x_rule(tmp_path:
         "(https://weaverleathersupply.com/pages/hand-sewing-leather)" in rules
     )
     assert "Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaver" in rules
-    assert "same hole count: 10 % (**Provisional Value**" in rules
+    assert "sharing one hole count: 10 % (**Provisional Value**" in rules
 
 
 def test_build_sheet_has_no_stitching_section_without_seams(tmp_path: Path) -> None:

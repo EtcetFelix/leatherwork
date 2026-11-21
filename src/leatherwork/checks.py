@@ -62,9 +62,10 @@ def seam_hole_count(design: Design) -> list[CheckResult]:
             )
         else:
             message = (
-                f"{seam}: Stitch Lines of {min(lengths):.1f} to {max(lengths):.1f} mm would need "
-                f"hole spacing {spread} to share {count} holes, more than "
-                f"{HOLE_SPACING_TOLERANCE.value:g}% off the {layout.pitch:g} mm Pitch; "
+                f"{seam}: Stitch Lines of {min(lengths):.1f} to {max(lengths):.1f} mm would "
+                f"space their {count} holes {spread} apart, "
+                f"{layout.spacing_difference_pct:.0f}% wider on one side than another "
+                f"(more than {HOLE_SPACING_TOLERANCE.value:g}%); "
                 "make the edges about the same length"
             )
         results.append(CheckResult("seam-hole-count", True, layout.spacing_ok, message))

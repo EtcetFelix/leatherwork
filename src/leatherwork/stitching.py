@@ -56,11 +56,15 @@ class SeamLayout:
         return all(line.path is not None for line in self.lines)
 
     @property
+    def spacing_difference_pct(self) -> float:
+        """How much wider the widest side's hole spacing is than the narrowest side's."""
+        lengths = [line.length for line in self.lines]
+        return (max(lengths) / min(lengths) - 1) * 100
+
+    @property
     def spacing_ok(self) -> bool:
-        limit = self.pitch * HOLE_SPACING_TOLERANCE.value / 100
-        return self.stitchable and all(
-            line.spacing is not None and abs(line.spacing - self.pitch) <= limit + 1e-9
-            for line in self.lines
+        return (
+            self.stitchable and self.spacing_difference_pct <= HOLE_SPACING_TOLERANCE.value + 1e-9
         )
 
 
