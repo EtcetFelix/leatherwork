@@ -13,6 +13,7 @@ from leatherwork.renderers.pdf import PAPERS, TEST_SQUARE_MM, Sheet, read_sheets
 from leatherwork.renderers.svg import render_svg
 from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
+from leatherwork.tolerances import LENGTH_MM
 
 
 @dataclass(frozen=True)
@@ -86,7 +87,7 @@ def stitch_line_offset(design: Design) -> list[CheckResult]:
             continue
         low = STITCH_OFFSET_MIN.value
         high = max(STITCH_OFFSET_MAX.value, layout.stack_mm or 0.0)
-        passed = all(low - 1e-6 <= d <= high + 1e-6 for d in distances)
+        passed = all(low - LENGTH_MM <= d <= high + LENGTH_MM for d in distances)
         stack = "an unknown" if layout.stack_mm is None else f"a {layout.stack_mm:.2f} mm"
         message = (
             f"Seam '{layout.seam.name}': {'every hole is' if passed else 'holes are'} "
@@ -132,7 +133,7 @@ def pocket_fit(design: Design) -> list[CheckResult]:
                 (fit.width, fit.needed_width, "narrow"),
                 (fit.depth, fit.needed_depth, "shallow"),
             )
-            if have < need - 1e-6
+            if have < need - LENGTH_MM
         ]
         if short:
             message += f"; {' and '.join(short)}"

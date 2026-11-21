@@ -15,6 +15,8 @@ from pydantic import (
     model_validator,
 )
 
+from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
+
 Point = tuple[float, float]
 
 EDGE_DESCRIPTION = "Name of this edge, unique within the Piece, so Seams can refer to it."
@@ -105,7 +107,7 @@ class Outline(_Model):
                 named[segment.edge] = i
             if isinstance(segment, Arc):
                 chord = math.dist(self.segment_start(i), segment.to)
-                if segment.radius < chord / 2 - FIT_TOLERANCE_MM:
+                if segment.radius < chord / 2 - LENGTH_MM:
                     raise ValueError(
                         f"{where}.radius: {segment.radius} mm is too small to span "
                         f"{chord:.3f} mm; use at least {chord / 2:.3f} mm"
@@ -116,7 +118,7 @@ class Outline(_Model):
             following = (i + 1) % len(self.segments)
             if not isinstance(self.segments[following], Line):
                 raise ValueError(f"{where}.corner_radius: only a corner between two lines rounds")
-            if following == 0 and math.dist(self.start, segment.to) > FIT_TOLERANCE_MM:
+            if following == 0 and math.dist(self.start, segment.to) > LENGTH_MM:
                 raise ValueError(
                     f"{where}.corner_radius: the last segment's corner is the outline's start, "
                     "so the segment must end at the start"
@@ -129,15 +131,12 @@ class Outline(_Model):
             if isinstance(segment, Line):
                 needed = setbacks[i - 1] + setbacks[i]
                 length = math.dist(self.segment_start(i), segment.to)
-                if needed > length + FIT_TOLERANCE_MM:
+                if needed > length + LENGTH_MM:
                     raise ValueError(
                         f"segments.{i}: its corner radii need {needed:.3f} mm of straight edge "
                         f"but it is {length:.3f} mm long; use smaller corner_radius values"
                     )
         return self
-
-
-FIT_TOLERANCE_MM = 1e-6
 
 
 def corner_setback(previous: Point, corner: Point, following: Point, radius: float) -> float:
@@ -148,7 +147,7 @@ def corner_setback(previous: Point, corner: Point, following: Point, radius: flo
     ux, uy = (corner[0] - previous[0]) / a, (corner[1] - previous[1]) / a
     vx, vy = (following[0] - corner[0]) / b, (following[1] - corner[1]) / b
     turn = math.atan2(abs(ux * vy - uy * vx), ux * vx + uy * vy)
-    if turn < 1e-9 or math.pi - turn < 1e-9:
+    if turn < ANGLE_RAD or math.pi - turn < ANGLE_RAD:
         raise ValueError("corner_radius: the lines meet straight on or double back; no corner")
     return radius * math.tan(turn / 2)
 

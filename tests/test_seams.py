@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from tests.helpers import ParsedPath, layer_paths, run_cli, write_design
@@ -238,6 +238,8 @@ def _distance_to_cut(p: Pt, cut: ParsedPath) -> float:
     pitch=st.sampled_from([2.7, 3.0, 3.38, 3.85, 4.0]),
     weights=st.tuples(st.integers(min_value=1, max_value=8), st.integers(min_value=1, max_value=8)),
 )
+# A half-circle edge: its centre is ill-conditioned, so holes land a hair beyond 4.8 mm.
+@example(height=133.0, delta=0.0, shape="arc", corner=1.0, bulge=0.5, pitch=2.7, weights=(6, 6))
 def test_every_seam_side_gets_matching_holes_on_its_stitch_line(
     height: float,
     delta: float,

@@ -5,8 +5,7 @@ import math
 from dataclasses import dataclass
 
 from leatherwork.design import Arc, Outline, Point, corner_setback
-
-CLOSE_TOLERANCE_MM = 1e-6
+from leatherwork.tolerances import LENGTH_MM
 
 
 @dataclass(frozen=True)
@@ -35,7 +34,7 @@ class Path:
 
 
 def is_closed(outline: Outline) -> bool:
-    return math.dist(outline.start, outline.segments[-1].to) <= CLOSE_TOLERANCE_MM
+    return math.dist(outline.start, outline.segments[-1].to) <= LENGTH_MM
 
 
 def _fillet(previous: Point, corner: Point, following: Point, radius: float) -> tuple[Point, ArcTo]:

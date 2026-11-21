@@ -15,6 +15,7 @@ from leatherwork.rules import (
     Rule,
 )
 from leatherwork.stitching import point_along, seam_layouts
+from leatherwork.tolerances import LENGTH_MM
 
 RULES: tuple[Rule, ...] = (
     ID1_CARD_WIDTH,
@@ -41,7 +42,10 @@ class PocketFit:
 
     @property
     def fits(self) -> bool:
-        return self.width >= self.needed_width - 1e-6 and self.depth >= self.needed_depth - 1e-6
+        return (
+            self.width >= self.needed_width - LENGTH_MM
+            and self.depth >= self.needed_depth - LENGTH_MM
+        )
 
 
 def pocket_fit(design: Design, pocket: Pocket) -> PocketFit:

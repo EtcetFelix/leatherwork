@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from leatherwork.design import Point
 from leatherwork.geometry import ArcTo, arc_center
+from leatherwork.tolerances import ANGLE_RAD
 
 PT_PER_MM = 72 / 25.4
 SHEET_MARGIN_MM = 10.0
@@ -73,7 +74,7 @@ def _arc_curves(start: Point, arc: ArcTo) -> list[str]:
     a0 = math.atan2(start[1] - cy, start[0] - cx)
     a1 = math.atan2(arc.to[1] - cy, arc.to[0] - cx)
     sweep = (a1 - a0) % (2 * math.pi) if arc.clockwise else -((a0 - a1) % (2 * math.pi))
-    pieces = max(1, math.ceil(abs(sweep) / (math.pi / 2) - 1e-9))
+    pieces = max(1, math.ceil(abs(sweep) / (math.pi / 2) - ANGLE_RAD))
     step = sweep / pieces
     k = 4 / 3 * math.tan(step / 4) * arc.radius
     curves: list[str] = []
