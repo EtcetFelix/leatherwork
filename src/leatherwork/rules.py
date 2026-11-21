@@ -109,3 +109,11 @@ THREAD_FOR_MEDIUM_STACK = Rule(
 THREAD_FOR_THICK_STACK = Rule(
     "stitched thickness above which 1.0 mm or heavier thread suits", 4, "mm", _TANDY_THREAD
 )
+
+HOLE_PER_THREAD = Rule(
+    # Thread is about 2/3-3/4 of the hole; sizing on 2/3 lets the thickest thread pass twice.
+    "hole size per thread diameter",
+    1.5,
+    "x",
+    "https://leatherworker.net/forum/topic/94311-stitching-chisel-selection",
+)

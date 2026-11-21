@@ -212,9 +212,9 @@ def test_mockup_sheet_check_measures_how_far_arcs_bulge(tmp_path: Path) -> None:
     ("design", "area"),
     [
         # 100 x 40 box plus a half disc of radius 20: 4000 + 200 pi mm2.
-        (HALF_ROUND_END, "| tab | 46.3 cm² |"),
+        (HALF_ROUND_END, "| tab | 46.3 cm² (0.05 ft²) |"),
         # 100 x 60 box minus four corners of (1 - pi / 4) * 10^2 mm2 each.
-        (rounded_rectangle(100, 60, (10, 10, 10, 10)), "| front | 59.1 cm² |"),
+        (rounded_rectangle(100, 60, (10, 10, 10, 10)), "| front | 59.1 cm² (0.06 ft²) |"),
     ],
 )
 def test_build_sheet_area_follows_arcs_and_rounded_corners(

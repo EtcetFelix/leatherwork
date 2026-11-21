@@ -4,8 +4,8 @@
 
 | Tannage | Weight | Temper | Pieces | Net area | With waste |
 |---|---|---|---|---|---|
-| vegetable | 3 oz (1.20 mm) | firm | back | 61.7 cm² | 71.0 cm² |
-| vegetable | 2 oz (0.80 mm) | medium | middle, quick | 84.6 cm² | 97.3 cm² |
+| vegetable | 3 oz (1.20 mm) | firm | back | 61.7 cm² (0.07 ft²) | 71.0 cm² (0.08 ft²) |
+| vegetable | 2 oz (0.80 mm) | medium | middle, quick | 84.6 cm² (0.09 ft²) | 97.3 cm² (0.10 ft²) |
 
 ## Stitching
 
@@ -51,7 +51,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Binder clips
 - Stitch groover
 - Wing dividers
-- Stitching irons, 3 mm Pitch (8.5 SPI): a 2-prong and a 4- or 6-prong
+- Stitching irons, 3 mm Pitch (8.5 SPI), cutting 1.2 mm holes: a 2-prong and a 4- or 6-prong
 - Mallet
 - Poundo board
 - Harness needles x2, size 0-2
@@ -62,7 +62,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 ## Steps
 
 1. **Print the Pattern** (**Provisional**: order not sourced; verify on a Mock-up)
-   - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test square on every sheet must measure 25.00 mm.
+   - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on every sheet must measure 25.00 mm and 1 in.
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: back x1, middle x1, quick x1.
@@ -84,6 +84,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Seam 'right upper': groove 3.20 mm in from the edge.
 6. **Punch the stitch holes** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Punch through the glued layers with the iron held upright, starting at the corners and working outward; use the 2-prong on curves.
+   - Holes are 1.2 mm across, 1.5x the 0.8 mm thread; with a round punch or another iron, use 1.2 mm.
    - Seams left upper, left lower, bottom, right lower, right upper: 59 holes in one run (left upper 3, left lower 12, bottom 31, right lower 10, right upper 5; shared corner holes punched once).
 7. **Saddle stitch** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Thread a needle on each end, cross both through every hole, backstitch 3-4 holes to finish, then hammer the stitches flat.
@@ -108,4 +109,5 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Pocket Clearance across the opening: 3 mm (**Provisional Value**: verify on a Mock-up)
 - Pocket Clearance below the contents: 2 mm (**Provisional Value**: verify on a Mock-up)
 - Pocket width taken up per mm of content stack thickness: 1 mm/mm (**Provisional Value**: verify on a Mock-up)
+- hole size per thread diameter: 1.5 x (https://leatherworker.net/forum/topic/94311-stitching-chisel-selection)
 - stitched thickness up to which 0.6-0.8 mm thread and size 0-2 harness needles suit: 4 mm (https://tandyleather.com/blogs/tandy-blog/how-to-choose-the-right-thread-and-needle-size-for-hand-sewing-leather)

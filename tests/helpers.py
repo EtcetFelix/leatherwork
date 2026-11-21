@@ -133,6 +133,8 @@ class PdfPage:
     # Each stroked subpath, as page points in mm, tagged with the marked-content name around it.
     paths: list[tuple[str | None, list[tuple[float, float]]]]
     texts: list[str]
+    text_origins: list[tuple[str, tuple[float, float]]]
+    """Each shown string with where its line starts on the page, in mm."""
 
 
 def read_pdf(path: Path) -> list[PdfPage]:
@@ -150,6 +152,8 @@ def read_pdf(path: Path) -> list[PdfPage]:
         current: list[tuple[float, float]] = []
         paths: list[tuple[str | None, list[tuple[float, float]]]] = []
         texts: list[str] = []
+        text_origins: list[tuple[str, tuple[float, float]]] = []
+        tm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
         def to_mm(x: float, y: float, m: tuple[float, ...]) -> tuple[float, float]:
             a, b, c, d, e, f = m
@@ -195,8 +199,15 @@ def read_pdf(path: Path) -> list[PdfPage]:
                             w[0] * y0 + w[1] * y1 + w[2] * y2 + w[3] * y3,
                         )
                     )
+            elif op == b"Tm":
+                tm = tuple(nums)
+            elif op == b"Td":
+                a, b, c, d, e, f = tm
+                tx, ty = nums
+                tm = (a, b, c, d, a * tx + c * ty + e, b * tx + d * ty + f)
             elif op == b"Tj":
                 texts.append(str(operands[0]))
+                text_origins.append((str(operands[0]), to_mm(tm[4], tm[5], ctm)))
             elif op == b"re":
                 x, y, w, h = nums
                 corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
@@ -207,7 +218,13 @@ def read_pdf(path: Path) -> list[PdfPage]:
             elif op == b"n":
                 current = []
         pages.append(
-            PdfPage(float(box.width) / PT_PER_MM, float(box.height) / PT_PER_MM, paths, texts)
+            PdfPage(
+                float(box.width) / PT_PER_MM,
+                float(box.height) / PT_PER_MM,
+                paths,
+                texts,
+                text_origins,
+            )
         )
     return pages
 

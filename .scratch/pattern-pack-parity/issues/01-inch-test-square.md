@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A4 and Letter PDFs show a 1 in (25.40 mm) square on every sheet, labelled, not overlapping the 25 mm square or the sheet label
-- [ ] Check 7 measures both squares from the PDF geometry and fails if either is off
-- [ ] Card holder reference outputs re-rendered; replay test green
+- [x] A4 and Letter PDFs show a 1 in (25.40 mm) square on every sheet, labelled, not overlapping the 25 mm square or the sheet label
+- [x] Check 7 measures both squares from the PDF geometry and fails if either is off
+- [x] Card holder reference outputs re-rendered; replay test green
