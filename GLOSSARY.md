@@ -1,0 +1,57 @@
+# Leatherwork
+
+An agent designs original leather goods and turns each design into a true-scale pattern and build instructions a maker can follow.
+
+## Language
+
+**Item**:
+The finished leather object a maker ends up holding, such as a card holder.
+_Avoid_: Product, project, piece (when meaning the whole object)
+
+**Design**:
+The agent-authored description of one Item: its Pieces, Seams, material and intent. Every Design is original, not traced from an existing pattern.
+_Avoid_: Spec, template, pattern
+
+**Pattern**:
+The set of Pieces drawn at true scale, ready to print or cut. Never the Design itself.
+_Avoid_: Template, layout, design
+
+**Piece**:
+One shape cut from leather.
+_Avoid_: Panel, part, component
+
+**Seam**:
+Two or more Piece edges joined by stitching.
+_Avoid_: Join, stitch line (a Seam has a stitch line; it is not one)
+
+**Brief**:
+The free-text request an Item is designed from, such as "minimalist card holder for 4–6 cards".
+_Avoid_: Prompt, requirements
+
+**Stitch Line**:
+The path a Seam's stitches follow, set in from the edge of each Piece.
+_Avoid_: Seam (the Seam is the join; the Stitch Line is where the stitches go)
+
+**Pitch**:
+The distance between neighbouring stitch holes, fixed by the stitching iron. One Pitch per Item.
+_Avoid_: Stitch length, spacing, SPI (SPI is a derived unit, not the term)
+
+**Clearance**:
+The extra room a pocket has beyond what it holds, so contents slide in and out.
+_Avoid_: Tolerance, slack, ease
+
+**Check**:
+A rule a Pattern is tested against. A blocking Check stops the Pattern from being produced; a warning only reports.
+_Avoid_: Validation, lint
+
+**Provisional Value**:
+A rule number not yet confirmed by a physical mock-up, flagged as such wherever it is used.
+_Avoid_: Default, assumption
+
+**Mock-up**:
+A paper or cardstock build of a Pattern, used to confirm fit before cutting leather.
+_Avoid_: Prototype (reserved for throwaway code), test build
+
+**Build Sheet**:
+The materials, tools and ordered steps for making an Item from its Pattern.
+_Avoid_: Instructions, recipe, BOM
