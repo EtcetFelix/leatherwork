@@ -110,6 +110,18 @@ THREAD_FOR_THICK_STACK = Rule(
     "stitched thickness above which 1.0 mm or heavier thread suits", 4, "mm", _TANDY_THREAD
 )
 
+# Build time per task. No source in docs/research gives per-task times, so all are provisional:
+# replace them with timings from a real build.
+CUT_TIME_PER_PIECE = Rule("cutting time per Piece", 10, "min", None)
+EDGE_FINISH_TIME = Rule("edge finishing time per mm of edge", 0.05, "min/mm", None)
+GLUE_TIME_PER_SEAM = Rule("gluing time per Seam", 5, "min", None)
+PUNCH_TIME_PER_HOLE = Rule("punching time per stitch hole", 0.1, "min", None)
+STITCH_TIME_PER_HOLE = Rule("stitching time per stitch hole", 0.5, "min", None)
+POCKET_TIME = Rule("fitting time per Pocket (finish its opening, try its contents)", 5, "min", None)
+
+BEGINNER_MAX_LAYERS = Rule("most layers in one Seam for a Beginner", 2, "layers", None)
+INTERMEDIATE_MAX_LAYERS = Rule("most layers in one Seam for an Intermediate", 3, "layers", None)
+
 HOLE_PER_THREAD = Rule(
     # Thread is about 2/3-3/4 of the hole; sizing on 2/3 lets the thickest thread pass twice.
     "hole size per thread diameter",

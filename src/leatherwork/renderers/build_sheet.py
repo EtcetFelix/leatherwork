@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from leatherwork.construction import Step, construction_steps
 from leatherwork.design import Design, Material
+from leatherwork.estimate import estimate
 from leatherwork.geometry import area_mm2
 from leatherwork.pockets import RULES as POCKET_RULES
 from leatherwork.pockets import pocket_fits
@@ -34,6 +35,22 @@ class _Section:
     lines: list[str]
     rules: tuple[Rule, ...] = ()
     """Rules the section applies, for "Rules used" to cite or flag."""
+
+
+def _estimate_section(design: Design) -> _Section:
+    found = estimate(design)
+    hours, minutes = divmod(found.minutes, 60)
+    time = f"{hours} h {minutes} min" if hours else f"{minutes} min"
+    lines = [
+        "## Difficulty and time",
+        "",
+        f"Difficulty: {found.level} ({found.reason}).",
+        "",
+        f"Estimated build time: about {time}, from the Pieces cut, the edges finished, the Seams "
+        "glued, the holes punched and stitched, and the Pockets fitted. Drying time is not "
+        "included.",
+    ]
+    return _Section(lines, found.rules)
 
 
 def _materials_section(design: Design) -> _Section:
@@ -162,6 +179,7 @@ def render_build_sheet(design: Design) -> str:
     steps = construction_steps(design)
     sections = [
         _Section([f"# Build Sheet: {design.name}"]),
+        _estimate_section(design),
         _materials_section(design),
         *(s for s in (_stitching_section(design), _pockets_section(design)) if s),
         _tools_section(steps),
