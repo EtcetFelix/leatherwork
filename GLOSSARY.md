@@ -36,6 +36,10 @@ _Avoid_: Seam (the Seam is the join; the Stitch Line is where the stitches go)
 The distance between neighbouring stitch holes, fixed by the stitching iron. One Pitch per Item.
 _Avoid_: Stitch length, spacing, SPI (SPI is a derived unit, not the term)
 
+**Pocket**:
+Space between Pieces, closed by Seams and entered through one open edge, sized for what it holds.
+_Avoid_: Slot, sleeve (a quick-access slot is a Pocket)
+
 **Clearance**:
 The extra room a pocket has beyond what it holds, so contents slide in and out.
 _Avoid_: Tolerance, slack, ease

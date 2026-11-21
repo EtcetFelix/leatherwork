@@ -64,3 +64,20 @@ THREAD_PER_SEAM_LENGTH = Rule(
     "x",
     "https://weaverleathersupply.com/pages/hand-sewing-leather",
 )
+
+_ISO_7810 = "https://en.wikipedia.org/wiki/ISO/IEC_7810"
+
+ID1_CARD_WIDTH = Rule("ID-1 bank card width", 85.60, "mm", _ISO_7810)
+ID1_CARD_HEIGHT = Rule("ID-1 bank card height", 53.98, "mm", _ISO_7810)
+ID1_CARD_THICKNESS = Rule("ID-1 bank card thickness", 0.76, "mm", _ISO_7810)
+
+POCKET_CLEARANCE_WIDTH = Rule("pocket Clearance across the opening", 3, "mm", None)
+POCKET_CLEARANCE_DEPTH = Rule("pocket Clearance below the contents", 2, "mm", None)
+
+POCKET_STACK_WIDTH = Rule(
+    # The two layers wrap round the stack's sides, so a stack t thick uses t more of the width.
+    "pocket width taken up per mm of content stack thickness",
+    1,
+    "mm/mm",
+    None,
+)

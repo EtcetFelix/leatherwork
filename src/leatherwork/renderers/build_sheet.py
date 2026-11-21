@@ -2,6 +2,8 @@
 
 from leatherwork.design import Design, Material
 from leatherwork.geometry import area_mm2
+from leatherwork.pockets import RULES as POCKET_RULES
+from leatherwork.pockets import pocket_fits
 from leatherwork.rules import (
     CUTTING_WASTE,
     HOLE_SPACING_TOLERANCE,
@@ -81,6 +83,31 @@ def _stitching_section(design: Design, used: list[Rule]) -> list[str]:
     return lines
 
 
+def _pockets_section(design: Design, used: list[Rule]) -> list[str]:
+    fits = pocket_fits(design)
+    if not fits:
+        return []
+    used += POCKET_RULES
+    lines = [
+        "## Pockets",
+        "",
+        "Room is measured inside the Stitch Lines. Needs = contents + stack thickness across "
+        "+ Clearance.",
+        "",
+        "| Pocket | Holds | Stack | Opening | Seams | Inside Stitch Lines | Needs |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for fit in fits:
+        pocket, count = fit.pocket, fit.pocket.contents.count
+        lines.append(
+            f"| {pocket.name} | {count} ID-1 card{'s' if count > 1 else ''} "
+            f"| {fit.stack_mm:.2f} mm | {pocket.opening.piece}:{pocket.opening.edge} "
+            f"| {', '.join(pocket.seams)} | {fit.width:.1f} x {fit.depth:.1f} mm "
+            f"| {fit.needed_width:.1f} x {fit.needed_depth:.1f} mm |"
+        )
+    return lines
+
+
 def _rules_section(used: list[Rule]) -> list[str]:
     lines = ["## Rules used", ""]
     for rule in dict.fromkeys(used):
@@ -92,6 +119,6 @@ def _rules_section(used: list[Rule]) -> list[str]:
 def render_build_sheet(design: Design) -> str:
     used: list[Rule] = []
     sections = [[f"# Build Sheet: {design.name}"], _materials_section(design, used)]
-    sections += [s for s in [_stitching_section(design, used)] if s]
+    sections += [s for s in [_stitching_section(design, used), _pockets_section(design, used)] if s]
     sections.append(_rules_section(used))
     return "\n\n".join("\n".join(section) for section in sections) + "\n"

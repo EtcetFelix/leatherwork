@@ -199,6 +199,37 @@ class Seam(_Model):
     )
 
 
+class Contents(_Model):
+    """What a pocket must hold: `count` of one standard thing."""
+
+    type: Literal["id-1-card"] = Field(
+        description="id-1-card: a bank card, 85.60 x 53.98 x 0.76 mm (ISO/IEC 7810 ID-1), "
+        "entering the pocket long edge first."
+    )
+    count: int = Field(ge=1)
+
+
+class Pocket(_Model):
+    """Space between Pieces, closed by Seams and entered through one open edge.
+
+    Fit is measured on the opening's Piece, inside the Stitch Lines of the bounding Seams:
+    width along the opening edge, depth away from it.
+    """
+
+    name: str = Field(min_length=1)
+    opening: EdgeRef = Field(description="The unstitched edge the contents go in through.")
+    seams: list[str] = Field(
+        min_length=1, description="Names of the Seams that close the pocket's other sides."
+    )
+    contents: Contents
+    reveal: float = Field(
+        default=0,
+        ge=0,
+        description="How far the contents may stand out of the opening in mm, for a slot "
+        "that leaves cards proud to grip; 0 encloses them.",
+    )
+
+
 class Design(_Model):
     """The agent-authored description of one Item."""
 
@@ -209,6 +240,7 @@ class Design(_Model):
     )
     pieces: list[Piece] = Field(min_length=1)
     seams: list[Seam] = Field(default_factory=list[Seam])
+    pockets: list[Pocket] = Field(default_factory=list[Pocket])
 
     def material_for(self, piece: Piece) -> Material | None:
         return piece.material or self.material
@@ -246,6 +278,29 @@ class Design(_Model):
                     raise ValueError(
                         f"{where}.edge: Piece '{ref.piece}' has no edge named '{ref.edge}'; "
                         f"its edges are {', '.join(edges) or '(none named)'}"
+                    )
+        pocket_names: set[str] = set()
+        for i, pocket in enumerate(self.pockets):
+            where = f"pockets.{i}"
+            if pocket.name in pocket_names:
+                raise ValueError(f"{where}.name: '{pocket.name}' is already used; names are unique")
+            pocket_names.add(pocket.name)
+            opening = pocket.opening
+            if opening.piece not in pieces:
+                raise ValueError(f"{where}.opening.piece: no Piece named '{opening.piece}'")
+            if not any(s.edge == opening.edge for s in pieces[opening.piece].outline.segments):
+                raise ValueError(
+                    f"{where}.opening.edge: Piece '{opening.piece}' has no edge named "
+                    f"'{opening.edge}'"
+                )
+            for j, name in enumerate(pocket.seams):
+                seam = next((s for s in self.seams if s.name == name), None)
+                if seam is None:
+                    raise ValueError(f"{where}.seams.{j}: no Seam named '{name}'")
+                if all(ref.piece != opening.piece for ref in seam.edges):
+                    raise ValueError(
+                        f"{where}.seams.{j}: Seam '{name}' does not stitch Piece "
+                        f"'{opening.piece}', the Piece the pocket opens on"
                     )
         return self
 

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from leatherwork.design import Design
 from leatherwork.geometry import distance_to_path, is_closed, outline_path, path_bounds
+from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.pdf import PAPERS, TEST_SQUARE_MM, Sheet, read_sheets, render_pdf
 from leatherwork.renderers.svg import render_svg
 from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
@@ -114,6 +115,31 @@ def one_pitch(design: Design) -> list[CheckResult]:
     return [CheckResult("one-pitch", True, False, message)]
 
 
+def pocket_fit(design: Design) -> list[CheckResult]:
+    """Check 5: each pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
+    results: list[CheckResult] = []
+    for fit in pocket_fits(design):
+        contents = fit.pocket.contents
+        message = (
+            f"Pocket '{fit.pocket.name}' holds {contents.count} ID-1 "
+            f"card{'s' if contents.count > 1 else ''} ({fit.stack_mm:.2f} mm stack): "
+            f"{fit.width:.2f} x {fit.depth:.2f} mm inside its Stitch Lines, "
+            f"needs {fit.needed_width:.2f} x {fit.needed_depth:.2f} mm"
+        )
+        short = [
+            f"{need - have:.2f} mm too {word}"
+            for have, need, word in (
+                (fit.width, fit.needed_width, "narrow"),
+                (fit.depth, fit.needed_depth, "shallow"),
+            )
+            if have < need - 1e-6
+        ]
+        if short:
+            message += f"; {' and '.join(short)}"
+        results.append(CheckResult("pocket-fit", True, fit.fits, message))
+    return results
+
+
 def _printed_sheets(design: Design) -> dict[str, list[Sheet]]:
     svg = render_svg(design)
     return {paper.name: read_sheets(render_pdf(svg, paper)) for paper in PAPERS}
@@ -172,6 +198,7 @@ CHECKS: tuple[Callable[[Design], list[CheckResult]], ...] = (
     seam_hole_count,
     stitch_line_offset,
     one_pitch,
+    pocket_fit,
     mockup_sheet,
     test_square,
 )
