@@ -1,4 +1,4 @@
-"""Printable PDFs: the Pattern's Pieces at 1:1 on A4 or Letter sheets.
+"""Printable PDFs: an assembly diagram, then the Pattern's Pieces at 1:1 on A4 or Letter sheets.
 
 A Piece that fits the printed area is placed whole; one that does not is tiled over sheets
 of its own with alignment marks. Checks read the sheets back from the PDF bytes.
@@ -14,7 +14,16 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from leatherwork.design import Design, Point
-from leatherwork.geometry import ArcTo, arc_center, bounds
+from leatherwork.geometry import (
+    ArcTo,
+    arc_angles,
+    arc_center,
+    bounds,
+    edge_path,
+    inward_normal,
+    outline_path,
+    path_bounds,
+)
 from leatherwork.renderers.numbers import number
 from leatherwork.renderers.svg import LAYERS, PieceDrawing, piece_drawings
 from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
@@ -27,6 +36,10 @@ TEST_SQUARE_MM = 25.0
 MARK_ARM_MM = 4.0
 MARK_SPACING_MM = 40.0
 PIECE_GAP_MM = 5.0
+DIAGRAM_SCALE_MAX = 0.5
+DIAGRAM_FONT_MM = 3.0
+DIAGRAM_GAP_MM = 10.0
+SEAM_MARK_INSET_MM = 3.0
 
 _SVG_NS = "{http://www.w3.org/2000/svg}"
 _CONTAINERS = {f"{_SVG_NS}svg", f"{_SVG_NS}g"}
@@ -136,6 +149,11 @@ def _pdf_string(text: str) -> str:
     return "(" + raw.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") + ")"
 
 
+def _text(x: float, y: float, size: float, text: str) -> str:
+    """Helvetica text starting at (x, y); the flipped Tm keeps glyphs upright in y-down mm."""
+    return f"BT /F1 {_num(size)} Tf 1 0 0 -1 {_num(x)} {_num(y)} Tm {_pdf_string(text)} Tj ET"
+
+
 def _text_ops(element: ET.Element) -> str:
     """Start-anchored SVG <text> in Helvetica; the flipped Tm keeps glyphs upright in y-down mm."""
     if element.attrib.get("text-anchor", "start") != "start":
@@ -143,8 +161,7 @@ def _text_ops(element: ET.Element) -> str:
     fill = _stroke_rgb(element.attrib.get("fill", "#000000")).removesuffix("RG") + "rg"
     x, y = float(element.attrib["x"]), float(element.attrib["y"])
     size = float(element.attrib["font-size"])
-    text = _pdf_string("".join(element.itertext()))
-    return f"{fill}\nBT /F1 {_num(size)} Tf 1 0 0 -1 {_num(x)} {_num(y)} Tm {text} Tj ET"
+    return f"{fill}\n{_text(x, y, size, ''.join(element.itertext()))}"
 
 
 def _pattern_ops(root: ET.Element) -> str:
@@ -303,12 +320,100 @@ def _drawing_ops(drawing: PieceDrawing) -> str:
     return "\n".join(ops)
 
 
+def _edge_middle(design: Design, piece_name: str, edge: str) -> tuple[Point, Point]:
+    """Middle of a Piece's edge, relative to the Piece's top-left, and the unit normal into it."""
+    outline = design.piece(piece_name).outline
+    min_x, min_y, _, _ = path_bounds(outline_path(outline))
+    path = edge_path(outline, edge)
+    [op] = path.ops
+    (sx, sy), (ex, ey) = path.start, op.to
+    if isinstance(op, ArcTo):
+        cx, cy = arc_center(path.start, op)
+        a0, sweep = arc_angles(path.start, op)
+        mid = a0 + sweep / 2
+        mx, my = cx + op.radius * math.cos(mid), cy + op.radius * math.sin(mid)
+    else:
+        mx, my = (sx + ex) / 2, (sy + ey) / 2
+    length = math.dist((sx, sy), (ex, ey))
+    normal = inward_normal(outline, ((ex - sx) / length, (ey - sy) / length))
+    return (mx - min_x, my - min_y), normal
+
+
+def _diagram_page(
+    design: Design, drawings: list[PieceDrawing], ops: list[str], paper: Paper
+) -> str:
+    """Page 1: every Piece at reduced scale in one row, each Seam's number marked on the edges
+    it joins, and a key listing each Seam's layers. No test square: it is not for cutting."""
+    win_w, _ = paper.window
+    m = SHEET_MARGIN_MM
+    gaps = DIAGRAM_GAP_MM * (len(drawings) - 1)
+    scale = min(DIAGRAM_SCALE_MAX, (win_w - gaps) / sum(d.width for d in drawings))
+    top = m + 22
+    body = [
+        "0 0 0 rg",
+        _text(m, m + 6, 6, "Assembly diagram - NOT TO SCALE"),
+        _text(
+            m,
+            m + 13,
+            DIAGRAM_FONT_MM,
+            "An overview of the whole Item. Do not cut from this page: cut from the 1:1 sheets"
+            " that follow.",
+        ),
+    ]
+    origins: dict[str, Point] = {}
+    x = m
+    for drawing, piece_ops in zip(drawings, ops, strict=True):
+        origins[drawing.name] = (x, top)
+        body += [f"q {_num(scale)} 0 0 {_num(scale)} {_num(x)} {_num(top)} cm", piece_ops, "Q"]
+        x += drawing.width * scale + DIAGRAM_GAP_MM
+    y = top + max(d.height for d in drawings) * scale + 12
+    if design.seams:
+        body += [
+            "0 0 0 rg",
+            _text(m, y, DIAGRAM_FONT_MM * 1.2, "Seams (orange numbers on the Pieces above)"),
+            _text(
+                m,
+                y + 5,
+                DIAGRAM_FONT_MM,
+                "Number, name, then the layers it stitches together, in the order the Design"
+                " lists them.",
+            ),
+        ]
+        y += 6
+    for seam_number, seam in enumerate(design.seams, start=1):
+        y += DIAGRAM_FONT_MM * 1.6
+        layers = " / ".join(f"{e.piece} ({e.edge})" for e in seam.edges)
+        line = f"{seam_number} {seam.name}, {len(seam.edges)} layers: {layers}"
+        body += ["0 0 0 rg", _text(m, y, DIAGRAM_FONT_MM, line), "0.85 0.35 0 rg"]
+        for e in seam.edges:
+            (mx, my), (nx, ny) = _edge_middle(design, e.piece, e.edge)
+            ox, oy = origins[e.piece]
+            # Centre the digit on a point just inside the edge.
+            px = ox + mx * scale + nx * SEAM_MARK_INSET_MM - DIAGRAM_FONT_MM * 0.28
+            py = oy + my * scale + ny * SEAM_MARK_INSET_MM + DIAGRAM_FONT_MM * 0.36
+            body.append(_text(px, py, DIAGRAM_FONT_MM, str(seam_number)))
+    footer = (
+        f"{paper.name} assembly diagram, not to scale. The 1:1 Pattern starts on the next page."
+    )
+    return "\n".join(
+        [
+            "/AssemblyDiagram BMC",
+            f"q {_num(PT_PER_MM)} 0 0 {_num(-PT_PER_MM)} 0 {_num(paper.height_mm * PT_PER_MM)} cm",
+            *body,
+            "0 0 0 rg",
+            _text(m, paper.height_mm - m - 15, DIAGRAM_FONT_MM, footer),
+            "Q",
+            "EMC",
+        ]
+    )
+
+
 def render_pdf(design: Design, paper: Paper) -> bytes:
-    """Print the Pattern at 1:1 on sheets of `paper`."""
+    """Print the assembly diagram, then the Pattern at 1:1 on sheets of `paper`."""
     drawings = piece_drawings(design)
     ops = [_drawing_ops(drawing) for drawing in drawings]
     sheets = layout_sheets(drawings, paper)
-    pages: list[str] = []
+    pages: list[str] = [_diagram_page(design, drawings, ops, paper)]
     for sheet_number, views in enumerate(sheets, start=1):
         placed: list[str] = []
         note = ""
@@ -507,5 +612,10 @@ class _SheetReader:
 
 
 def read_sheets(pdf: bytes) -> list[Sheet]:
-    """Measure each sheet's test square, alignment marks and placed Pieces from its content."""
-    return [_SheetReader().read(raw.decode("latin-1")) for raw in _STREAM.findall(pdf)]
+    """Measure each 1:1 sheet's test square, alignment marks and placed Pieces from its content;
+    the assembly diagram is not a sheet."""
+    return [
+        _SheetReader().read(raw.decode("latin-1"))
+        for raw in _STREAM.findall(pdf)
+        if b"/AssemblyDiagram BMC" not in raw
+    ]

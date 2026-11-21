@@ -216,3 +216,8 @@ def extent(points: list[tuple[float, float]]) -> tuple[float, float]:
     xs = [x for x, _ in points]
     ys = [y for _, y in points]
     return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def pattern_sheets(path: Path) -> list[PdfPage]:
+    """The 1:1 Pattern sheets: every page after the assembly diagram on page 1."""
+    return read_pdf(path)[1:]

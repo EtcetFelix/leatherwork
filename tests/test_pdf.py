@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from leatherwork.renderers import pattern, pdf
-from tests.helpers import extent, read_pdf, rectangle_design, run_cli, write_design
+from tests.helpers import extent, pattern_sheets, read_pdf, rectangle_design, run_cli, write_design
 
 A4_MM = (210.0, 297.0)
 LETTER_MM = (215.9, 279.4)
@@ -27,14 +27,14 @@ def render(tmp_path: Path, design_text: str) -> Path:
 def test_small_pattern_prints_on_one_sheet_of_each_paper(
     tmp_path: Path, name: str, paper: tuple[float, float]
 ) -> None:
-    pages = read_pdf(render(tmp_path, rectangle_design(100, 60)) / name)
+    pages = pattern_sheets(render(tmp_path, rectangle_design(100, 60)) / name)
 
     assert len(pages) == 1
     assert (pages[0].width_mm, pages[0].height_mm) == pytest.approx(paper, abs=0.01)
 
 
 def test_pdf_draws_the_piece_at_1_to_1(tmp_path: Path) -> None:
-    [page] = read_pdf(render(tmp_path, rectangle_design(100, 60)) / "pattern-a4.pdf")
+    [page] = pattern_sheets(render(tmp_path, rectangle_design(100, 60)) / "pattern-a4.pdf")
 
     pieces = [extent(points) for tag, points in page.paths if tag == "CUT"]
     assert pytest.approx((100.0, 60.0), abs=0.01) in pieces
@@ -42,7 +42,7 @@ def test_pdf_draws_the_piece_at_1_to_1(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("name", ["pattern-a4.pdf", "pattern-letter.pdf"])
 def test_every_sheet_has_a_25_mm_test_square(tmp_path: Path, name: str) -> None:
-    pages = read_pdf(render(tmp_path, rectangle_design(400, 300)) / name)
+    pages = pattern_sheets(render(tmp_path, rectangle_design(400, 300)) / name)
 
     assert len(pages) > 1
     for page in pages:
@@ -55,7 +55,7 @@ def test_large_piece_tiles_with_alignment_marks_on_every_sheet(
     tmp_path: Path, name: str, sheets: int
 ) -> None:
     # 250 x 300 mm is over both windows (A4 190 x 242, Letter 195.9 x 224.4) both ways: 2 x 2.
-    pages = read_pdf(render(tmp_path, rectangle_design(250, 300)) / name)
+    pages = pattern_sheets(render(tmp_path, rectangle_design(250, 300)) / name)
 
     assert len(pages) == sheets
     for page in pages:
@@ -63,13 +63,13 @@ def test_large_piece_tiles_with_alignment_marks_on_every_sheet(
 
 
 def test_single_sheet_pattern_has_no_alignment_marks(tmp_path: Path) -> None:
-    [page] = read_pdf(render(tmp_path, rectangle_design(100, 60)) / "pattern-a4.pdf")
+    [page] = pattern_sheets(render(tmp_path, rectangle_design(100, 60)) / "pattern-a4.pdf")
 
     assert not any(tag == "AlignmentMarks" for tag, _ in page.paths)
 
 
 def test_tiled_sheets_together_show_the_whole_piece_at_1_to_1(tmp_path: Path) -> None:
-    pages = read_pdf(render(tmp_path, rectangle_design(250, 300)) / "pattern-a4.pdf")
+    pages = pattern_sheets(render(tmp_path, rectangle_design(250, 300)) / "pattern-a4.pdf")
 
     # The clipped outline is drawn whole on each sheet; sheet offsets put it back in place.
     for page in pages:
@@ -102,7 +102,7 @@ def two_pieces(width: float, height: float) -> str:
 @pytest.mark.parametrize("name", ["pattern-a4.pdf", "pattern-letter.pdf"])
 def test_pieces_that_fit_a_sheet_are_placed_whole_not_split(tmp_path: Path, name: str) -> None:
     # Side by side (310 mm) they are wider than a sheet; stacked they fit one sheet whole.
-    [page] = read_pdf(render(tmp_path, two_pieces(150, 100)) / name)
+    [page] = pattern_sheets(render(tmp_path, two_pieces(150, 100)) / name)
 
     pieces = [extent(points) for tag, points in page.paths if tag == "CUT"]
     assert sum(p == pytest.approx((150.0, 100.0), abs=0.01) for p in pieces) == 2
@@ -146,3 +146,47 @@ def test_check_6_fails_a_piece_split_across_sheets_although_it_fits_one(
         "FAIL [blocking] mockup-sheet: Piece 'front' (100.0 x 60.0 mm) is cut off by the "
         "edge of A4 sheet 1 although it fits on one sheet" in result.out
     )
+
+
+CARD_HOLDER = Path(__file__).parent.parent / "items" / "card-holder" / "design.yaml"
+
+
+def render_card_holder(tmp_path: Path) -> Path:
+    result = run_cli("render", CARD_HOLDER, "-o", tmp_path)
+    assert result.code == 0, result.err
+    return tmp_path
+
+
+@pytest.mark.parametrize("name", ["pattern-a4.pdf", "pattern-letter.pdf"])
+def test_page_1_is_an_assembly_diagram_marked_not_to_scale(tmp_path: Path, name: str) -> None:
+    diagram, *sheets = read_pdf(render_card_holder(tmp_path) / name)
+
+    assert any("NOT TO SCALE" in text for text in diagram.texts)
+    assert not any(tag == "TestSquare" for tag, _ in diagram.paths)
+    assert sheets
+    for sheet in sheets:
+        assert any(tag == "TestSquare" for tag, _ in sheet.paths)
+
+
+def test_assembly_diagram_shows_every_piece_and_which_edges_each_seam_joins(
+    tmp_path: Path,
+) -> None:
+    [diagram, *_] = read_pdf(render_card_holder(tmp_path) / "pattern-a4.pdf")
+    text = "\n".join(diagram.texts)
+
+    for piece in ("back", "middle", "quick"):
+        assert piece in diagram.texts
+    assert "1 left upper, 2 layers: back (left upper) / middle (left upper)" in text
+    assert "3 bottom, 3 layers: back (bottom) / middle (bottom) / quick (bottom)" in text
+    assert "4 right lower, 3 layers: back (right lower) / middle (right lower) / quick (right)" in (
+        text
+    )
+    # Each Seam's number is marked once on every edge it joins: 2 + 3 + 3 + 3 + 2.
+    assert sorted(t for t in diagram.texts if t.isdigit()) == list("1122233344455")
+
+
+def test_card_holder_passes_checks_6_and_7_with_its_diagram_page(tmp_path: Path) -> None:
+    result = run_cli("check", CARD_HOLDER)
+
+    assert result.code == 0, result.out
+    assert "A4 PDF: 1 of 1 sheets have a 25.00 mm test square" in result.out

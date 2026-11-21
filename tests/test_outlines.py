@@ -11,7 +11,7 @@ from tests.helpers import (
     extent,
     layer_path_extents,
     layer_paths,
-    read_pdf,
+    pattern_sheets,
     run_cli,
     write_design,
 )
@@ -195,7 +195,7 @@ def test_pdf_draws_arcs_at_1_to_1_and_carries_the_labels(tmp_path: Path) -> None
     out_dir = tmp_path / "out"
     assert run_cli("render", write_design(tmp_path, HALF_ROUND_END), "-o", out_dir).code == 0
 
-    [page] = read_pdf(out_dir / "pattern-a4.pdf")
+    [page] = pattern_sheets(out_dir / "pattern-a4.pdf")
 
     pieces = [extent(points) for tag, points in page.paths if tag == "CUT"]
     assert pytest.approx((120.0, 40.0), abs=0.01) in pieces
