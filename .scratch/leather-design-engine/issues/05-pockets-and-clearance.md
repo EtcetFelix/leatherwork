@@ -4,10 +4,10 @@
 
 **Blocked by:** 04 (Seams and stitch holes)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Designs can declare pocket contents by type and count
-- [ ] Pocket fit is measured inside the Stitch Lines, not the cut outline
-- [ ] Clearance values come from rules and are flagged as Provisional Values in the Build Sheet
-- [ ] Check 5 fails with a message naming the pocket and the shortfall in mm
-- [ ] One passing and one failing example Design
+- [x] Designs can declare pocket contents by type and count
+- [x] Pocket fit is measured inside the Stitch Lines, not the cut outline
+- [x] Clearance values come from rules and are flagged as Provisional Values in the Build Sheet
+- [x] Check 5 fails with a message naming the pocket and the shortfall in mm
+- [x] One passing and one failing example Design
