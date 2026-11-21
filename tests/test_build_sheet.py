@@ -19,7 +19,10 @@ def render_build_sheet(tmp_path: Path, design_text: str) -> str:
 def test_build_sheet_lists_item_leather_with_thickness_and_area(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, VEG_3OZ_FIRM + rectangle_design(100, 60))
 
-    assert "| vegetable | 3 oz (1.20 mm) | firm | front | 60.0 cm² | 69.0 cm² |" in sheet
+    assert (
+        "| vegetable | 3 oz (1.20 mm) | firm | front | 60.0 cm² (0.06 ft²) | 69.0 cm² (0.07 ft²) |"
+        in sheet
+    )
 
 
 def test_piece_override_replaces_item_material_and_others_inherit(tmp_path: Path) -> None:
@@ -39,9 +42,13 @@ def test_piece_override_replaces_item_material_and_others_inherit(tmp_path: Path
 
     sheet = render_build_sheet(tmp_path, design)
 
-    assert "| vegetable | 3 oz (1.20 mm) | firm | outer | 60.0 cm² | 69.0 cm² |" in sheet
     assert (
-        "| chrome | 1.5 oz (0.60 mm) | soft | pocket a, pocket b | 90.0 cm² | 103.5 cm² |" in sheet
+        "| vegetable | 3 oz (1.20 mm) | firm | outer | 60.0 cm² (0.06 ft²) | 69.0 cm² (0.07 ft²) |"
+        in sheet
+    )
+    assert (
+        "| chrome | 1.5 oz (0.60 mm) | soft | pocket a, pocket b "
+        "| 90.0 cm² (0.10 ft²) | 103.5 cm² (0.11 ft²) |" in sheet
     )
 
 
@@ -65,7 +72,10 @@ def test_build_sheet_cites_sourced_rules_and_flags_provisional_values(tmp_path: 
 def test_piece_without_any_material_is_listed_as_unspecified(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, rectangle_design(100, 60))
 
-    assert "| unspecified | unspecified | unspecified | front | 60.0 cm² | 69.0 cm² |" in sheet
+    assert (
+        "| unspecified | unspecified | unspecified | front "
+        "| 60.0 cm² (0.06 ft²) | 69.0 cm² (0.07 ft²) |" in sheet
+    )
 
 
 def test_material_with_non_positive_weight_is_an_invalid_design(tmp_path: Path) -> None:
@@ -91,4 +101,27 @@ def test_leather_area_counts_every_copy_of_a_piece(width: int, height: int, quan
 
     net_cm2 = width * height * quantity / 100
     pieces = "front" if quantity == 1 else f"front x{quantity}"
-    assert f"| {pieces} | {net_cm2:.1f} cm² | {net_cm2 * 1.15:.1f} cm² |" in sheet
+    assert f"| {pieces} | {net_cm2:.1f} cm² " in sheet
+    assert f"| {net_cm2 * 1.15:.1f} cm² " in sheet
+
+
+@given(
+    width=st.integers(min_value=10, max_value=600),
+    height=st.integers(min_value=10, max_value=600),
+    quantity=st.integers(min_value=1, max_value=6),
+)
+def test_leather_area_in_square_feet_agrees_with_square_centimetres(
+    width: int, height: int, quantity: int
+) -> None:
+    design = rectangle_design(width, height).replace(
+        "    outline:\n", f"    quantity: {quantity}\n    outline:\n", 1
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        sheet = render_build_sheet(Path(tmp), design)
+
+    net_cm2 = width * height * quantity / 100
+    net, with_waste = net_cm2 / 929.0304, net_cm2 * 1.15 / 929.0304
+    assert (
+        f"| {net_cm2:.1f} cm² ({net:.2f} ft²) | {net_cm2 * 1.15:.1f} cm² ({with_waste:.2f} ft²) |"
+        in sheet
+    )

@@ -121,3 +121,11 @@ POCKET_TIME = Rule("fitting time per Pocket (finish its opening, try its content
 
 BEGINNER_MAX_LAYERS = Rule("most layers in one Seam for a Beginner", 2, "layers", None)
 INTERMEDIATE_MAX_LAYERS = Rule("most layers in one Seam for an Intermediate", 3, "layers", None)
+
+HOLE_PER_THREAD = Rule(
+    # Thread is about 2/3-3/4 of the hole; sizing on 2/3 lets the thickest thread pass twice.
+    "hole size per thread diameter",
+    1.5,
+    "x",
+    "https://leatherworker.net/forum/topic/94311-stitching-chisel-selection",
+)

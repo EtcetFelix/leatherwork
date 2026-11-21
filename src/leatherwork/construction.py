@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from leatherwork.design import Design, Piece, Pocket, Tannage
 from leatherwork.rules import (
+    HOLE_PER_THREAD,
     STITCH_OFFSET_MIN,
     THREAD_FOR_MEDIUM_STACK,
     THREAD_FOR_THICK_STACK,
@@ -76,18 +77,32 @@ def _edges(layout: SeamLayout) -> str:
     return ", ".join(f"{line.piece}:{line.edge}" for line in layout.lines)
 
 
-def _thread_and_needles(layouts: list[SeamLayout]) -> tuple[str, str, tuple[Rule, ...]]:
+@dataclass(frozen=True)
+class _Thread:
+    tool: str
+    needles: str
+    diameter: float | None
+    """The thickest thread in the band, mm; None when the material is unknown."""
+    rules: tuple[Rule, ...]
+
+
+def _thread(layouts: list[SeamLayout]) -> _Thread:
     stacks = [layout.stack_mm for layout in layouts if layout.stack_mm is not None]
     if len(stacks) < len(layouts):
-        return "Thread (set the material to size it)", "Harness needles x2", ()
+        return _Thread("Thread (set the material to size it)", "Harness needles x2", None, ())
     stack = max(stacks)
     if stack <= THREAD_FOR_THIN_STACK.value:
-        return "Thread, 0.4-0.6 mm", "Harness needles x2, size 2-4", (THREAD_FOR_THIN_STACK,)
+        return _Thread(
+            "Thread, 0.4-0.6 mm", "Harness needles x2, size 2-4", 0.6, (THREAD_FOR_THIN_STACK,)
+        )
     if stack <= THREAD_FOR_MEDIUM_STACK.value:
-        return "Thread, 0.6-0.8 mm", "Harness needles x2, size 0-2", (THREAD_FOR_MEDIUM_STACK,)
-    return (
+        return _Thread(
+            "Thread, 0.6-0.8 mm", "Harness needles x2, size 0-2", 0.8, (THREAD_FOR_MEDIUM_STACK,)
+        )
+    return _Thread(
         "Thread, 1.0 mm or heavier",
         "Harness needles x2, to suit the thread",
+        1.0,
         (THREAD_FOR_THICK_STACK,),
     )
 
@@ -97,8 +112,8 @@ def _print_step() -> Step:
         "Print the Pattern",
         (),
         (
-            "Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test square on "
-            "every sheet must measure 25.00 mm.",
+            "Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on "
+            "every sheet must measure 25.00 mm and 1 in.",
             "Tape the sheets together at the blue alignment crosses.",
         ),
         ("Printer", "Steel rule"),
@@ -178,10 +193,21 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         return f"; it closes {pockets}, so keep glue out of it"
 
     runs = stitch_runs(layouts)
-    thread, needles, thread_rules = _thread_and_needles(layouts)
+    thread = _thread(layouts)
     pitch = layouts[0].pitch
     spi = 25.4 / pitch
-    iron = f"Stitching irons, {pitch:g} mm Pitch ({spi:.1f} SPI): a 2-prong and a 4- or 6-prong"
+    if thread.diameter is None:
+        hole, holes = "", f"Holes are {HOLE_PER_THREAD.value:g}x the thread's diameter."
+    else:
+        size = f"{thread.diameter * HOLE_PER_THREAD.value:.1f} mm"
+        hole = f", cutting {size} holes"
+        holes = (
+            f"Holes are {size} across, {HOLE_PER_THREAD.value:g}x the {thread.diameter:g} mm "
+            f"thread; with a round punch or another iron, use {size}."
+        )
+    iron = (
+        f"Stitching irons, {pitch:g} mm Pitch ({spi:.1f} SPI){hole}: a 2-prong and a 4- or 6-prong"
+    )
     glue = Step(
         "Glue the Seams",
         (_TANDY_CEMENT,),
@@ -212,9 +238,11 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         (
             "Punch through the glued layers with the iron held upright, starting at the "
             "corners and working outward; use the 2-prong on curves.",
+            holes,
             *(_punch_run(run) for run in runs),
         ),
         (iron, "Mallet", "Poundo board"),
+        (HOLE_PER_THREAD,),
     )
     stitch = Step(
         "Saddle stitch",
@@ -229,8 +257,8 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
                 for run in runs
             ),
         ),
-        (needles, thread, "Stitching pony or clamp", "Scissors"),
-        (THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN, *thread_rules),
+        (thread.needles, thread.tool, "Stitching pony or clamp", "Scissors"),
+        (THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN, *thread.rules),
     )
     return [glue, mark, punch, stitch]
 

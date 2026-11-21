@@ -75,7 +75,11 @@ def test_check_reports_large_piece_is_tiled_with_alignment_marks(tmp_path: Path)
 def test_check_measures_test_square_in_each_pdf(tmp_path: Path) -> None:
     result = run_cli("check", write_design(tmp_path, rectangle_design(250, 300)))
 
-    assert "PASS [blocking] test-square: A4 PDF: 4 of 4 sheets have a 25.00 mm test square" in (
-        result.out
+    assert (
+        "PASS [blocking] test-square: A4 PDF: 4 of 4 sheets have 25.00 mm and 1 in test squares"
+        in result.out
     )
-    assert "PASS [blocking] test-square: Letter PDF: 4 of 4 sheets have a 25.00 mm" in result.out
+    assert (
+        "PASS [blocking] test-square: Letter PDF: 4 of 4 sheets have 25.00 mm and 1 in test squares"
+        in result.out
+    )

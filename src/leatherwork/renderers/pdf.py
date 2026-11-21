@@ -23,7 +23,9 @@ PT_PER_MM = 72 / 25.4
 SHEET_MARGIN_MM = 10.0
 FOOTER_MM = 35.0
 OVERLAP_MM = 15.0
-TEST_SQUARE_MM = 25.0
+TEST_SQUARES_MM = {"25 mm": 25.0, "1 in": 25.4}
+"""Each printed sheet's scale-check squares by label, smallest first: one per unit a maker
+measures in."""
 MARK_ARM_MM = 4.0
 MARK_SPACING_MM = 40.0
 PIECE_GAP_MM = 5.0
@@ -197,7 +199,16 @@ def _page_content(paper: Paper, views: list[str], number: int, total: int, note:
     footer. Page space is mm with y down, matching the SVG."""
     win_w, win_h = paper.window
     m = SHEET_MARGIN_MM
-    square_y = paper.height_mm - m - TEST_SQUARE_MM
+    bottom = paper.height_mm - m
+    squares: list[str] = []
+    labels: list[str] = []
+    x = m
+    for text, size in TEST_SQUARES_MM.items():
+        y = bottom - size
+        squares.append(f"{_num(x)} {_num(y)} {_num(size)} {_num(size)} re S")
+        labels.append(f"1 0 0 -1 {_num(x + 2)} {_num(y + 5)} Tm {_pdf_string(text)} Tj")
+        x += size + 5
+    text_y = bottom - max(TEST_SQUARES_MM.values()) - 2
     label = f"{paper.name} sheet {number} of {total}.{note} Print at 100% / actual size."
     return "\n".join(
         [
@@ -208,13 +219,15 @@ def _page_content(paper: Paper, views: list[str], number: int, total: int, note:
             "Q",
             f"0.5 0.5 0.5 RG 0.1 w {_num(m)} {_num(m)} {_num(win_w)} {_num(win_h)} re S",
             "/TestSquare BMC",
-            f"0 0 0 RG 0.2 w {_num(m)} {_num(square_y)} {_num(TEST_SQUARE_MM)}"
-            f" {_num(TEST_SQUARE_MM)} re S",
+            "0 0 0 RG 0.2 w",
+            *squares,
             "EMC",
-            f"BT /F1 3 Tf 1 0 0 -1 {_num(m + TEST_SQUARE_MM + 5)} {_num(square_y + 10)} Tm",
+            "BT /F1 3 Tf",
+            *labels,
+            f"1 0 0 -1 {_num(m)} {_num(text_y - 4)} Tm",
             f"{_pdf_string(label)} Tj",
-            "0 -5 Td (The square must measure 25.00 mm. Line up the blue crosses"
-            " where sheets overlap.) Tj",
+            "0 -4 Td (Check scale: each square must measure exactly what it is labelled."
+            " Line up the blue crosses where sheets overlap.) Tj",
             "ET",
             "Q",
         ]
@@ -351,7 +364,8 @@ class PiecePrint:
 class Sheet:
     """What a printed sheet carries, measured from the PDF's content stream."""
 
-    test_square_mm: tuple[float, float] | None
+    test_squares_mm: tuple[tuple[float, float], ...]
+    """Width and height of each test square, smallest first."""
     has_alignment_marks: bool
     pieces: dict[int, PiecePrint]
     """By Piece index in the Design."""
@@ -392,7 +406,7 @@ class _SheetReader:
         self.tags: list[tuple[str, int | None]] = []
         self.path: list[Point] = []
         self.pending_clip = False
-        self.square: Box | None = None
+        self.squares: list[Box] = []
         self.marks = False
         self.pieces: dict[int, Box] = {}
         self.cut_off: set[int] = set()
@@ -445,7 +459,7 @@ class _SheetReader:
     def stroke(self, box: Box) -> None:
         names = [name for name, _ in self.tags]
         if "TestSquare" in names:
-            self.square = box
+            self.squares.append(box)
         elif "AlignmentMarks" in names:
             self.marks = True
         elif "CUT" in names:
@@ -496,11 +510,8 @@ class _SheetReader:
                 operands = []
             else:
                 operands.append(token)
-        square = None
-        if self.square:
-            square = (self.square[2] - self.square[0], self.square[3] - self.square[1])
         return Sheet(
-            square,
+            tuple(sorted((b[2] - b[0], b[3] - b[1]) for b in self.squares)),
             self.marks,
             {i: PiecePrint(box, i not in self.cut_off) for i, box in self.pieces.items()},
         )
