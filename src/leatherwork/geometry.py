@@ -34,10 +34,6 @@ class Path:
     ops: list[PathOp]
 
 
-def outline_points(outline: Outline) -> list[Point]:
-    return [outline.start, *(segment.to for segment in outline.segments)]
-
-
 def is_closed(outline: Outline) -> bool:
     return math.dist(outline.start, outline.segments[-1].to) <= CLOSE_TOLERANCE_MM
 
@@ -114,7 +110,16 @@ def bounds(points: list[Point]) -> tuple[float, float, float, float]:
 
 
 def area_mm2(outline: Outline) -> float:
-    """Enclosed area of a closed outline (shoelace formula)."""
-    points = outline_points(outline)
+    """Enclosed area of a closed outline: shoelace over the path's vertices, plus each arc's
+    circular segment. Signed area is positive for clockwise travel (y down), and a clockwise
+    arc bulges to the left of travel, so it adds area on a clockwise outline."""
+    path = outline_path(outline)
+    points = [path.start, *(op.to for op in path.ops)]
     twice = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in itertools.pairwise(points))
-    return abs(twice) / 2
+    segments = 0.0
+    for start, op in zip(points, path.ops, strict=False):
+        if isinstance(op, ArcTo):
+            angle = 2 * math.asin(min(1.0, math.dist(start, op.to) / (2 * op.radius)))
+            segment = op.radius**2 / 2 * (angle - math.sin(angle))
+            segments += segment if op.clockwise else -segment
+    return abs(twice / 2 + segments)

@@ -10,6 +10,9 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
+from leatherwork.design import Point
+from leatherwork.geometry import ArcTo, arc_center
+
 PT_PER_MM = 72 / 25.4
 SHEET_MARGIN_MM = 10.0
 FOOTER_MM = 35.0
@@ -64,11 +67,41 @@ def _stroke_rgb(color: str) -> str:
     return f"{_num(r)} {_num(g)} {_num(b)} RG"
 
 
+def _arc_curves(start: Point, arc: ArcTo) -> list[str]:
+    """A circular arc as cubic Béziers of at most 90 degrees each (error < 0.03 % of radius)."""
+    cx, cy = arc_center(start, arc)
+    a0 = math.atan2(start[1] - cy, start[0] - cx)
+    a1 = math.atan2(arc.to[1] - cy, arc.to[0] - cx)
+    sweep = (a1 - a0) % (2 * math.pi) if arc.clockwise else -((a0 - a1) % (2 * math.pi))
+    pieces = max(1, math.ceil(abs(sweep) / (math.pi / 2) - 1e-9))
+    step = sweep / pieces
+    k = 4 / 3 * math.tan(step / 4) * arc.radius
+    curves: list[str] = []
+    for n in range(pieces):
+        a, b = a0 + n * step, a0 + (n + 1) * step
+        end = (
+            arc.to
+            if n == pieces - 1
+            else (cx + arc.radius * math.cos(b), cy + arc.radius * math.sin(b))
+        )
+        points = [
+            (
+                cx + arc.radius * math.cos(a) - k * math.sin(a),
+                cy + arc.radius * math.sin(a) + k * math.cos(a),
+            ),
+            (end[0] + k * math.sin(b), end[1] - k * math.cos(b)),
+            end,
+        ]
+        curves.append(" ".join(f"{_num(x)} {_num(y)}" for x, y in points) + " c")
+    return curves
+
+
 def _path_ops(d: str) -> str:
-    """SVG path data (absolute M/L/Z, as the SVG renderer writes it) to PDF path operators."""
+    """SVG path data (absolute M/L/A/Z, as the SVG renderer writes it) to PDF path operators."""
     tokens = re.findall(r"[A-Za-z]|-?\d*\.?\d+(?:[eE][-+]?\d+)?", d)
     ops: list[str] = []
     command = ""
+    current: Point = (0.0, 0.0)
     i = 0
     while i < len(tokens):
         if tokens[i].isalpha():
@@ -76,8 +109,17 @@ def _path_ops(d: str) -> str:
             i += 1
         if command in ("M", "L"):
             ops.append(f"{tokens[i]} {tokens[i + 1]} {'m' if command == 'M' else 'l'}")
+            current = (float(tokens[i]), float(tokens[i + 1]))
             i += 2
             command = "L" if command == "M" else command
+        elif command == "A":
+            rx, ry, rotation, large, sweep, x, y = (float(t) for t in tokens[i : i + 7])
+            if rx != ry or rotation != 0 or large != 0:
+                raise ValueError("PDF renderer only supports circular minor arcs")
+            arc = ArcTo((x, y), rx, clockwise=sweep == 1)
+            ops += _arc_curves(current, arc)
+            current = arc.to
+            i += 7
         elif command == "Z":
             ops.append("h")
         else:
@@ -85,10 +127,30 @@ def _path_ops(d: str) -> str:
     return "\n".join(ops)
 
 
+def _pdf_string(text: str) -> str:
+    """A PDF literal string in WinAnsi (cp1252); characters it lacks print as '?'."""
+    raw = text.encode("cp1252", "replace").decode("latin-1")
+    return "(" + raw.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") + ")"
+
+
+def _text_ops(element: ET.Element) -> str:
+    """Start-anchored SVG <text> in Helvetica; the flipped Tm keeps glyphs upright in y-down mm."""
+    if element.attrib.get("text-anchor", "start") != "start":
+        raise ValueError("PDF renderer only supports start-anchored SVG text")
+    fill = _stroke_rgb(element.attrib.get("fill", "#000000")).removesuffix("RG") + "rg"
+    x, y = float(element.attrib["x"]), float(element.attrib["y"])
+    size = float(element.attrib["font-size"])
+    text = _pdf_string("".join(element.itertext()))
+    return f"{fill}\nBT /F1 {_num(size)} Tf 1 0 0 -1 {_num(x)} {_num(y)} Tm {text} Tj ET"
+
+
 def _pattern_ops(root: ET.Element) -> str:
     ops: list[str] = []
     for element in root.iter():
         if element.tag in _CONTAINERS:
+            continue
+        if element.tag == f"{_SVG_NS}text":
+            ops.append(_text_ops(element))
             continue
         if element.tag != f"{_SVG_NS}path":
             raise ValueError(f"PDF renderer does not support SVG element {element.tag!r}")

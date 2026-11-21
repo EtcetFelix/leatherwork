@@ -132,6 +132,7 @@ class PdfPage:
     height_mm: float
     # Each stroked subpath, as page points in mm, tagged with the marked-content name around it.
     paths: list[tuple[str | None, list[tuple[float, float]]]]
+    texts: list[str]
 
 
 def read_pdf(path: Path) -> list[PdfPage]:
@@ -148,6 +149,7 @@ def read_pdf(path: Path) -> list[PdfPage]:
         tag: str | None = None
         current: list[tuple[float, float]] = []
         paths: list[tuple[str | None, list[tuple[float, float]]]] = []
+        texts: list[str] = []
 
         def to_mm(x: float, y: float, m: tuple[float, ...]) -> tuple[float, float]:
             a, b, c, d, e, f = m
@@ -179,6 +181,22 @@ def read_pdf(path: Path) -> list[PdfPage]:
                 current = [to_mm(nums[0], nums[1], ctm)]
             elif op == b"l":
                 current.append(to_mm(nums[0], nums[1], ctm))
+            elif op == b"c":
+                (x0, y0), (x1, y1), (x2, y2), (x3, y3) = [
+                    current[-1],
+                    *(to_mm(nums[i], nums[i + 1], ctm) for i in (0, 2, 4)),
+                ]
+                for t in (i / 200 for i in range(1, 201)):
+                    u = 1 - t
+                    w = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
+                    current.append(
+                        (
+                            w[0] * x0 + w[1] * x1 + w[2] * x2 + w[3] * x3,
+                            w[0] * y0 + w[1] * y1 + w[2] * y2 + w[3] * y3,
+                        )
+                    )
+            elif op == b"Tj":
+                texts.append(str(operands[0]))
             elif op == b"re":
                 x, y, w, h = nums
                 corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
@@ -188,7 +206,9 @@ def read_pdf(path: Path) -> list[PdfPage]:
                 current = []
             elif op == b"n":
                 current = []
-        pages.append(PdfPage(float(box.width) / PT_PER_MM, float(box.height) / PT_PER_MM, paths))
+        pages.append(
+            PdfPage(float(box.width) / PT_PER_MM, float(box.height) / PT_PER_MM, paths, texts)
+        )
     return pages
 
 

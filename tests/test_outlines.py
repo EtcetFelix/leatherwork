@@ -7,7 +7,14 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tests.helpers import layer_path_extents, layer_paths, run_cli, write_design
+from tests.helpers import (
+    extent,
+    layer_path_extents,
+    layer_paths,
+    read_pdf,
+    run_cli,
+    write_design,
+)
 
 HALF_ROUND_END = """\
 name: test item
@@ -182,3 +189,38 @@ def test_arc_segment_renders_at_true_scale(tmp_path: Path) -> None:
     assert layer_path_extents(out_dir / "pattern.svg", "CUT") == [pytest.approx((120.0, 40.0))]
     [path] = layer_paths(out_dir / "pattern.svg", "CUT")
     assert path.closed
+
+
+def test_pdf_draws_arcs_at_1_to_1_and_carries_the_labels(tmp_path: Path) -> None:
+    out_dir = tmp_path / "out"
+    assert run_cli("render", write_design(tmp_path, HALF_ROUND_END), "-o", out_dir).code == 0
+
+    [page] = read_pdf(out_dir / "pattern-a4.pdf")
+
+    pieces = [extent(points) for tag, points in page.paths if tag is None]
+    assert pytest.approx((120.0, 40.0), abs=0.01) in pieces
+    assert {"tab", "Cut 1"} <= set(page.texts)
+
+
+def test_mockup_sheet_check_measures_how_far_arcs_bulge(tmp_path: Path) -> None:
+    result = run_cli("check", write_design(tmp_path, HALF_ROUND_END))
+
+    assert "mockup-sheet: Piece 'tab' (120.0 x 40.0 mm)" in result.out
+
+
+@pytest.mark.parametrize(
+    ("design", "area"),
+    [
+        # 100 x 40 box plus a half disc of radius 20: 4000 + 200 pi mm2.
+        (HALF_ROUND_END, "| tab | 46.3 cm² |"),
+        # 100 x 60 box minus four corners of (1 - pi / 4) * 10^2 mm2 each.
+        (rounded_rectangle(100, 60, (10, 10, 10, 10)), "| front | 59.1 cm² |"),
+    ],
+)
+def test_build_sheet_area_follows_arcs_and_rounded_corners(
+    tmp_path: Path, design: str, area: str
+) -> None:
+    out_dir = tmp_path / "out"
+    assert run_cli("render", write_design(tmp_path, design), "-o", out_dir).code == 0
+
+    assert area in (out_dir / "build-sheet.md").read_text()

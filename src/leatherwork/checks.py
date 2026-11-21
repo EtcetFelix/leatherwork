@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from leatherwork.design import Design
-from leatherwork.geometry import bounds, is_closed, outline_points
+from leatherwork.geometry import is_closed, outline_path, path_bounds
 from leatherwork.renderers.pdf import PAPERS, TEST_SQUARE_MM, Sheet, read_sheets, render_pdf
 from leatherwork.renderers.svg import render_svg
 
@@ -45,7 +45,7 @@ def mockup_sheet(design: Design) -> list[CheckResult]:
     printed = _printed_sheets(design)
     results: list[CheckResult] = []
     for piece in design.pieces:
-        min_x, min_y, max_x, max_y = bounds(outline_points(piece.outline))
+        min_x, min_y, max_x, max_y = path_bounds(outline_path(piece.outline))
         width, height = max_x - min_x, max_y - min_y
         size = f"Piece '{piece.name}' ({width:.1f} x {height:.1f} mm)"
         too_big = [p.name for p in PAPERS if width > p.window[0] or height > p.window[1]]

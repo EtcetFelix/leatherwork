@@ -54,13 +54,14 @@ def _grain_arrow(piece: Piece, x: float, y: float, w: float, h: float) -> str:
 
 def _label(piece: Piece, x: float, y: float, w: float, h: float) -> list[str]:
     """Name, cut quantity and grain arrow, drawn on GUIDE."""
-    cx, cy = fmt(x + w / 2), y + h / 2
-    texts = [(escape(piece.name), cy), (f"Cut {piece.quantity}", cy + LABEL_FONT_MM * 1.25)]
+    # Start-anchored, right of a vertical grain arrow, so the PDF needs no font metrics.
+    tx, ty = fmt(x + w / 4 + LABEL_FONT_MM), y + h / 2
+    texts = [(escape(piece.name), ty), (f"Cut {piece.quantity}", ty + LABEL_FONT_MM * 1.25)]
     return [
         *(
-            f'    <text x="{cx}" y="{fmt(ty)}" font-family="sans-serif"'
-            f' font-size="{fmt(LABEL_FONT_MM)}" text-anchor="middle" fill="#0000ff">{text}</text>'
-            for text, ty in texts
+            f'    <text x="{tx}" y="{fmt(line_y)}" font-family="sans-serif"'
+            f' font-size="{fmt(LABEL_FONT_MM)}" fill="#0000ff">{text}</text>'
+            for text, line_y in texts
         ),
         _grain_arrow(piece, x, y, w, h),
     ]
