@@ -150,7 +150,7 @@ def test_pocket_seam_that_misses_the_opening_piece_is_an_invalid_design(tmp_path
 
     assert result.code == 2
     assert (
-        "pockets.0.seams.1: Seam 'tab' does not stitch Piece 'front', the Piece the pocket "
+        "pockets.0.seams.1: Seam 'tab' does not stitch Piece 'front', the Piece the Pocket "
         "opens on" in result.err
     )
 
@@ -169,3 +169,42 @@ def test_build_sheet_lists_pockets_and_flags_clearance_as_provisional(tmp_path: 
     assert "pocket Clearance across the opening: 3 mm (**Provisional Value**" in rules
     assert "pocket Clearance below the contents: 2 mm (**Provisional Value**" in rules
     assert "ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)" in rules
+
+
+def test_pocket_opening_on_a_stitched_edge_is_an_invalid_design(tmp_path: Path) -> None:
+    lid = (
+        "    - name: lid\n"
+        "      edges: [{piece: front, edge: top}, {piece: back, edge: top}]\n"
+        "pockets:\n"
+    )
+    text = card_slot().replace("pockets:\n", lid, 1)
+
+    result = run_cli("check", write_design(tmp_path, text))
+
+    assert result.code == 2
+    assert (
+        "pockets.0.opening.edge: Seam 'lid' stitches front:top; a Pocket opens on an "
+        "unstitched edge" in result.err
+    )
+
+
+@pytest.mark.parametrize(
+    ("reveal", "reason"),
+    [
+        ("-1", "pockets.0.reveal: Input should be greater than or equal to 0"),
+        (
+            "53.98",
+            "pockets.0.reveal: 53.98 mm leaves nothing of the cards in the Pocket; "
+            "keep it under 53.98 mm, the cards' short side",
+        ),
+    ],
+)
+def test_reveal_outside_the_cards_is_an_invalid_design(
+    tmp_path: Path, reveal: str, reason: str
+) -> None:
+    text = card_slot() + f"    reveal: {reveal}\n"
+
+    result = run_cli("check", write_design(tmp_path, text))
+
+    assert result.code == 2
+    assert reason in result.err

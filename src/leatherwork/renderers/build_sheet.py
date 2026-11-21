@@ -99,9 +99,9 @@ def _pockets_section(design: Design, used: list[Rule]) -> list[str]:
         "|---|---|---|---|---|---|---|",
     ]
     for fit in fits:
-        pocket, count = fit.pocket, fit.pocket.contents.count
+        pocket = fit.pocket
         lines.append(
-            f"| {pocket.name} | {count} ID-1 card{'s' if count > 1 else ''} "
+            f"| {pocket.name} | {pocket.contents.describe()} "
             f"| {fit.stack_mm:.2f} mm | {pocket.opening.piece}:{pocket.opening.edge} "
             f"| {', '.join(pocket.seams)} | {fit.width:.1f} x {fit.depth:.1f} mm "
             f"| {fit.needed_width:.1f} x {fit.needed_depth:.1f} mm |"

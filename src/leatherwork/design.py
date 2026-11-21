@@ -15,6 +15,7 @@ from pydantic import (
     model_validator,
 )
 
+from leatherwork.rules import ID1_CARD_HEIGHT
 from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
 
 Point = tuple[float, float]
@@ -211,6 +212,13 @@ class Contents(_Model):
     )
     count: int = Field(ge=1)
 
+    @property
+    def short_side(self) -> float:
+        return ID1_CARD_HEIGHT.value
+
+    def describe(self) -> str:
+        return f"{self.count} ID-1 card{'s' if self.count > 1 else ''}"
+
 
 class Pocket(_Model):
     """Space between Pieces, closed by Seams and entered through one open edge.
@@ -292,6 +300,18 @@ class Design(_Model):
                     f"{where}.opening.edge: Piece '{opening.piece}' has no edge named "
                     f"'{opening.edge}'"
                 )
+            for seam in self.seams:
+                if opening in seam.edges:
+                    raise ValueError(
+                        f"{where}.opening.edge: Seam '{seam.name}' stitches "
+                        f"{opening.piece}:{opening.edge}; a Pocket opens on an unstitched edge"
+                    )
+            if pocket.reveal >= pocket.contents.short_side:
+                raise ValueError(
+                    f"{where}.reveal: {pocket.reveal:g} mm leaves nothing of the cards "
+                    f"in the Pocket; keep it under {pocket.contents.short_side:g} mm, "
+                    "the cards' short side"
+                )
             for j, name in enumerate(pocket.seams):
                 seam = next((s for s in self.seams if s.name == name), None)
                 if seam is None:
@@ -299,7 +319,7 @@ class Design(_Model):
                 if all(ref.piece != opening.piece for ref in seam.edges):
                     raise ValueError(
                         f"{where}.seams.{j}: Seam '{name}' does not stitch Piece "
-                        f"'{opening.piece}', the Piece the pocket opens on"
+                        f"'{opening.piece}', the Piece the Pocket opens on"
                     )
         return self
 

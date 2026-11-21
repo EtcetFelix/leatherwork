@@ -108,10 +108,9 @@ def pocket_fit(design: Design) -> list[CheckResult]:
     """Check 5: each pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
     results: list[CheckResult] = []
     for fit in pocket_fits(design):
-        contents = fit.pocket.contents
         message = (
-            f"Pocket '{fit.pocket.name}' holds {contents.count} ID-1 "
-            f"card{'s' if contents.count > 1 else ''} ({fit.stack_mm:.2f} mm stack): "
+            f"Pocket '{fit.pocket.name}' holds {fit.pocket.contents.describe()} "
+            f"({fit.stack_mm:.2f} mm stack): "
             f"{fit.width:.2f} x {fit.depth:.2f} mm inside its Stitch Lines, "
             f"needs {fit.needed_width:.2f} x {fit.needed_depth:.2f} mm"
         )
