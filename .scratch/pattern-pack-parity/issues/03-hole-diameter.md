@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Hole diameter comes from a Rule with a cited source from the research, or is flagged as a Provisional Value
-- [ ] Tools list and the punching step state it
-- [ ] Card holder reference re-rendered
+- [x] Hole diameter comes from a Rule with a cited source from the research, or is flagged as a Provisional Value
+- [x] Tools list and the punching step state it
+- [x] Card holder reference re-rendered
