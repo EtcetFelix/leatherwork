@@ -1,3 +1,4 @@
+import re
 import tempfile
 from pathlib import Path
 
@@ -6,7 +7,14 @@ from hypothesis import strategies as st
 
 from leatherwork.renderers.build_sheet import CM2_PER_FT2
 from leatherwork.rules import CUTTING_WASTE
-from tests.helpers import rectangle_design, render_build_sheet, run_cli, write_design
+from tests.helpers import (
+    GeneratedOutline,
+    outlines,
+    rectangle_design,
+    render_build_sheet,
+    run_cli,
+    write_design,
+)
 
 WASTE = 1 + CUTTING_WASTE.value / 100
 VEG_3OZ_FIRM = "material: {tannage: vegetable, weight_oz: 3, temper: firm}\n"
@@ -101,23 +109,24 @@ def test_leather_area_counts_every_copy_of_a_piece(width: int, height: int, quan
     assert f"| {net_cm2 * WASTE:.1f} cm² " in sheet
 
 
-@given(
-    width=st.integers(min_value=10, max_value=600),
-    height=st.integers(min_value=10, max_value=600),
-    quantity=st.integers(min_value=1, max_value=6),
-)
+AREA = re.compile(r"\| ([\d.]+) cm² \(([\d.]+) ft²\) \| ([\d.]+) cm² \(([\d.]+) ft²\) \|")
+
+
+@given(outline=outlines(), quantity=st.integers(min_value=1, max_value=6))
 def test_leather_area_in_square_feet_agrees_with_square_centimetres(
-    width: int, height: int, quantity: int
+    outline: GeneratedOutline, quantity: int
 ) -> None:
-    design = rectangle_design(width, height).replace(
+    design = outline.design.replace(
         "    outline:\n", f"    quantity: {quantity}\n    outline:\n", 1
     )
     with tempfile.TemporaryDirectory() as tmp:
         sheet = render_build_sheet(Path(tmp), design)
 
-    net_cm2 = width * height * quantity / 100
-    net, with_waste = net_cm2 / CM2_PER_FT2, net_cm2 * WASTE / CM2_PER_FT2
-    assert (
-        f"| {net_cm2:.1f} cm² ({net:.2f} ft²) | {net_cm2 * WASTE:.1f} cm² ({with_waste:.2f} ft²) |"
-        in sheet
-    )
+    match = AREA.search(sheet)
+    assert match, sheet
+    net_cm2, net_ft2, waste_cm2, waste_ft2 = (float(v) for v in match.groups())
+    # Each figure is rounded on its own: cm² to 0.1, ft² to 0.01.
+    cm2_rounding, ft2_rounding = 0.05 + 1e-9, 0.005 + 1e-9
+    assert abs(waste_cm2 - net_cm2 * WASTE) <= cm2_rounding * (1 + WASTE)
+    for cm2, ft2 in ((net_cm2, net_ft2), (waste_cm2, waste_ft2)):
+        assert abs(ft2 - cm2 / CM2_PER_FT2) <= ft2_rounding + cm2_rounding / CM2_PER_FT2

@@ -45,6 +45,7 @@ SQUARE_LABEL_INSET_MM = (2.0, 5.0)
 SQUARE_TO_TEXT_MM = 2.0
 DIAGRAM_SCALE_MAX = 0.5
 DIAGRAM_TITLE_FONT_MM = 6.0
+TITLE_TO_INTRO_MM = 2.0
 DIAGRAM_HEADER_MM = 22.0
 """From the top margin to where the diagram's content starts, below the title lines."""
 DIAGRAM_FOOTER_MM = 12.0
@@ -642,7 +643,9 @@ def _diagram_title(paper: Paper, part: tuple[int, int]) -> list[str]:
         "0 0 0 rg",
         _text(m, m + DIAGRAM_TITLE_FONT_MM, DIAGRAM_TITLE_FONT_MM, title),
         *(
-            _text(m, m + DIAGRAM_TITLE_FONT_MM + (n + 1) * LINE_MM + 2, FONT_MM, line)
+            _text(
+                m, m + DIAGRAM_TITLE_FONT_MM + (n + 1) * LINE_MM + TITLE_TO_INTRO_MM, FONT_MM, line
+            )
             for n, line in enumerate(lines)
         ),
     ]
