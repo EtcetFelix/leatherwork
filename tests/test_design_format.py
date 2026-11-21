@@ -33,7 +33,7 @@ def test_comments_are_allowed_in_a_design(tmp_path: Path) -> None:
         (
             "name: x\npieces:\n  - name: a\n    outline:\n      start: [0, 0]\n"
             "      segments: [{type: line, to: [1, oops]}]\n",
-            "pieces.0.outline.segments.0.to.1",
+            "pieces.0.outline.segments.0.line.to.1",
         ),
         (
             "name: x\ncolour: red\npieces:\n  - name: a\n    outline:\n"
