@@ -53,24 +53,30 @@ def seam_hole_count(design: Design) -> list[CheckResult]:
             )
             results.append(CheckResult("seam-hole-count", True, False, message))
             continue
-        spacings = [line.spacing or 0.0 for line in layout.lines]
-        lengths = [line.length for line in layout.lines]
-        count = len(layout.lines[0].holes)
-        spread = f"{min(spacings):.2f} to {max(spacings):.2f} mm"
-        if layout.spacing_ok:
-            message = (
-                f"{seam}: {count} holes on each of {', '.join(sides)}, spaced {spread} "
-                f"for a {layout.pitch:g} mm Pitch"
-            )
+        tolerance = HOLE_SPACING_TOLERANCE.value
+        spaced = ", ".join(
+            f"{spacing:.2f} mm on {side}"
+            for side, spacing in zip(sides, layout.spacings, strict=True)
+        )
+        message = (
+            f"{seam}: {len(layout.lines[0].holes)} holes on each side, spaced {spaced} "
+            f"against the {layout.pitch:g} mm Pitch; "
+        )
+        if layout.holes_at_pitch:
+            message += f"within {tolerance:g}%"
         else:
-            message = (
-                f"{seam}: Stitch Lines of {min(lengths):.1f} to {max(lengths):.1f} mm would "
-                f"space their {count} holes {spread} apart, "
-                f"{layout.spacing_difference_pct:.0f}% wider on one side than another "
-                f"(more than {HOLE_SPACING_TOLERANCE.value:g}%); "
-                "make the edges about the same length"
+            problems: list[str] = []
+            fixes: list[str] = []
+            if layout.off_pitch_pct > tolerance:
+                problems.append(f"{layout.off_pitch_pct:.0f}% off the Pitch")
+                fixes.append("each Stitch Line a whole number of Pitches long")
+            if layout.apart_pct > tolerance:
+                problems.append(f"{layout.apart_pct:.0f}% apart between sides")
+                fixes.append("the sides' edges the same length")
+            message += (
+                f"{' and '.join(problems)} (allowed {tolerance:g}%); make {' and '.join(fixes)}"
             )
-        results.append(CheckResult("seam-hole-count", True, layout.spacing_ok, message))
+        results.append(CheckResult("seam-hole-count", True, layout.holes_at_pitch, message))
     return results
 
 

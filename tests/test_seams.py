@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from tests.helpers import ParsedPath, layer_paths, run_cli, write_design
@@ -107,30 +107,50 @@ def check(tmp_path: Path, text: str) -> str:
     return run_cli("check", write_design(tmp_path, text)).out
 
 
-def test_matching_edges_pass_hole_count_check(tmp_path: Path) -> None:
+def test_matching_edges_with_holes_at_the_pitch_pass_check_2(tmp_path: Path) -> None:
+    # 53.6 mm of Stitch Line in 16 gaps: 3.35 mm, 0.9% under the 3.38 mm Pitch.
     assert (
-        "PASS [blocking] seam-hole-count: Seam 'side': 17 holes on each of front:right, "
-        "back:left, spaced 3.35 to 3.35 mm for a 3.38 mm Pitch" in check(tmp_path, two_piece_seam())
+        "PASS [blocking] seam-hole-count: Seam 'side': 17 holes on each side, spaced "
+        "3.35 mm on front:right, 3.35 mm on back:left against the 3.38 mm Pitch; within 3%"
+        in check(tmp_path, two_piece_seam())
     )
 
 
 def test_edges_too_different_to_share_a_hole_count_fail_check_2(tmp_path: Path) -> None:
     out = check(tmp_path, two_piece_seam(back_height=80))
 
+    # 53.6 and 73.6 mm Stitch Lines share 20 holes: 2.82 mm (17% under) and 3.87 mm apart.
     assert (
-        "FAIL [blocking] seam-hole-count: Seam 'side': Stitch Lines of 53.6 to 73.6 mm "
-        "would space their 20 holes 2.82 to 3.87 mm apart, 37% wider on one side than "
-        "another (more than 10%); make the edges about the same length" in out
+        "FAIL [blocking] seam-hole-count: Seam 'side': 20 holes on each side, spaced "
+        "2.82 mm on front:right, 3.87 mm on back:left against the 3.38 mm Pitch; "
+        "17% off the Pitch and 37% apart between sides (allowed 3%); make each Stitch Line "
+        "a whole number of Pitches long and the sides' edges the same length" in out
     )
 
 
-def test_short_matching_edges_pass_although_whole_holes_cannot_land_on_pitch(
-    tmp_path: Path,
-) -> None:
-    # 15.5 - 2 * 3.2 = 9.1 mm of Stitch Line: 4 holes at 3.03 mm, 10% under the 3.38 mm Pitch.
+def test_holes_that_cannot_land_on_the_pitch_fail_check_2(tmp_path: Path) -> None:
+    # 15.5 - 2 * 3.2 = 9.1 mm of Stitch Line: 4 holes at 3.03 mm, 10% under the 3.38 mm Pitch,
+    # so a stitching iron punched along it would not meet the end holes.
     out = check(tmp_path, two_piece_seam(front_height=15.5, back_height=15.5))
 
-    assert "PASS [blocking] seam-hole-count: Seam 'side': 4 holes on each" in out
+    assert (
+        "FAIL [blocking] seam-hole-count: Seam 'side': 4 holes on each side, spaced "
+        "3.03 mm on front:right, 3.03 mm on back:left against the 3.38 mm Pitch; "
+        "10% off the Pitch (allowed 3%); make each Stitch Line a whole number of Pitches long"
+        in out
+    )
+
+
+def test_sides_a_little_apart_fail_check_2_although_each_is_near_the_pitch(
+    tmp_path: Path,
+) -> None:
+    # 53.6 and 55.4 mm Stitch Lines in 16 gaps: 3.35 and 3.46 mm, each within 3% of the
+    # Pitch but 3.4% apart, so holes punched through both layers drift 1.8 mm by the end.
+    out = check(tmp_path, two_piece_seam(back_height=61.8))
+
+    assert "FAIL [blocking] seam-hole-count: Seam 'side'" in out
+    assert "3.35 mm on front:right, 3.46 mm on back:left" in out
+    assert "3% apart between sides (allowed 3%)" in out
 
 
 def test_holes_within_weaver_offset_range_pass_check_3(tmp_path: Path) -> None:
@@ -173,7 +193,7 @@ def test_build_sheet_gives_thread_length_per_seam_from_weavers_4x_rule(tmp_path:
         "(https://weaverleathersupply.com/pages/hand-sewing-leather)" in rules
     )
     assert "Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaver" in rules
-    assert "sharing one hole count: 10 % (**Provisional Value**" in rules
+    assert "between the sides of a Seam: 3 % (**Provisional Value**" in rules
 
 
 def test_build_sheet_has_no_stitching_section_without_seams(tmp_path: Path) -> None:
@@ -221,8 +241,8 @@ def _distance_to_cut(p: Pt, cut: ParsedPath) -> float:
 
 @settings(max_examples=40, deadline=None)
 @given(
-    height=st.floats(min_value=30, max_value=150),
-    delta=st.floats(min_value=-1.5, max_value=1.5),
+    height=st.floats(min_value=40, max_value=150),
+    delta=st.floats(min_value=-0.5, max_value=0.5),
     shape=st.sampled_from(["line", "rounded", "arc"]),
     corner=st.floats(min_value=1, max_value=8),
     bulge=st.floats(min_value=0.5, max_value=3),
@@ -251,8 +271,14 @@ def test_every_seam_side_gets_matching_holes_on_its_stitch_line(
         "stitching": {"pitch": pitch, "seams": [{"name": "side", "edges": sides}]},
     }
     with tempfile.TemporaryDirectory() as tmp:
+        path = write_design(Path(tmp), json.dumps(design))
+        report = json.loads(run_cli("check", path, "--json").out)
+        failed = {r["check"] for r in report["results"] if not r["passed"]}
+        assert not failed - {"seam-hole-count"}, report
+        # Whether the edge is a whole number of Pitches long is up to the generated sizes.
+        assume("seam-hole-count" not in failed)
         out_dir = Path(tmp) / "out"
-        result = run_cli("render", write_design(Path(tmp), json.dumps(design)), "-o", out_dir)
+        result = run_cli("render", path, "-o", out_dir)
 
         assert result.code == 0, result.out + result.err
         cuts = layer_paths(out_dir / "pattern.svg", "CUT")
@@ -260,9 +286,13 @@ def test_every_seam_side_gets_matching_holes_on_its_stitch_line(
 
     stack = sum(weights) * 0.4  # 1 oz = 0.4 mm (Weaver)
     expected_offset = min(4.8, max(3.2, stack))  # Stohlman's stack rule within Weaver's range
-    per_piece = [0, 0]
+    per_piece: list[list[Pt]] = [[], []]
     for hole in holes:
         distances = [_distance_to_cut(hole, cut) for cut in cuts]
-        per_piece[distances.index(min(distances))] += 1
+        per_piece[distances.index(min(distances))].append(hole)
         assert min(distances) == pytest.approx(expected_offset, abs=0.01)
-    assert per_piece[0] == per_piece[1] >= 2
+    assert len(per_piece[0]) == len(per_piece[1]) >= 2
+    for side in per_piece:
+        side.sort(key=lambda p: p[1])
+        for a, b in itertools.pairwise(side):
+            assert math.dist(a, b) == pytest.approx(pitch, rel=0.031)

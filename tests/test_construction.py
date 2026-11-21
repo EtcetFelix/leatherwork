@@ -96,14 +96,15 @@ def test_a_pocket_opening_is_finished_before_gluing_and_skipped_at_the_end(
 def test_unstitched_edges_running_on_from_a_stepped_opening_are_finished_with_it(
     tmp_path: Path,
 ) -> None:
-    # The front's top steps down: shoulder, step, then the opening edge, all left unstitched.
+    # The top steps down: shoulder, step, then the opening edge, all left unstitched. The back
+    # is cut alike so the side Seams' edges stay the same length.
     stepped = (
         card_slot().replace(
             "        - {type: line, to: [100, 0], edge: top}\n",
             "        - {type: line, to: [40, 0], edge: shoulder}\n"
             "        - {type: line, to: [50, 2], edge: step}\n"
             "        - {type: line, to: [100, 2], edge: top}\n",
-            1,
+            2,
         )
         + "    reveal: 10\n"
     )
@@ -174,7 +175,7 @@ def test_every_provisional_value_used_is_still_flagged(tmp_path: Path) -> None:
 
     for name in (
         "cutting waste allowance",
-        "hole spacing difference",
+        "stitch hole spacing allowed off the Pitch",
         "pocket Clearance across the opening",
         "pocket Clearance below the contents",
         "pocket width taken up per mm",

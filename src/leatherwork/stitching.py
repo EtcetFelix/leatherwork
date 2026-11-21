@@ -56,16 +56,25 @@ class SeamLayout:
         return all(line.path is not None for line in self.lines)
 
     @property
-    def spacing_difference_pct(self) -> float:
-        """How much wider the widest side's hole spacing is than the narrowest side's."""
-        lengths = [line.length for line in self.lines]
-        return (max(lengths) / min(lengths) - 1) * 100
+    def spacings(self) -> list[float]:
+        return [line.spacing or 0.0 for line in self.lines]
 
     @property
-    def spacing_ok(self) -> bool:
-        return (
-            self.stitchable and self.spacing_difference_pct <= HOLE_SPACING_TOLERANCE.value + 1e-9
-        )
+    def off_pitch_pct(self) -> float:
+        """How far the side furthest from the Pitch spaces its holes off it."""
+        return max(abs(s / self.pitch - 1) for s in self.spacings) * 100
+
+    @property
+    def apart_pct(self) -> float:
+        """How much wider the widest side's hole spacing is than the narrowest side's."""
+        return (max(self.spacings) / min(self.spacings) - 1) * 100
+
+    @property
+    def holes_at_pitch(self) -> bool:
+        """Every side spaces its holes at the Pitch, and alike, so layers punched together
+        line up."""
+        tolerance = HOLE_SPACING_TOLERANCE.value
+        return self.stitchable and self.off_pitch_pct <= tolerance and self.apart_pct <= tolerance
 
 
 def _stack_mm(design: Design, seam: Seam) -> float | None:

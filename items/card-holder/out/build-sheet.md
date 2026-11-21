@@ -101,7 +101,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
 - Stitch Line offset from the edge, maximum unless the stack is thicker: 4.8 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
 - Stitch Line offset per mm of stacked leather thickness (Stohlman): 1 mm/mm (https://makezine.com/article/craft/yarncraft/handstitch-leather/)
-- hole spacing difference allowed between sides of a Seam sharing one hole count: 10 % (**Provisional Value**: verify on a Mock-up)
+- stitch hole spacing allowed off the Pitch, and between the sides of a Seam: 3 % (**Provisional Value**: verify on a Mock-up)
 - saddle-stitch thread length per length of Stitch Line: 4 x (https://weaverleathersupply.com/pages/hand-sewing-leather)
 - ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card height: 53.98 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)

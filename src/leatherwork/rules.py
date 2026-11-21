@@ -52,8 +52,8 @@ STITCH_OFFSET_PER_THICKNESS = Rule(
 )
 
 HOLE_SPACING_TOLERANCE = Rule(
-    "hole spacing difference allowed between sides of a Seam sharing one hole count",
-    10,
+    "stitch hole spacing allowed off the Pitch, and between the sides of a Seam",
+    3,
     "%",
     None,
 )
