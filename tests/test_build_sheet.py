@@ -75,3 +75,20 @@ def test_material_with_non_positive_weight_is_an_invalid_design(tmp_path: Path) 
 
     assert result.code == 2
     assert "material.weight_oz" in result.err
+
+
+@given(
+    width=st.integers(min_value=10, max_value=150),
+    height=st.integers(min_value=10, max_value=150),
+    quantity=st.integers(min_value=1, max_value=6),
+)
+def test_leather_area_counts_every_copy_of_a_piece(width: int, height: int, quantity: int) -> None:
+    design = rectangle_design(width, height).replace(
+        "    outline:\n", f"    quantity: {quantity}\n    outline:\n", 1
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        sheet = render_build_sheet(Path(tmp), design)
+
+    net_cm2 = width * height * quantity / 100
+    pieces = "front" if quantity == 1 else f"front x{quantity}"
+    assert f"| {pieces} | {net_cm2:.1f} cm² | {net_cm2 * 1.15:.1f} cm² |" in sheet

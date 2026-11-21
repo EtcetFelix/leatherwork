@@ -25,8 +25,9 @@ def _num(value: float) -> str:
 def _materials_section(design: Design, used: list[Rule]) -> list[str]:
     groups: dict[Material | None, list[tuple[str, float]]] = {}
     for piece in design.pieces:
+        name = piece.name if piece.quantity == 1 else f"{piece.name} x{piece.quantity}"
         groups.setdefault(design.material_for(piece), []).append(
-            (piece.name, area_mm2(piece.outline))
+            (name, area_mm2(piece.outline) * piece.quantity)
         )
     used += [OZ_TO_MM, CUTTING_WASTE]
     waste = 1 + CUTTING_WASTE.value / 100
