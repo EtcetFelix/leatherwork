@@ -121,3 +121,78 @@ def layer_path_extents(svg_path: Path, layer: str) -> list[tuple[float, float]]:
         ys = [y for _, y in path.points]
         extents.append(((max(xs) - min(xs)) * scale_x, (max(ys) - min(ys)) * scale_y))
     return extents
+
+
+PT_PER_MM = 72 / 25.4
+
+
+@dataclass(frozen=True)
+class PdfPage:
+    width_mm: float
+    height_mm: float
+    # Each stroked subpath, as page points in mm, tagged with the marked-content name around it.
+    paths: list[tuple[str | None, list[tuple[float, float]]]]
+
+
+def read_pdf(path: Path) -> list[PdfPage]:
+    """Parse a PDF with pypdf, tracking the CTM so path points come back in page mm."""
+    from pypdf import PdfReader
+    from pypdf.generic import ContentStream
+
+    reader = PdfReader(path)
+    pages: list[PdfPage] = []
+    for page in reader.pages:
+        box = page.mediabox
+        ctm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        stack: list[tuple[float, ...]] = []
+        tag: str | None = None
+        current: list[tuple[float, float]] = []
+        paths: list[tuple[str | None, list[tuple[float, float]]]] = []
+
+        def to_mm(x: float, y: float, m: tuple[float, ...]) -> tuple[float, float]:
+            a, b, c, d, e, f = m
+            return ((a * x + c * y + e) / PT_PER_MM, (b * x + d * y + f) / PT_PER_MM)
+
+        content = ContentStream(page.get_contents(), reader)
+        for operands, op in content.operations:
+            nums = [float(v) for v in operands if isinstance(v, int | float)]
+            if op == b"q":
+                stack.append(ctm)
+            elif op == b"Q":
+                ctm = stack.pop()
+            elif op == b"cm":
+                a, b, c, d, e, f = nums
+                A, B, C, D, E, F = ctm
+                ctm = (
+                    a * A + b * C,
+                    a * B + b * D,
+                    c * A + d * C,
+                    c * B + d * D,
+                    e * A + f * C + E,
+                    e * B + f * D + F,
+                )
+            elif op == b"BMC":
+                tag = str(operands[0]).lstrip("/")
+            elif op == b"EMC":
+                tag = None
+            elif op == b"m":
+                current = [to_mm(nums[0], nums[1], ctm)]
+            elif op == b"l":
+                current.append(to_mm(nums[0], nums[1], ctm))
+            elif op == b"re":
+                x, y, w, h = nums
+                corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+                current = [to_mm(px, py, ctm) for px, py in corners]
+            elif op in (b"S", b"s"):
+                paths.append((tag, current))
+                current = []
+            elif op == b"n":
+                current = []
+        pages.append(PdfPage(float(box.width) / PT_PER_MM, float(box.height) / PT_PER_MM, paths))
+    return pages
+
+
+def extent(points: list[tuple[float, float]]) -> tuple[float, float]:
+    xs = [x for x, _ in points]
+    ys = [y for _, y in points]
+    return max(xs) - min(xs), max(ys) - min(ys)

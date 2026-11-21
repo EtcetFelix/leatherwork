@@ -1,0 +1,77 @@
+import tempfile
+from pathlib import Path
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from tests.helpers import rectangle_design, run_cli, write_design
+
+VEG_3OZ_FIRM = "material: {tannage: vegetable, weight_oz: 3, temper: firm}\n"
+
+
+def render_build_sheet(tmp_path: Path, design_text: str) -> str:
+    out_dir = tmp_path / "out"
+    result = run_cli("render", write_design(tmp_path, design_text), "-o", out_dir)
+    assert result.code == 0, result.err
+    return (out_dir / "build-sheet.md").read_text()
+
+
+def test_build_sheet_lists_item_leather_with_thickness_and_area(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, VEG_3OZ_FIRM + rectangle_design(100, 60))
+
+    assert "| vegetable | 3 oz (1.20 mm) | firm | front | 60.0 cm² | 69.0 cm² |" in sheet
+
+
+def test_piece_override_replaces_item_material_and_others_inherit(tmp_path: Path) -> None:
+    design = VEG_3OZ_FIRM + rectangle_design(100, 60, name="outer")
+    for name in ("pocket a", "pocket b"):
+        design += f"""\
+  - name: {name}
+    material: {{tannage: chrome, weight_oz: 1.5, temper: soft}}
+    outline:
+      start: [0, 0]
+      segments:
+        - {{type: line, to: [90, 0]}}
+        - {{type: line, to: [90, 50]}}
+        - {{type: line, to: [0, 50]}}
+        - {{type: line, to: [0, 0]}}
+"""
+
+    sheet = render_build_sheet(tmp_path, design)
+
+    assert "| vegetable | 3 oz (1.20 mm) | firm | outer | 60.0 cm² | 69.0 cm² |" in sheet
+    assert (
+        "| chrome | 1.5 oz (0.60 mm) | soft | pocket a, pocket b | 90.0 cm² | 103.5 cm² |" in sheet
+    )
+
+
+@given(weight=st.integers(min_value=1, max_value=16))
+def test_weight_in_oz_converts_to_nominal_thickness(weight: int) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        design = f"material: {{tannage: vegetable, weight_oz: {weight}, temper: firm}}\n"
+        sheet = render_build_sheet(Path(tmp), design + rectangle_design(10, 10))
+
+        assert f"| {weight} oz ({weight * 4 / 10:.2f} mm) |" in sheet
+
+
+def test_build_sheet_cites_sourced_rules_and_flags_provisional_values(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, VEG_3OZ_FIRM + rectangle_design(100, 60))
+
+    rules = sheet.split("## Rules used", 1)[1]
+    assert "0.4 mm/oz (https://weaverleathersupply.com/pages/leather-thickness)" in rules
+    assert "cutting waste allowance on net Piece area: 15 % (**Provisional Value**" in rules
+
+
+def test_piece_without_any_material_is_listed_as_unspecified(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, rectangle_design(100, 60))
+
+    assert "| unspecified | unspecified | unspecified | front | 60.0 cm² | 69.0 cm² |" in sheet
+
+
+def test_material_with_non_positive_weight_is_an_invalid_design(tmp_path: Path) -> None:
+    design = "material: {tannage: vegetable, weight_oz: 0, temper: firm}\n"
+
+    result = run_cli("check", write_design(tmp_path, design + rectangle_design(10, 10)))
+
+    assert result.code == 2
+    assert "material.weight_oz" in result.err

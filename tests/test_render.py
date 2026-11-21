@@ -43,10 +43,12 @@ def test_rendered_piece_dimensions_match_the_design(width: float, height: float)
 @given(width=dimension_mm, height=dimension_mm)
 def test_rendering_the_same_design_twice_is_byte_identical(width: float, height: float) -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        design = write_design(Path(tmp), rectangle_design(width, height))
+        material = "material: {tannage: vegetable, weight_oz: 3, temper: firm}\n"
+        design = write_design(Path(tmp), material + rectangle_design(width, height))
         first, second = Path(tmp) / "a", Path(tmp) / "b"
 
         assert run_cli("render", design, "-o", first).code == 0
         assert run_cli("render", design, "-o", second).code == 0
 
-        assert (first / "pattern.svg").read_bytes() == (second / "pattern.svg").read_bytes()
+        for name in ("pattern.svg", "pattern-a4.pdf", "pattern-letter.pdf", "build-sheet.md"):
+            assert (first / name).read_bytes() == (second / name).read_bytes()

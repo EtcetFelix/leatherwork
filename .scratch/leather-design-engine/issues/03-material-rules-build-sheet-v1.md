@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Skeleton and first end-to-end render)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Item-level material with per-Piece override; Pieces without an override inherit the Item's
-- [ ] Weight in oz converts to thickness in mm per the research reference (1 oz ≈ 0.4 mm, nominal)
-- [ ] Each rule carries its value and either a source or a Provisional Value flag
-- [ ] Build Sheet lists leather by tannage, weight and approximate area
-- [ ] Build Sheet flags every Provisional Value the Design used
+- [x] Item-level material with per-Piece override; Pieces without an override inherit the Item's
+- [x] Weight in oz converts to thickness in mm per the research reference (1 oz ≈ 0.4 mm, nominal)
+- [x] Each rule carries its value and either a source or a Provisional Value flag
+- [x] Build Sheet lists leather by tannage, weight and approximate area
+- [x] Build Sheet flags every Provisional Value the Design used

@@ -153,6 +153,14 @@ def corner_setback(previous: Point, corner: Point, following: Point, radius: flo
     return radius * math.tan(turn / 2)
 
 
+class Material(_Model):
+    """Leather spec. Weight is in oz (1 oz = 1/64 in); the engine derives thickness in mm."""
+
+    tannage: Literal["vegetable", "chrome", "combination"]
+    weight_oz: float = Field(gt=0)
+    temper: Literal["soft", "semi-soft", "medium", "firm"]
+
+
 class Piece(_Model):
     name: str = Field(min_length=1)
     quantity: int = Field(default=1, ge=1, description="How many of this Piece to cut.")
@@ -161,13 +169,20 @@ class Piece(_Model):
         description="Direction the Piece's grain arrow points on the Pattern (y grows downwards).",
     )
     outline: Outline
+    material: Material | None = Field(
+        default=None, description="Overrides the Item's material for this Piece."
+    )
 
 
 class Design(_Model):
     """The agent-authored description of one Item."""
 
     name: str = Field(min_length=1)
+    material: Material | None = None
     pieces: list[Piece] = Field(min_length=1)
+
+    def material_for(self, piece: Piece) -> Material | None:
+        return piece.material or self.material
 
 
 class DesignError(Exception):
