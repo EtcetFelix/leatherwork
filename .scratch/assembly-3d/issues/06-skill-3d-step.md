@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (leatherwork animate)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Skill step with a clear completion criterion
-- [ ] Checklist criterion added; both card holders re-scored for it
+- [x] Skill step with a clear completion criterion
+- [x] Checklist criterion added; both card holders re-scored for it
