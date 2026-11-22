@@ -1,0 +1,160 @@
+---
+import Layout from "../components/Layout.astro";
+
+const steps = [
+  {
+    id: "get",
+    title: "Get the project",
+    body: ["Open a terminal, then copy these four lines in one at a time. They download Leatherwork, install what it needs, and switch on the checks that run before every save."],
+    code: "git clone https://github.com/EtcetFelix/leatherwork.git\ncd leatherwork\nuv sync\nmake hooks",
+  },
+  {
+    id: "describe",
+    title: "Describe what you want",
+    body: [
+      "Start Claude Code inside the leatherwork folder (type claude and press Enter). Then say what you'd like made, in plain words. Say what it holds, how you carry it, and anything it has to do.",
+    ],
+    say: "Design a leather passport cover that also holds two cards and a boarding pass.",
+  },
+  {
+    id: "answer",
+    title: "Answer up to three questions",
+    body: [
+      "Claude only asks about things that change the shape, like how many cards or which hand you'll use. Then it writes the design, runs the seven checks, and fixes anything that fails before it draws a thing.",
+    ],
+  },
+  {
+    id: "open",
+    title: "Open your files",
+    body: [
+      "Everything lands in one folder, items/ followed by your item's name. Inside out/ you'll find the pattern for laser or knife cutting, the A4 and Letter PDFs, and the build sheet. Next to it are the brief, the design, and the mock-up notes.",
+    ],
+  },
+  {
+    id: "print",
+    title: "Print and check the scale",
+    body: [
+      "Print the A4 or Letter PDF at 100%, sometimes called actual size. Page 1 is the assembly diagram and isn't to scale; the pattern starts on page 2.",
+      "Measure the two squares in the corner of each pattern page with a steel rule: one is 25.00 mm, the other 1 inch. If either is off, change the printer setting and print again.",
+    ],
+  },
+  {
+    id: "mockup",
+    title: "Build it in card first",
+    body: [
+      "Cut the pieces from cardstock, tape or staple them in the order the build sheet gives, and slide real cards in. Write what you measure into mockup.md.",
+      "Some numbers, like pocket clearance and leather weights, are marked provisional until a mock-up confirms them. This is the step that confirms them.",
+    ],
+  },
+  {
+    id: "make",
+    title: "Cut, punch and stitch",
+    body: [
+      "Work down the build sheet from the top. It lists the leather and how much to buy, the stitching iron and hole size, the thread for each run with tails included, and every step in order, from cutting to burnishing the edges.",
+    ],
+  },
+];
+
+const trouble = [
+  ["A check says FAIL", "The message names the seam, pocket or piece and how far off it is. Ask Claude to fix the design and check again; the rules themselves don't bend for one item."],
+  ["The squares measure wrong", "Your printer is scaling the page. Turn off “fit to page” or “shrink to fit” and choose 100% or actual size."],
+  ["Claude can't describe your item", "Shapes today are straight lines, curves and rounded corners, in flat layers. Things that need sizing or 3D shaping, like hats, aren't supported yet; Claude will say so rather than guess."],
+  ["You'd rather not use Claude", "You can write or edit a design file by hand and run the engine yourself with the three commands below."],
+];
+---
+
+<Layout
+  title="Leatherwork guide"
+  description="Seven steps from describing a leather item to cutting it: set up, describe, print at 100%, check the test squares, mock up in card, then make it."
+  current="guide"
+>
+  <header class="sheet-head">
+    <div class="wrap head-grid">
+      <h1>Instructions</h1>
+      <p>From an idea to a leather item in seven steps. You need a computer with Claude Code, git and <a href="https://docs.astral.sh/uv/getting-started/installation/" rel="noopener">uv</a>, a printer, some cardstock, and your usual leather tools.</p>
+    </div>
+  </header>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="Steps">
+      <ol>
+        {steps.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}
+        <li class="toc-extra"><a href="#trouble">If something's off</a></li>
+      </ol>
+    </nav>
+
+    <div class="content">
+      <ol class="steps">
+        {steps.map((s, i) => (
+          <li id={s.id}>
+            <span class="step-no" aria-hidden="true">{i + 1}</span>
+            <div class="step-body">
+              <h2>{s.title}</h2>
+              {s.body.map((para) => <p>{para}</p>)}
+              {s.code && <pre><code>{s.code}</code></pre>}
+              {s.say && (
+                <p class="say"><span class="say-label">You say</span>{s.say}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div class="perf" aria-hidden="true"></div>
+
+      <section id="trouble" class="trouble" aria-labelledby="trouble-title">
+        <h2 id="trouble-title">If something's off</h2>
+        <dl>
+          {trouble.map(([q, a]) => (
+            <div><dt>{q}</dt><dd>{a}</dd></div>
+          ))}
+        </dl>
+        <pre><code>uv run leatherwork schema
+uv run leatherwork check  items/card-holder/design.yaml
+uv run leatherwork render items/card-holder/design.yaml -o items/card-holder/out</code></pre>
+        <p class="cmd-key"><b>schema</b> prints the design format. <b>check</b> runs the seven checks. <b>render</b> draws the pattern and writes the build sheet.</p>
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .sheet-head { border-bottom: 3px solid var(--rule); padding-block: 48px 32px; }
+  .head-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px 56px; align-items: end; }
+  h1 { font: 900 clamp(3.4rem, 9vw, 6rem)/0.85 var(--brand); text-transform: uppercase; color: var(--band); }
+  .sheet-head p { font-size: 1.15rem; }
+
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; padding-block: 40px 64px; }
+  .toc ol { position: sticky; top: 24px; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
+  .toc li { counter-increment: toc; }
+  .toc a { display: grid; grid-template-columns: 28px minmax(0, 1fr); padding: 7px 0; text-decoration: none; font-weight: 600; font-size: 0.95rem; border-bottom: 1px solid #d9dde3; }
+  .toc a::before { content: counter(toc); font: 800 1.1rem/1.2 var(--brand); color: var(--band); }
+  .toc .toc-extra a::before { content: "?"; }
+  .toc a:hover { color: var(--band); }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .steps > li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 20px; padding-block: 28px 32px; border-top: 2px solid var(--rule); scroll-margin-top: 16px; }
+  .steps > li:first-child { border-top: 0; padding-top: 0; }
+  .step-no { font: 900 4.2rem/0.8 var(--brand); color: var(--band); }
+  .step-body { display: grid; gap: 12px; min-width: 0; }
+  .step-body h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
+  pre { margin: 4px 0 0; padding: 14px 16px; background: var(--ink); color: #fff; border-radius: 2px; overflow-x: auto; font: 500 0.95rem/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; max-width: 100%; }
+  .say { display: grid; gap: 6px; background: var(--band-soft); padding: 14px 16px; font-size: 1.1rem; font-weight: 600; border-radius: 2px; }
+  .say-label { font: 800 0.95rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.08em; color: var(--band); }
+
+  .trouble { padding-top: 32px; display: grid; gap: 20px; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px 32px; }
+  dt { font-weight: 700; }
+  dd { margin: 4px 0 0; color: var(--ink-soft); }
+  .cmd-key { color: var(--ink-soft); }
+
+  @media (max-width: 860px) {
+    .head-grid { grid-template-columns: minmax(0, 1fr); }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .toc ol { position: static; }
+  }
+  @media (max-width: 520px) {
+    .steps > li { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+    .step-no { font-size: 3rem; }
+  }
+</style>

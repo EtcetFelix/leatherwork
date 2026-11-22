@@ -1,0 +1,30 @@
+---
+name: design-leather-item
+description: Design an original leather Item (wallet, card holder, pouch, cover…) from a Brief and render its true-scale Pattern and Build Sheet with the leatherwork engine. Use when someone describes a leather item they want designed, asks for a leather pattern, or wants to iterate on a Design in items/.
+---
+
+# Design a leather Item
+
+You are the designer; the engine is the craftsman's rulebook. You write a **Design** (YAML); `leatherwork` checks it against leather rules and renders the **Pattern** and **Build Sheet**. Speak the vocabulary in `GLOSSARY.md` throughout. ADR 0001 explains the split: Designs change, the engine doesn't.
+
+Worked example to copy the shape of: `items/card-holder/` (brief, design with header note, outputs, Mock-up notes, review).
+
+## Steps
+
+1. **Pin the Brief.** Read the request. Ask at most three clarifying questions, only about things that change the geometry (what it holds and how many, how it's carried, anything it must do one-handed). Done when you can state the Brief in one sentence a maker would accept. Pick a short slug and write `items/<slug>/brief.md` with the user's request verbatim, the pinned one-sentence Brief, and any assumption you made where nobody could answer.
+
+2. **Ground the numbers.** Read `docs/research/01-leatherwork-domain.md` for the Item type: leather weights, stitch offset and Pitch, card sizes, typical outer sizes. Done when every size and weight you're about to use has a research source or you know it will be a Provisional Value.
+
+3. **Choose the original feature.** Decide one deliberate, non-standard feature with a purpose the maker would feel in use (the card holder's stepped mouth is the bar). Done when you can say in two sentences what it is and why a typical design lacks it.
+
+4. **Write the Design.** `uv run leatherwork schema` is the exact format; follow it, not memory. Write `items/<slug>/design.yaml` with a header comment covering: the original feature and how it differs from typical designs, a layout table (each Piece, size, weight, role), and any geometric reasoning a reviewer needs. Aim for every Seam's Stitch Lines to be whole multiples of the Pitch; `check` reports each side's actual hole spacing, so adjust edge splits and corner radii until every Seam is within its allowance. Set `layer_order`.
+
+5. **Check until green.** Run `uv run leatherwork check items/<slug>/design.yaml`. Every FAIL names the fix; change the Design, never the engine, unless the Design genuinely can't be expressed (then stop and tell the user what vocabulary is missing). Done when every blocking Check passes.
+
+6. **Render and look.** `uv run leatherwork render items/<slug>/design.yaml -o items/<slug>/out`. Convert the PDFs to PNG outside the repo (`pdftoppm -r 60 -png`) and view every page with the Read tool, then read `out/build-sheet.md` as the maker would. Done when nothing overlaps a cut line, proportions look right, and every Build Sheet step is unambiguous; otherwise return to step 4.
+
+7. **Write the Mock-up notes.** `items/<slug>/mockup.md`: one row for every line marked Provisional under "Rules used" in this Item's freshly rendered Build Sheet (build the list from that file, not from another Item's notes), plus any research value marked UNVERIFIED you relied on, each with how to measure it and an empty Measured column. Done when the row count matches the Provisional lines.
+
+8. **Review against the checklist.** Score the Item with `docs/item-quality-checklist.md` into `items/<slug>/review.md`. Done when every criterion scores 4 or more with one line of evidence each; a lower score sends you back to the step it points at.
+
+9. **Hand over.** Tell the user the one-line Brief, the original feature, the outer size, Check results, and that the cardstock Mock-up (print, verify the test squares, build, measure) comes before cutting leather.
