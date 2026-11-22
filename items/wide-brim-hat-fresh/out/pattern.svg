@@ -636,11 +636,32 @@
     <text x="101.070" y="194.640" font-family="sans-serif" font-size="4.000" fill="#0000ff">brim</text>
     <text x="101.070" y="199.640" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 97.070 83.856 L 97.070 305.424 M 95.570 85.356 L 97.070 83.856 L 98.570 85.356 M 95.570 303.924 L 97.070 305.424 L 98.570 303.924" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <path d="M 286.280 194.640 L 294.280 194.640" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="295.280" y="195.690" font-family="sans-serif" font-size="3.000" fill="#0000ff">BACK</text>
+    <path d="M 81.999 194.640 L 73.999 194.640" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="62.499" y="195.690" font-family="sans-serif" font-size="3.000" fill="#0000ff">FRONT</text>
+    <path d="M 288.159 190.708 A 1.200 1.200 0 0 1 290.559 190.708 A 1.200 1.200 0 0 1 288.159 190.708 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
     <text x="515.903" y="83.572" font-family="sans-serif" font-size="4.000" fill="#0000ff">band</text>
     <text x="515.903" y="88.572" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 483.179 46.786 L 827.875 46.786 M 484.679 45.286 L 483.179 46.786 L 484.679 48.286 M 826.375 45.286 L 827.875 46.786 L 826.375 48.286" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <path d="M 383.777 63.008 L 391.456 65.253" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="392.489" y="67.833" font-family="sans-serif" font-size="3.000" fill="#0000ff">BACK</text>
+    <path d="M 927.277 63.008 L 919.598 65.253" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="910.165" y="67.833" font-family="sans-serif" font-size="3.000" fill="#0000ff">BACK</text>
+    <path d="M 655.527 157.144 L 655.527 149.144" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="650.277" y="147.694" font-family="sans-serif" font-size="3.000" fill="#0000ff">FRONT</text>
+    <path d="M 655.527 46.690 L 655.527 54.690" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="650.277" y="58.240" font-family="sans-serif" font-size="3.000" fill="#0000ff">FRONT</text>
+    <path d="M 400.250 13.961 A 1.200 1.200 0 0 1 402.650 13.961 A 1.200 1.200 0 0 1 400.250 13.961 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <path d="M 908.404 13.961 A 1.200 1.200 0 0 1 910.804 13.961 A 1.200 1.200 0 0 1 908.404 13.961 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <path d="M 371.052 113.835 A 1.200 1.200 0 0 1 373.452 113.835 A 1.200 1.200 0 0 1 371.052 113.835 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
     <text x="1002.844" y="84.640" font-family="sans-serif" font-size="4.000" fill="#0000ff">crown</text>
     <text x="1002.844" y="89.640" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 998.844 39.856 L 998.844 129.423 M 997.344 41.356 L 998.844 39.856 L 1000.344 41.356 M 997.344 127.923 L 998.844 129.423 L 1000.344 127.923" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <path d="M 1137.053 84.639 L 1129.053 84.639" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="1119.653" y="85.689" font-family="sans-serif" font-size="3.000" fill="#0000ff">BACK</text>
+    <path d="M 952.773 84.640 L 960.773 84.640" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="961.773" y="85.690" font-family="sans-serif" font-size="3.000" fill="#0000ff">FRONT</text>
+    <path d="M 1132.653 84.640 A 1.200 1.200 0 0 1 1135.053 84.640 A 1.200 1.200 0 0 1 1132.653 84.640 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
   </g>
 </svg>

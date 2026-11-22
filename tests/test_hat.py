@@ -191,15 +191,17 @@ def test_the_hat_build_sheet_follows_the_hatmakers_order(tmp_path: Path) -> None
     assert [title for title, _ in step_blocks(sheet)] == [
         "Print the Pattern",
         "Cut",
+        "Transfer the Pattern's marks",
         "Skive brim:opening",
         "Mark the Stitch Lines",
         "Punch the stitch holes",
+        "Finish band:top and crown:edge",
         "Close band into a ring",
         "Sew crown into band inside out",
         "Turn band right side out",
         "Join band to brim",
-        "Finish the edges",
         "Wet-form brim",
+        "Finish the edges",
         "Fit the sweatband",
     ]
 
@@ -229,7 +231,7 @@ def test_the_hat_materials_list_backing_strips_and_a_sweatband(tmp_path: Path) -
 
     assert "- Backing strip, suede, 12.7 mm wide: back " in materials
     assert ", brim " in materials
-    assert "- Sweatband, vegetable 2 oz, 44 mm wide" in materials
+    assert "- Sweatband, vegetable 3 oz, 44 mm wide" in materials
 
 
 def test_the_scene_refuses_a_butt_seam_between_flat_pieces_rather_than_stack_them(

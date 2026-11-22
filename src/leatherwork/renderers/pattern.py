@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from leatherwork.design import Design
 from leatherwork.renderers.pdf import PAPERS, Paper, Pdf, render_pdf
 from leatherwork.renderers.svg import render_svg
+from leatherwork.scene import orientation
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,9 @@ class Pattern:
 
 
 def render_pattern(design: Design) -> Pattern:
+    marks = orientation(design)
     return Pattern(
-        design, render_svg(design), {paper: render_pdf(design, paper) for paper in PAPERS}
+        design,
+        render_svg(design, marks),
+        {paper: render_pdf(design, paper, marks) for paper in PAPERS},
     )

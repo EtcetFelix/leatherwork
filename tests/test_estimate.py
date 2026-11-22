@@ -77,7 +77,7 @@ def test_difficulty_follows_the_most_layers_in_one_seam(tmp_path: Path) -> None:
 def test_every_time_rate_and_difficulty_threshold_is_flagged_provisional(
     tmp_path: Path,
 ) -> None:
-    rules = section(render_build_sheet(tmp_path, stack(2)), "Rules used")
+    rules = section(render_build_sheet(tmp_path, card_slot()), "Rules used")
 
     for rule in (*TIME_RULES, BEGINNER_MAX_LAYERS, INTERMEDIATE_MAX_LAYERS):
         assert re.search(rf"- {re.escape(rule.name)}: .*\*\*Provisional Value\*\*", rules), rule

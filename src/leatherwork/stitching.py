@@ -327,14 +327,18 @@ def _same_hole(a: Point, b: Point) -> bool:
     return math.dist(a, b) <= LENGTH_MM
 
 
-def holes_by_piece(design: Design) -> dict[str, list[Point]]:
-    """Each Piece's stitch holes; a hole where two Seams meet is listed once."""
+def _distinct_holes(layouts: list[SeamLayout]) -> dict[str, list[Point]]:
     holes: dict[str, list[Point]] = {}
-    for layout in seam_layouts(design):
+    for layout in layouts:
         for line in layout.lines:
             listed = holes.setdefault(line.piece, [])
             listed += [h for h in line.holes if not any(_same_hole(h, o) for o in listed)]
     return holes
+
+
+def holes_by_piece(design: Design) -> dict[str, list[Point]]:
+    """Each Piece's stitch holes; a hole where two Seams meet is listed once."""
+    return _distinct_holes(seam_layouts(design))
 
 
 def _junction(a: SeamLayout, b: SeamLayout) -> float | None:
@@ -415,3 +419,28 @@ def stitch_runs(layouts: list[SeamLayout]) -> list[StitchRun]:
         junctions = (_junction(a, b) for a, b in itertools.combinations(members, 2))
         runs.append(StitchRun(tuple(members), tuple(j for j in junctions if j is not None)))
     return runs
+
+
+def holes_to_punch(layouts: list[SeamLayout]) -> int:
+    """How many holes the maker punches. Stacked layers are punched through together, so a
+    run's holes count once; each side of a butt Seam is punched on its own, so every hole on
+    every Piece counts, a hole two Seams share once."""
+    stacked = [layout for layout in layouts if layout.sides_punched_together]
+    apart = [layout for layout in layouts if not layout.sides_punched_together]
+    return sum(run.holes for run in stitch_runs(stacked)) + sum(
+        len(holes) for holes in _distinct_holes(apart).values()
+    )
+
+
+def holes_shared_between_runs(layouts: list[SeamLayout]) -> dict[str, int]:
+    """Per Piece, the holes that two stitching runs both pass through (a corner hole ending one
+    butt Seam and starting the next); Pieces with none are left out."""
+    apart = [layout for layout in layouts if not layout.sides_punched_together]
+    distinct = _distinct_holes(apart)
+    listed: dict[str, int] = {}
+    for layout in apart:
+        for line in layout.lines:
+            listed[line.piece] = listed.get(line.piece, 0) + len(line.holes)
+    return {
+        piece: n - len(distinct[piece]) for piece, n in listed.items() if n > len(distinct[piece])
+    }

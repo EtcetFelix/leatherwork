@@ -11,7 +11,7 @@ deterministic. Output here is uncompressed, with fixed formatting and no dates o
 import math
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
@@ -32,6 +32,7 @@ from leatherwork.geometry import (
 from leatherwork.renderers.numbers import number
 from leatherwork.renderers.svg import LAYERS, PieceDrawing, piece_drawings
 from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
+from leatherwork.wrapping import Marks
 
 PT_PER_MM = 72 / 25.4
 SHEET_MARGIN_MM = 10.0
@@ -672,9 +673,10 @@ def _diagram_page(
     )
 
 
-def render_pdf(design: Design, paper: Paper) -> Pdf:
-    """Print the assembly diagram, then the Pattern at 1:1 on sheets of `paper`."""
-    drawings = piece_drawings(design)
+def render_pdf(design: Design, paper: Paper, orientation: Mapping[str, Marks]) -> Pdf:
+    """Print the assembly diagram, then the Pattern at 1:1 on sheets of `paper`. `orientation`:
+    each Piece's orientation marks (`leatherwork.scene.orientation`)."""
+    drawings = piece_drawings(design, orientation)
     ops = [_drawing_ops(drawing) for drawing in drawings]
     sheets = layout_sheets(drawings, paper)
     bodies = _diagram_bodies(design, drawings, ops, paper)

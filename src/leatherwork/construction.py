@@ -5,15 +5,22 @@ Pocket hides, glue, mark, punch, stitch, finish the edges. A step appears only w
 needs it, and its tools are the tool kit.
 """
 
+import math
 from dataclasses import dataclass
 
 from leatherwork.design import Design, Piece, Pocket, Tannage
+from leatherwork.geometry import edge_path, path_length
 from leatherwork.rules import (
     BACKING_STRIP_WIDTH,
     BASEBALL_THREAD,
+    BRIM_CURL,
+    BRIM_DRYING_DAYS,
+    FIT_EASE,
     HOLE_PER_THREAD,
+    OZ_TO_MM,
     SKIVE_WIDTH,
     STITCH_OFFSET_MIN,
+    SWEATBAND_TRIM,
     SWEATBAND_WEIGHT,
     SWEATBAND_WIDTH,
     THREAD_FOR_MEDIUM_STACK,
@@ -23,7 +30,16 @@ from leatherwork.rules import (
     THREAD_TAIL_PER_RUN,
     Rule,
 )
-from leatherwork.stitching import SeamLayout, StitchLine, StitchRun, seam_layouts, stitch_runs
+from leatherwork.stitching import (
+    SeamLayout,
+    StitchLine,
+    StitchRun,
+    holes_by_piece,
+    holes_shared_between_runs,
+    seam_layouts,
+    stitch_runs,
+)
+from leatherwork.wrapping import BACK, FRONT
 
 _ATKINSON = "https://www.ianatkinson.net/leather/learn/leatherguide.htm"
 _WEAVER_BURNISHING = "https://www.weaverleathersupply.com/pages/burnishing-leather"
@@ -180,6 +196,30 @@ def _pocket_openings_step(design: Design) -> Step | None:
     return Step("Finish the Pocket openings", (), tuple(actions), tuple(tools))
 
 
+def shared_holes_note(layouts: list[SeamLayout]) -> str | None:
+    """Says which holes two stitching runs share, so the runs' counts add up to more than the
+    holes punched; None when no run shares a hole with another."""
+    shared = holes_shared_between_runs(layouts)
+    if not shared:
+        return None
+    where = ", ".join(f"{n} holes on {piece}" for piece, n in shared.items())
+    return (
+        f"{where} are shared by two Seams, each at a corner where one Seam ends and the next "
+        "begins: punch them once. Both Seams' counts include them."
+    )
+
+
+def _punch_totals(design: Design, layouts: list[SeamLayout]) -> list[str]:
+    """Every hole to punch, by Piece: the count the scene and animation show."""
+    holes = holes_by_piece(design)
+    each = [(piece.name, len(holes[piece.name])) for piece in design.pieces if piece.name in holes]
+    note = shared_holes_note(layouts)
+    return [
+        f"{sum(n for _, n in each)} holes in all: {', '.join(f'{name} {n}' for name, n in each)}.",
+        *([note] if note else []),
+    ]
+
+
 def _punch_run(run: StitchRun) -> str:
     if len(run.layouts) == 1:
         return f"Seam '{run.name}': {run.holes} holes."
@@ -300,29 +340,9 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         kit = (iron, "Mallet", "Poundo board")
         sewing = (thread.needles, thread.description, "Scissors")
         sewn = (BASEBALL_THREAD, THREAD_TAIL_PER_RUN, *thread.rules)
-        return _wrapped_steps(wraps, runs, mark, holes, kit, sewing, sewn)
+        punching = (holes, *_punch_totals(design, layouts), *(_punch_run(run) for run in runs))
+        return _wrapped_steps(design, wraps, runs, mark, punching, kit, sewing, sewn)
     return [glue, mark, punch, stitch]
-
-
-def _edges_step(design: Design) -> Step:
-    done = [edge for pocket in design.pockets for edge in _opening_edges(design, pocket)]
-    finishes: dict[_EdgeFinish, list[str]] = {}
-    for piece in design.pieces:
-        finishes.setdefault(_edge_finish(design, piece), []).append(piece.name)
-    # Burnished Pieces first, then painted, whatever order the Design lists them in.
-    ordered = [(f, finishes[f]) for f in dict.fromkeys(_EDGE_FINISH.values()) if f in finishes]
-    actions = [
-        f"{', '.join(names)}: trim the edges flush, then {finish.how} them."
-        for finish, names in ordered
-    ]
-    if done:
-        actions.append(f"Already finished: {', '.join(done)}.")
-    return Step(
-        "Finish the edges",
-        tuple(finish.source for finish, _ in ordered),
-        tuple(actions),
-        tuple(tool for finish, _ in ordered for tool in finish.tools),
-    )
 
 
 @dataclass(frozen=True)
@@ -377,11 +397,156 @@ def _on_cutout(design: Design, line: StitchLine) -> bool:
     return other.loop_of(line.edge) is not other.outline
 
 
+def _side_names(layouts: list[SeamLayout]) -> list[str]:
+    return [f"{line.piece}:{line.edge}" for layout in layouts for line in layout.lines]
+
+
+def _them(edges: list[str]) -> str:
+    return "them" if len(edges) > 1 else "it"
+
+
+def _wrapped_edges_step(design: Design, wraps: list[_Wrap]) -> Step:
+    """Round a wrapped Piece every named edge has one fate: finished flat before its Seam is
+    sewn inside out, left raw under a glued butt join, or free, and finished here."""
+    before = _side_names([layout for wrap in wraps for layout in wrap.carried])
+    raw = _side_names(
+        [layout for wrap in wraps for layout in (wrap.ends, wrap.base) if layout is not None]
+    )
+    finishes: dict[_EdgeFinish, list[str]] = {}
+    for piece in design.pieces:
+        free = [
+            f"{piece.name}:{edge}"
+            for edge in piece.edge_names()
+            if f"{piece.name}:{edge}" not in before + raw
+        ]
+        if free:
+            finishes.setdefault(_edge_finish(design, piece), []).extend(free)
+    ordered = [(f, finishes[f]) for f in dict.fromkeys(_EDGE_FINISH.values()) if f in finishes]
+    return Step(
+        "Finish the edges",
+        tuple(finish.source for finish, _ in ordered),
+        (
+            *(f"{', '.join(edges)}: {finish.how} {_them(edges)}." for finish, edges in ordered),
+            *([f"Already finished: {', '.join(before)}."] if before else []),
+            *(
+                [
+                    f"Left raw: {', '.join(raw)} are glued edge to edge, and cement grips a "
+                    f"raw edge better than a burnished one.{_UNSOURCED}"
+                ]
+                if raw
+                else []
+            ),
+        ),
+        tuple(tool for finish, _ in ordered for tool in finish.tools),
+    )
+
+
+def _edges_step(design: Design, wraps: list[_Wrap]) -> Step:
+    if wraps:
+        return _wrapped_edges_step(design, wraps)
+    done = [edge for pocket in design.pockets for edge in _opening_edges(design, pocket)]
+    finishes: dict[_EdgeFinish, list[str]] = {}
+    for piece in design.pieces:
+        finishes.setdefault(_edge_finish(design, piece), []).append(piece.name)
+    # Burnished Pieces first, then painted, whatever order the Design lists them in.
+    ordered = [(f, finishes[f]) for f in dict.fromkeys(_EDGE_FINISH.values()) if f in finishes]
+    actions = [
+        f"{', '.join(names)}: trim the edges flush, then {finish.how} them."
+        for finish, names in ordered
+    ]
+    if done:
+        actions.append(f"Already finished: {', '.join(done)}.")
+    return Step(
+        "Finish the edges",
+        tuple(finish.source for finish, _ in ordered),
+        tuple(actions),
+        tuple(tool for finish, _ in ordered for tool in finish.tools),
+    )
+
+
+@dataclass(frozen=True)
+class Sweatband:
+    """The strip sewn inside a wrapped Piece that stands in a head opening, sized from the
+    Design: it lies on the wrapped Piece's inner face, its ends butting where that Piece's do."""
+
+    wrap: _Wrap
+    base: SeamLayout
+    """The Seam joining the wrapped Piece to the head opening."""
+    opening_mm: float
+    """Round the head opening, where the middle of the wrapped Piece's thickness stands."""
+    band_mm: float
+    """The wrapped Piece's thickness."""
+
+    @property
+    def row(self) -> StitchLine:
+        """The wrapped Piece's holes it is sewn through: its side of `base`."""
+        return _own_side(self.base, self.wrap.piece)
+
+    @property
+    def opening(self) -> StitchLine:
+        """The head opening's side of `base`."""
+        return _far_side(self.base, self.wrap.piece)
+
+    @property
+    def thickness(self) -> float:
+        return SWEATBAND_WEIGHT.value * OZ_TO_MM.value
+
+    @property
+    def length(self) -> float:
+        """Round the middle of its own thickness: a loop moved in by e is 2 pi e shorter
+        (docs/research/05 §3.3)."""
+        return self.opening_mm - 2 * math.pi * (self.band_mm / 2 + self.thickness / 2)
+
+    @property
+    def cut_length(self) -> float:
+        return self.length + SWEATBAND_TRIM.value
+
+    @property
+    def inset(self) -> float:
+        """From the middle of the wrapped Piece's thickness in to the sweatband's inner face."""
+        return self.band_mm / 2 + self.thickness
+
+    @property
+    def head(self) -> float:
+        """The head circumference the opening fits (docs/research/05 R2, turned round): the
+        head meets the sweatband's inner face."""
+        return self.opening_mm - 2 * math.pi * self.inset - FIT_EASE.value
+
+    @property
+    def thread(self) -> float:
+        return self.row.length * THREAD_PER_SEAM_LENGTH.value + THREAD_TAIL_PER_RUN.value
+
+
+def sweatbands(design: Design) -> list[Sweatband]:
+    """One for each wrapped Piece standing in a Cutout."""
+    found: list[Sweatband] = []
+    for wrap in _wraps(design, seam_layouts(design)):
+        material = design.material_for(design.piece(wrap.piece))
+        if wrap.base is None or material is None:
+            continue
+        opening = _far_side(wrap.base, wrap.piece)
+        loop = design.piece(opening.piece).loop_of(opening.edge)
+        found.append(
+            Sweatband(
+                wrap,
+                wrap.base,
+                path_length(edge_path(loop, opening.edge)),
+                material.weight_oz * OZ_TO_MM.value,
+            )
+        )
+    return found
+
+
 _HAT_ORDER = "https://americanhatmakers.com/blogs/how-to/make-a-leather-hat"
 _BEAVERSLAYER = BACKING_STRIP_WIDTH.source or ""
 _TOP_HAT = "https://sites.google.com/site/leatherlearn/Home/tophat"
 _HATS_AND_VISORS = "https://leatherworker.net/forum/topic/7713-hats-and-visors"
 _SWEATBAND = "https://hatalk.com/project/preparing-a-leather-sweatband"
+_HAT_SHAPING = "https://americanhatmakers.com/pages/hat-shaping"
+
+
+_UNSOURCED = " (**Provisional**: method not sourced; verify on a Mock-up)"
+"""Flags one action the research gives no source for, inside a step that is otherwise cited."""
 
 
 def _baseball(run: StitchRun) -> str:
@@ -391,15 +556,41 @@ def _baseball(run: StitchRun) -> str:
         "Baseball stitch across the join: a needle on each end of the thread, each passing from "
         f"a hole on one side to its partner on the other, through all {run.holes} holes "
         f"({len(a.holes)} on {a.piece}:{a.edge}, {len(b.holes)} on {b.piece}:{b.edge}); "
-        f"{run.thread:.0f} mm of thread."
+        f"{run.thread:.0f} mm of thread. Start at the two ringed holes, which are partners, and "
+        "pair each next hole with the next one on the other side."
+    )
+
+
+def _inside_edges_step(design: Design, wrap: _Wrap) -> Step | None:
+    """The edges of the Seams sewn inside out, finished while the Pieces are flat."""
+    if not wrap.carried:
+        return None
+    finishes: dict[_EdgeFinish, list[str]] = {}
+    for layout in wrap.carried:
+        for line in layout.lines:
+            finish = _edge_finish(design, design.piece(line.piece))
+            finishes.setdefault(finish, []).append(f"{line.piece}:{line.edge}")
+    edges = [edge for found in finishes.values() for edge in found]
+    seams = ", ".join(f"'{layout.seam.name}'" for layout in wrap.carried)
+    return Step(
+        f"Finish {' and '.join(edges)}",
+        (),
+        tuple(
+            f"{', '.join(found)}: {finish.how} {_them(found)} now, while the Pieces are flat. "
+            f"Seam {seams} is sewn inside out and turned, so these edges end up inside "
+            f"{wrap.piece} where no tool reaches."
+            for finish, found in finishes.items()
+        ),
+        tuple(tool for finish in finishes for tool in finish.tools),
     )
 
 
 def _wrapped_steps(
+    design: Design,
     wraps: list[_Wrap],
     runs: list[StitchRun],
     mark: Step,
-    holes: str,
+    punching: tuple[str, ...],
     kit: tuple[str, ...],
     sewing: tuple[str, ...],
     sewn: tuple[Rule, ...],
@@ -410,16 +601,43 @@ def _wrapped_steps(
     strip = BACKING_STRIP_WIDTH.value
     glue_tools = ("Contact cement", "Glue spreader", "Roller or hammer")
 
-    def backed_join(layout: SeamLayout) -> tuple[str, ...]:
+    def backed_join(layout: SeamLayout, placing: str) -> tuple[str, ...]:
         edges = _edges(layout)
         return (
+            placing,
             f"Seam '{layout.seam.name}' ({edges}): spread contact cement on the edges and on a "
             f"{strip:g} mm backing strip; butt the edges together and glue the backing strip "
             "behind the join, flesh side to flesh side, centred on it.",
             _baseball(run_of[layout.seam.name]),
+            "The backing strip has no holes: open each one through it with the scratch awl as "
+            f"the stitching reaches it.{_UNSOURCED}",
         )
 
-    steps: list[Step] = []
+    def meeting(piece: str, wrap: _Wrap, edge: StitchLine) -> str:
+        """Where a Piece joined to the wrapped Piece's `edge` goes: tick on tick."""
+        return (
+            f"{piece}'s {BACK} tick on Seam '{wrap.ends.seam.name}' and its {FRONT} tick on the "
+            f"{FRONT} tick of {edge.piece}:{edge.edge}"
+        )
+
+    steps: list[Step] = [
+        Step(
+            "Transfer the Pattern's marks",
+            (),
+            (
+                *(
+                    f"The Pattern's blue ticks show where the Pieces meet: {BACK} is where "
+                    f"{wrap.piece}'s two ends land (Seam '{wrap.ends.seam.name}'), {FRONT} is "
+                    "half-way round from it."
+                    for wrap in wraps
+                ),
+                f"Lay its Pattern on each Piece and prick the Piece's edge at every {BACK} and "
+                f"{FRONT} tick with the scratch awl, and prick each stitch hole ringed in blue: "
+                "a Seam's stitching starts at its two ringed holes, one on each side.",
+            ),
+            ("Scratch awl",),
+        )
+    ]
     for wrap in wraps:
         if wrap.base:
             brim = _far_side(wrap.base, wrap.piece)
@@ -446,19 +664,22 @@ def _wrapped_steps(
                 "holes marked on the Pattern, the iron held upright; use the 2-prong on curves. "
                 "The two sides of a butt Seam are spaced differently, so never punch them "
                 "together.",
-                holes,
-                *(_punch_run(run) for run in runs),
+                *punching,
             ),
             kit,
             (HOLE_PER_THREAD,),
         ),
     ]
+    steps += [step for wrap in wraps if (step := _inside_edges_step(design, wrap))]
     for wrap in wraps:
         steps.append(
             Step(
                 f"Close {wrap.piece} into a ring",
                 (_HAT_ORDER, _BEAVERSLAYER, _TANDY_CEMENT),
-                backed_join(wrap.ends),
+                backed_join(
+                    wrap.ends,
+                    f"Bend {wrap.piece} round, grain side out. The two ends marked {BACK} meet.",
+                ),
                 (*glue_tools, *sewing),
                 (BACKING_STRIP_WIDTH, *sewn),
             )
@@ -474,7 +695,8 @@ def _wrapped_steps(
                         f"Dampen {rim.piece}:{rim.edge} so it bends without creasing; keep "
                         f"{top.piece} dry and stiff.",
                         f"With {wrap.piece} inside out (grain side in), set {top.piece} into it "
-                        f"grain to grain and sew Seam '{layout.seam.name}' edge to edge.",
+                        f"grain to grain, {meeting(top.piece, wrap, rim)}, and sew Seam "
+                        f"'{layout.seam.name}' edge to edge.",
                         _baseball(run_of[layout.seam.name]),
                     ),
                     sewing,
@@ -502,7 +724,12 @@ def _wrapped_steps(
                 Step(
                     f"Join {wrap.piece} to {brim.piece}",
                     (_HAT_ORDER, _BEAVERSLAYER, _HATS_AND_VISORS, _TANDY_CEMENT),
-                    backed_join(wrap.base),
+                    backed_join(
+                        wrap.base,
+                        f"Lay {brim.piece} grain side up and stand {wrap.piece} in "
+                        f"{brim.piece}:{brim.edge}, "
+                        f"{meeting(brim.piece, wrap, _own_side(wrap.base, wrap.piece))}.",
+                    ),
                     (*glue_tools, *sewing),
                     (BACKING_STRIP_WIDTH, *sewn),
                 )
@@ -510,35 +737,67 @@ def _wrapped_steps(
     return steps
 
 
-def _finishing_steps(design: Design, wraps: list[_Wrap]) -> list[Step]:
-    """After the edges: shape a hat's brim, then fit its sweatband last (R16)."""
+def _sweatband_step(band: Sweatband, thread: _Thread) -> Step:
+    """Fitted last (R16). The research sources only that it goes in last, at the join to the
+    brim, and is trimmed to fit; the rest is flagged."""
+    wrap = band.wrap
+    back, row = wrap.ends.seam.name, f"{band.row.piece}:{band.row.edge}"
+    return Step(
+        "Fit the sweatband",
+        (_SWEATBAND,),
+        (
+            f"Cut the sweatband {SWEATBAND_WIDTH.value:g} mm wide and {band.cut_length:.0f} mm "
+            f"long from the strip under Materials: {band.length:.0f} mm round the inside of "
+            f"{wrap.piece} plus {SWEATBAND_TRIM.value:g} mm to trim.",
+            f"Last, stand it inside {wrap.piece}, grain side towards the head, one long edge "
+            f"level with {row} and one end on Seam '{back}'. Work it round the inside and trim "
+            f"the other end so the two ends butt on Seam '{back}'; they are not joined to each "
+            f"other.{_UNSOURCED}",
+            f"Its holes are not punched flat. Saddle stitch it to {wrap.piece} through the "
+            f"{len(band.row.holes)} holes already on {row} ({band.row.spacing or 0:.2f} mm "
+            f"apart; Seam '{band.base.seam.name}' uses the same row), starting beside Seam "
+            f"'{back}' and working round: push the scratch awl from outside through each hole, "
+            "the backing strip and the sweatband, pass one needle through from each side, and "
+            f"backstitch 3-4 holes to finish; {band.thread:.0f} mm of thread.{_UNSOURCED}",
+        ),
+        ("Scratch awl", thread.needles, thread.description, "Scissors"),
+        (
+            SWEATBAND_WIDTH,
+            SWEATBAND_WEIGHT,
+            SWEATBAND_TRIM,
+            THREAD_PER_SEAM_LENGTH,
+            THREAD_TAIL_PER_RUN,
+            *thread.rules,
+        ),
+    )
+
+
+def _forming_steps(wraps: list[_Wrap]) -> list[Step]:
+    """Shape a hat's brim once it is joined on. The Design draws the brim flat and has no way
+    to say otherwise, so flat is the shape; soaking comes before the rim is burnished."""
     steps: list[Step] = []
     for wrap in wraps:
         if wrap.base is None:
             continue
         brim = _far_side(wrap.base, wrap.piece).piece
-        steps += [
+        steps.append(
             Step(
                 f"Wet-form {brim}",
-                (_BEAVERSLAYER, _HATS_AND_VISORS),
+                (_BEAVERSLAYER, _HATS_AND_VISORS, _HAT_SHAPING),
                 (
-                    f"Soak {brim} in hot water, curl it to shape, tie it loosely so the cord "
-                    "leaves no marks, and let it dry naturally; never in a microwave.",
+                    f"Soak {brim} in hot water.",
+                    f"Once it bends easily, shape it flat, as the Pattern draws it, with "
+                    f"{BRIM_CURL.value:g} mm of lift at its rim: stand the Item on a flat board "
+                    f"with {brim} down, lay a cloth over {brim} and weight {brim} flat all "
+                    f"round.{_UNSOURCED}",
+                    f"Let it dry naturally, away from heat, for {BRIM_DRYING_DAYS.value:g} days "
+                    "(the source says a few days) before lifting the weights; never in a "
+                    "microwave.",
                 ),
-                ("Basin of hot water", "Soft cord"),
-            ),
-            Step(
-                "Fit the sweatband",
-                (_SWEATBAND,),
-                (
-                    "Cut the sweatband from the strip under Materials.",
-                    f"Last, sew it inside {wrap.piece} at the join to {brim}, trimming it to fit "
-                    "the wearer's head as it goes in.",
-                ),
-                (),
-                (SWEATBAND_WIDTH, SWEATBAND_WEIGHT),
-            ),
-        ]
+                ("Basin of hot water", "Flat board", "Cloth and weights"),
+                (BRIM_CURL, BRIM_DRYING_DAYS),
+            )
+        )
     return steps
 
 
@@ -554,14 +813,14 @@ def supplies(design: Design) -> tuple[list[str], tuple[Rule, ...]]:
         )
         lines.append(f"- Backing strip, suede, {BACKING_STRIP_WIDTH.value:g} mm wide: {strips}")
         rules += (BACKING_STRIP_WIDTH,)
-        if wrap.base:
-            round_head = _own_side(wrap.base, wrap.piece).length
-            lines.append(
-                f"- Sweatband, vegetable {SWEATBAND_WEIGHT.value:g} oz, "
-                f"{SWEATBAND_WIDTH.value:g} mm wide, {round_head:.0f} mm long (round the head "
-                "opening) plus overlap"
-            )
-            rules += (SWEATBAND_WEIGHT, SWEATBAND_WIDTH)
+    for band in sweatbands(design):
+        lines.append(
+            f"- Sweatband, vegetable {SWEATBAND_WEIGHT.value:g} oz, "
+            f"{SWEATBAND_WIDTH.value:g} mm wide, {band.cut_length:.0f} mm long "
+            f"({band.length:.0f} mm round the inside of {band.wrap.piece} plus "
+            f"{SWEATBAND_TRIM.value:g} mm to trim)"
+        )
+        rules += (SWEATBAND_WEIGHT, SWEATBAND_WIDTH, SWEATBAND_TRIM)
     return lines, rules
 
 
@@ -569,11 +828,13 @@ def construction_steps(design: Design) -> list[Step]:
     """The ordered steps for this Design."""
     openings = _pocket_openings_step(design)
     layouts = seam_layouts(design)
+    wraps = _wraps(design, layouts)
     return [
         _print_step(),
         _cut_step(design),
         *([openings] if openings else []),
         *_seam_steps(design, layouts),
-        _edges_step(design),
-        *_finishing_steps(design, _wraps(design, layouts)),
+        *_forming_steps(wraps),
+        _edges_step(design, wraps),
+        *(_sweatband_step(band, _thread(layouts)) for band in sweatbands(design)),
     ]

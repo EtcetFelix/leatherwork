@@ -1,8 +1,16 @@
 """Build Sheet renderer: deterministic Markdown for the maker."""
 
+import math
 from dataclasses import dataclass
+from fractions import Fraction
 
-from leatherwork.construction import Step, construction_steps, supplies
+from leatherwork.construction import (
+    Step,
+    construction_steps,
+    shared_holes_note,
+    supplies,
+    sweatbands,
+)
 from leatherwork.design import Design, Material
 from leatherwork.estimate import estimate
 from leatherwork.geometry import piece_area_mm2
@@ -11,12 +19,15 @@ from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.numbers import number
 from leatherwork.rules import (
     CUTTING_WASTE,
+    FIT_EASE,
+    HAT_SIZE,
     HOLE_SPACING_TOLERANCE,
     OZ_TO_MM,
     SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
     STITCH_OFFSET_PER_THICKNESS,
+    SWEATBAND_WEIGHT,
     THREAD_TAIL_PER_RUN,
     Rule,
 )
@@ -41,16 +52,47 @@ def _estimate_section(design: Design) -> _Section:
     found = estimate(design)
     hours, minutes = divmod(found.minutes, 60)
     time = f"{hours} h {minutes} min" if hours else f"{minutes} min"
+    *first, last = found.tasks
+    tasks = f"{', '.join(first)}{',' if len(first) > 1 else ''} and {last}"
     lines = [
         "## Difficulty and time",
         "",
         f"Difficulty: {found.level.value} ({found.reason}).",
         "",
-        f"Estimated build time: about {time}, from the Pieces cut, the edges finished, the Seams "
-        "glued, the holes punched and stitched, and the Pockets fitted. Drying time is not "
-        "included.",
+        f"Estimated build time: about {time}, from {tasks}. Drying time is not included.",
     ]
     return _Section(lines, found.rules)
+
+
+def _hat_size(head_cm: float) -> str:
+    """The nearest US size, which come in eighths: "7", "7 1/8", "7 1/4"."""
+    whole, part = divmod(Fraction(round(head_cm / HAT_SIZE.value * 8), 8), 1)
+    return f"{whole} {part}" if part else f"{whole}"
+
+
+def _fit_section(design: Design) -> _Section | None:
+    """The head an Item with a head opening fits, and its hat size (docs/research/05 R1)."""
+    bands = sweatbands(design)
+    if not bands:
+        return None
+    lines = ["## Fit"]
+    for band in bands:
+        wrap, opening = band.wrap, band.opening
+        lines += [
+            "",
+            f"Head circumference: {number(band.head, 0)} mm ({number(band.head / 10, 1)} cm), "
+            f"US hat size {_hat_size(band.head / 10)} (cm / {number(HAT_SIZE.value)}, to the "
+            "nearest 1/8).",
+            "",
+            f"{opening.piece}:{opening.edge} is {number(band.opening_mm, 1)} mm round, where "
+            f"the middle of {wrap.piece}'s thickness stands. The head meets the sweatband's "
+            f"inner face: 2 pi x ({number(band.band_mm / 2, 2)} mm half {wrap.piece} + "
+            f"{number(band.thickness, 2)} mm sweatband) = "
+            f"{number(2 * math.pi * band.inset, 1)} mm less round, with "
+            f"{number(FIT_EASE.value)} mm of ease. Each 1 mm more sweatband fits a head "
+            f"{number(2 * math.pi, 1)} mm smaller.",
+        ]
+    return _Section(lines, (HAT_SIZE, FIT_EASE, SWEATBAND_WEIGHT, OZ_TO_MM))
 
 
 def _materials_section(design: Design) -> _Section:
@@ -138,6 +180,9 @@ def _stitching_section(design: Design) -> _Section | None:
             f"same holes over its own line, within {number(SEAM_STRAIN_MAX.value)}% of the "
             "Pitch; the Stitch Line column gives the longer side.",
         ]
+    shared = shared_holes_note(layouts)
+    if shared:
+        lines += ["", shared]
     rules = (
         STITCH_OFFSET_MIN,
         STITCH_OFFSET_MAX,
@@ -201,6 +246,7 @@ def render_build_sheet(design: Design) -> str:
     sections = [
         _Section([f"# Build Sheet: {design.name}"]),
         _estimate_section(design),
+        *(s for s in (_fit_section(design),) if s),
         _materials_section(design),
         *(s for s in (_stitching_section(design), _pockets_section(design)) if s),
         _tools_section(steps),

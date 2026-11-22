@@ -37,6 +37,32 @@ class WrapError(ValueError):
     """A band that can't be bent round the edge it stands on; the message says why."""
 
 
+BACK = "BACK"
+"""Marks where a wrapped Piece's ends land: on a hat, the back (docs/research/05 §2)."""
+FRONT = "FRONT"
+"""Marks the point half-way round from BACK."""
+
+
+@dataclass(frozen=True)
+class Tick:
+    """A labelled point on a Piece's edge that meets the same label on the Piece it joins."""
+
+    label: str
+    at: Point
+    inward: Point
+    """Unit direction from `at` into the leather."""
+
+
+@dataclass(frozen=True)
+class Marks:
+    """What the Pattern draws on one Piece so a maker can put a wrapped Item together the one
+    way the scene does (Piece's Design frame)."""
+
+    ticks: tuple[Tick, ...] = ()
+    start_holes: tuple[Point, ...] = ()
+    """Stitch holes a butt Seam's stitching starts at; the one on each side are partners."""
+
+
 def turning(path: Path, side: int) -> float:
     """Total turning of `path` towards `side` (an `interior_side`: 1 is right of travel), in
     radians; a clockwise arc (y down) turns right."""
@@ -107,12 +133,16 @@ class Bend:
         foot, ruling = self.frame(u)
         return u, _dot((point[0] - foot[0], point[1] - foot[1]), ruling)
 
+    def on_base(self, u: float) -> tuple[Point, Point]:
+        """Where the ruling `u` along the bottom edge stands on the base edge (the assembled
+        frame), and the unit direction into the opening there."""
+        s = u * path_length(self.base) / self.length
+        return point_along(self.base, s), inward_normal(self.side, direction_along(self.base, s))
+
     def at(self, u: float, v: float) -> tuple[Point3, Point3]:
         """World point `v` up the ruling `u` along the bottom edge, on the band's mid-surface,
         and the unit normal out of its grain side."""
-        s = u * path_length(self.base) / self.length
-        q = point_along(self.base, s)
-        nx, ny = inward_normal(self.side, direction_along(self.base, s))
+        q, (nx, ny) = self.on_base(u)
         sin = self.sin
         cos = math.sqrt(1 - sin**2)
         point = (q[0] + v * sin * nx, -(q[1] + v * sin * ny), self.z + v * cos)
@@ -129,10 +159,13 @@ class Bend:
         `outline` (a closed polygon)."""
         reaches = sorted(end_ruling(self.bottom, self.side, end)[::2] for end in ends)
         n = max(2, math.ceil(self.length / STEP_MM))
-        inner = [
-            (u, _reach(outline, *self.frame(u))) for k in range(1, n) for u in [self.length * k / n]
-        ]
+        inner = [(u, self.reach(outline, u)) for k in range(1, n) for u in [self.length * k / n]]
         return [(0.0, reaches[0][1]), *inner, (self.length, reaches[-1][1])]
+
+    def reach(self, outline: list[Point], u: float) -> float:
+        """Length of the ruling `u` along the bottom edge (not at an end, where the ruling is
+        the end edge): how far up the band it runs before it leaves `outline`."""
+        return _reach(outline, *self.frame(u))
 
 
 def end_ruling(bottom: Path, side: int, end: Path) -> tuple[float, float, float]:

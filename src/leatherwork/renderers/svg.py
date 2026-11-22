@@ -5,6 +5,7 @@ formatting, no timestamps or generated IDs.
 """
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from xml.sax.saxutils import escape
 
@@ -12,10 +13,17 @@ from leatherwork.design import Design, Piece, Point
 from leatherwork.geometry import ArcTo, Path, arc_angles, arc_center, outline_path, path_bounds
 from leatherwork.renderers.numbers import number
 from leatherwork.stitching import holes_by_piece
+from leatherwork.wrapping import Marks, Tick
 
 LAYERS = ("CUT", "SCORE", "ENGRAVE", "GUIDE")
 MARGIN_MM = 10.0
 LABEL_FONT_MM = 4.0
+TICK_MM = 8.0
+"""Length of an orientation tick, from the edge into the Piece: clear of the Stitch Line."""
+TICK_FONT_MM = 3.0
+CAPITAL_WIDTH_EM = 0.7
+"""About a sans-serif capital's width, for placing a tick's label without font metrics."""
+START_RING_RADIUS_MM = 1.2
 ARROW_HEAD_MM = 1.5
 HOLE_MARK_RADIUS_MM = 0.5
 
@@ -83,13 +91,34 @@ def _label(piece: Piece, x: float, y: float, w: float, h: float) -> list[str]:
     ]
 
 
-def _hole_mark(centre: Point, dx: float, dy: float) -> str:
-    """A small circle (two half arcs) centred on a stitch hole, for aligning the iron."""
-    r = HOLE_MARK_RADIUS_MM
+def _circle(centre: Point, r: float, dx: float, dy: float, stroke: str, width: str) -> str:
+    """A circle as two half arcs, which the PDF renderer already draws."""
     x, y = centre
     left, right = _xy((x - r, y), dx, dy), _xy((x + r, y), dx, dy)
     d = f"M {left} A {fmt(r)} {fmt(r)} 0 0 1 {right} A {fmt(r)} {fmt(r)} 0 0 1 {left} Z"
-    return f'    <path d="{d}" fill="none" stroke="#00a000" stroke-width="0.1"/>'
+    return f'    <path d="{d}" fill="none" stroke="{stroke}" stroke-width="{width}"/>'
+
+
+def _hole_mark(centre: Point, dx: float, dy: float) -> str:
+    """A small circle centred on a stitch hole, for aligning the iron."""
+    return _circle(centre, HOLE_MARK_RADIUS_MM, dx, dy, "#00a000", "0.1")
+
+
+def _tick(tick: Tick, dx: float, dy: float) -> list[str]:
+    """A stroke from the edge into the Piece, and its label just beyond the stroke's end."""
+    (x, y), (ix, iy) = tick.at, tick.inward
+    end = (x + ix * TICK_MM, y + iy * TICK_MM)
+    # The label's box, centred on the tick's line, 1 mm beyond its end whichever way it points.
+    w, h = len(tick.label) * CAPITAL_WIDTH_EM * TICK_FONT_MM, TICK_FONT_MM
+    reach = 1 + abs(ix) * w / 2 + abs(iy) * h / 2
+    cx, cy = end[0] + ix * reach, end[1] + iy * reach
+    return [
+        f'    <path d="M {_xy(tick.at, dx, dy)} L {_xy(end, dx, dy)}"'
+        ' fill="none" stroke="#0000ff" stroke-width="0.3"/>',
+        f'    <text x="{fmt(cx - w / 2 + dx)}" y="{fmt(cy + h * 0.35 + dy)}"'
+        f' font-family="sans-serif" font-size="{fmt(TICK_FONT_MM)}" fill="#0000ff">'
+        f"{escape(tick.label)}</text>",
+    ]
 
 
 @dataclass(frozen=True)
@@ -102,9 +131,9 @@ class PieceDrawing:
     layers: dict[str, list[str]]
 
 
-def _draw(piece: Piece, holes: list[Point], x: float, y: float) -> PieceDrawing:
+def _draw(piece: Piece, holes: list[Point], marks: Marks, x: float, y: float) -> PieceDrawing:
     """The Piece with its bounding box's top-left at (x, y): outline and cutouts on CUT, stitch
-    holes on SCORE, label on GUIDE."""
+    holes on SCORE, label and orientation marks on GUIDE."""
     path = outline_path(piece.outline)
     min_x, min_y, max_x, max_y = path_bounds(path)
     dx, dy = x - min_x, y - min_y
@@ -116,13 +145,20 @@ def _draw(piece: Piece, holes: list[Point], x: float, y: float) -> PieceDrawing:
     ]
     layers["SCORE"] += [_hole_mark(h, dx, dy) for h in holes]
     layers["GUIDE"] += _label(piece, x, y, width, height)
+    layers["GUIDE"] += [line for tick in marks.ticks for line in _tick(tick, dx, dy)]
+    layers["GUIDE"] += [
+        _circle(hole, START_RING_RADIUS_MM, dx, dy, "#0000ff", "0.3") for hole in marks.start_holes
+    ]
     return PieceDrawing(piece.name, width, height, layers)
 
 
-def piece_drawings(design: Design) -> list[PieceDrawing]:
+def piece_drawings(design: Design, marks: Mapping[str, Marks]) -> list[PieceDrawing]:
     """Each Piece drawn on its own, for placing on printed sheets."""
     holes = holes_by_piece(design)
-    return [_draw(piece, holes.get(piece.name, []), 0, 0) for piece in design.pieces]
+    return [
+        _draw(piece, holes.get(piece.name, []), marks.get(piece.name, Marks()), 0, 0)
+        for piece in design.pieces
+    ]
 
 
 @dataclass(frozen=True)
@@ -147,14 +183,16 @@ def hide_layout(design: Design) -> HideLayout:
     return HideLayout(offsets, cursor_x, tallest + 2 * MARGIN_MM)
 
 
-def render_svg(design: Design) -> str:
+def render_svg(design: Design, marks: Mapping[str, Marks]) -> str:
+    """`marks`: each Piece's orientation marks (`leatherwork.scene.orientation`)."""
     layer_content: dict[str, list[str]] = {layer: [] for layer in LAYERS}
     holes = holes_by_piece(design)
     layout = hide_layout(design)
     for piece in design.pieces:
         min_x, min_y, _, _ = path_bounds(outline_path(piece.outline))
         dx, dy = layout.offsets[piece.name]
-        drawing = _draw(piece, holes.get(piece.name, []), min_x + dx, min_y + dy)
+        own = marks.get(piece.name, Marks())
+        drawing = _draw(piece, holes.get(piece.name, []), own, min_x + dx, min_y + dy)
         for layer in LAYERS:
             layer_content[layer] += drawing.layers[layer]
 

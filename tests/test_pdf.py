@@ -156,8 +156,8 @@ def test_check_7_measures_the_printed_square_so_a_scaled_sheet_fails(
     # A writer bug that scales everything on the sheet by 1% must fail the test square.
     real = pattern.render_pdf
 
-    def scaled(design: Any, paper: pdf.Paper) -> pdf.Pdf:
-        printed = real(design, paper)
+    def scaled(design: Any, paper: pdf.Paper, orientation: Any) -> pdf.Pdf:
+        printed = real(design, paper, orientation)
         data = printed.data.replace(b"stream\n", b"stream\n1.01 0 0 1.01 0 0 cm\n")
         return replace(printed, data=data)
 

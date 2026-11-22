@@ -257,9 +257,11 @@ def main():
         )
         label = "one" if len(runs) == 1 else str(len(runs))
         stitches = sorted({r["stitch"] for r in runs})
+        # A baseball stitch joins a hole on each side of the join, so its runs count pairs.
+        counted = "hole pairs" if stitches == ["baseball"] else "holes"
         t_stitch = t.add(
             f"{' and '.join(stitches).capitalize()} stitch {label} "
-            f"{'run' if len(runs) == 1 else 'runs'} ({run_holes} holes)",
+            f"{'run' if len(runs) == 1 else 'runs'} ({run_holes} {counted})",
             50,
         )
     t_contents = None
@@ -430,12 +432,25 @@ def main():
     over = ((0, -0.41 * span, 1.35 * span), (0, 0.03 * span, 0))
     k = size / 7
     top = max(pose(p)[0].z + p["thickness"] * S for p in pieces)
+    stitching = ((7 * k, -11 * k, 9 * k), (0, 0.3 * k, top / 2))
+    settled = t_contents or t_finish
+    held = []
+    ends = [p["assembled"]["bent"][0] for p in pieces if p["assembled"]["form"] == "wrap"]
+    if ends and t_stitch:
+        # A wrapped Piece's ends meet on one side of the Item (a hat's back Seam): the
+        # stitching is watched from that side, through to the phase's key frame.
+        foot, head = (world(point) for point in ends[0])
+        side = ((foot + head) / 2).to_2d().normalized()
+        stitching = ((13 * k * side.x, 13 * k * side.y, 7 * k), (0, 0, top / 2))
+        held = [(t_finish - 1, stitching)]
+        settled = t_finish + 25
     shots = [
         (1, over),
         (t_assemble, over),
         (t_assemble + 40, ((10 * k, -17 * k, 15 * k), (0, 0, top / 2))),
-        (t_stitch or t_assemble + 60, ((7 * k, -11 * k, 9 * k), (0, 0.3 * k, top / 2))),
-        (t_contents or t_finish, ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))),
+        (t_stitch or t_assemble + 60, stitching),
+        *held,
+        (settled, ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))),
         (t_back - 1, ((-10 * k, -7 * k, 8 * k), (0, 0.5 * k, top / 2))),
         (t_back + 25, ((-14 * k, -10 * k, top / 2), (0, 0.5 * k, top / 2))),
         (t.end - 15, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),

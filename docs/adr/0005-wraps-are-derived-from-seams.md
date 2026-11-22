@@ -6,6 +6,7 @@ A hat's band must be bent round in 3D (ticket 05). The spec suggested a Piece fi
 - It **stands in** the one Cutout one of its edges is butt-joined to (the brim's head opening, a Closed Edge); that Piece lies at z = 0 and the band's bottom edge runs round the Cutout's edge at its mid-thickness, grain side out, its ends meeting at the Cutout's start point.
 - A flat Piece butt-joined to another of its edges lies on that edge once bent (the crown top).
 - The bent shape is the constant-slope surface over the Cutout's edge: the slope comes from the band alone (its bottom edge turns 2π sin a on the flat Piece), and the bend keeps every length.
+- Front and back are derived too, not declared: **BACK** is where the band's ends land (the Cutout's start point; on a hat the band's Seam is the back seam, docs/research/05 §2) and **FRONT** is the ruling half-way round. A Design puts the back of the Item where it starts the Cutout's outline. The Pattern's BACK and FRONT ticks, its ringed start holes (the first pair of holes the scene's thread joins on each Seam) and the Build Sheet's "tick on tick" all come from the one assembly the scene lays out (`leatherwork.scene.orientation`), so they cannot disagree with the animation.
 
 ## Consequences
 

@@ -89,7 +89,29 @@ SKIVE_WIDTH = Rule(
 
 SWEATBAND_WIDTH = Rule("sweatband width", 44, "mm", None)
 
-SWEATBAND_WEIGHT = Rule("sweatband leather weight", 2, "oz", None)
+SWEATBAND_WEIGHT = Rule(
+    # docs/research/05 §3.3 sizes a head opening for a 1.2 mm sweatband, 3 oz nominal.
+    "sweatband leather weight",
+    3,
+    "oz",
+    None,
+)
+
+HAT_SIZE = Rule(
+    # docs/research/05 R1: US size = head circumference in cm / 8.
+    "head circumference per US hat size",
+    8,
+    "cm",
+    "https://en.wikipedia.org/wiki/Hat_size",
+)
+
+FIT_EASE = Rule("ease between the head and the sweatband", 0, "mm", None)
+
+BRIM_CURL = Rule("brim rim lift when wet-formed (0: formed flat)", 0, "mm", None)
+
+BRIM_DRYING_DAYS = Rule("brim drying time after wet-forming", 3, "days", None)
+
+SWEATBAND_TRIM = Rule("sweatband extra length, trimmed off at fitting", 20, "mm", None)
 
 BASEBALL_THREAD = Rule(
     "baseball-stitch thread per stitch, in lengths of 4 Stitch Line offsets + 1 Pitch "

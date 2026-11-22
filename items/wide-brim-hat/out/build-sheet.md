@@ -4,7 +4,13 @@
 
 Difficulty: Beginner (one Seam stitches up to 2 layers).
 
-Estimated build time: about 8 h 55 min, from the Pieces cut, the edges finished, the Seams glued, the holes punched and stitched, and the Pockets fitted. Drying time is not included.
+Estimated build time: about 10 h 10 min, from the Pieces cut, the edges finished, the Seams glued, the holes punched and stitched, and the sweatband sewn in. Drying time is not included.
+
+## Fit
+
+Head circumference: 570 mm (57.0 cm), US hat size 7 1/8 (cm / 8, to the nearest 1/8).
+
+brim:opening is 581.9 mm round, where the middle of band's thickness stands. The head meets the sweatband's inner face: 2 pi x (0.70 mm half band + 1.20 mm sweatband) = 11.9 mm less round, with 0 mm of ease. Each 1 mm more sweatband fits a head 6.3 mm smaller.
 
 ## Materials
 
@@ -14,7 +20,7 @@ Estimated build time: about 8 h 55 min, from the Pieces cut, the edges finished,
 | vegetable | 3.5 oz (1.40 mm) | medium | band, crown | 775.4 cm² (0.83 ft²) | 891.7 cm² (0.96 ft²) |
 
 - Backing strip, suede, 12.7 mm wide: back 99.3 mm, brim 602.0 mm
-- Sweatband, vegetable 2 oz, 44 mm wide, 573 mm long (round the head opening) plus overlap
+- Sweatband, vegetable 3 oz, 44 mm wide, 594 mm long (574 mm round the inside of band plus 20 mm to trim)
 
 ## Stitching
 
@@ -38,6 +44,8 @@ Each butt Seam is a run of its own, baseball stitched across its join; its holes
 
 Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its own. Round a curve their Stitch Lines differ in length, so each side spreads the same holes over its own line, within 5% of the Pitch; the Stitch Line column gives the longer side.
 
+4 holes on band are shared by two Seams, each at a corner where one Seam ends and the next begins: punch them once. Both Seams' counts include them.
+
 ## Tools
 
 - Printer
@@ -51,18 +59,19 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 - Stitching irons, 3.85 mm Pitch (6.6 SPI), cutting 0.6-0.9 mm holes: a 2-prong and a 4- or 6-prong
 - Mallet
 - Poundo board
+- Edge beveler
+- Sandpaper
+- Slicker
+- Tokonole or gum tragacanth
 - Contact cement
 - Glue spreader
 - Roller or hammer
 - Harness needles x2, size 2-4
 - Thread, 0.4-0.6 mm
 - Scissors
-- Edge beveler
-- Sandpaper
-- Slicker
-- Tokonole or gum tragacanth
 - Basin of hot water
-- Soft cord
+- Flat board
+- Cloth and weights
 
 ## Steps
 
@@ -71,37 +80,53 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: brim x1, band x1, crown x1.
-3. **Skive brim:opening** (https://www.leatherworker.net/BeaverslayerHat.pdf)
+3. **Transfer the Pattern's marks** (**Provisional**: order not sourced; verify on a Mock-up)
+   - The Pattern's blue ticks show where the Pieces meet: BACK is where band's two ends land (Seam 'back'), FRONT is half-way round from it.
+   - Lay its Pattern on each Piece and prick the Piece's edge at every BACK and FRONT tick with the scratch awl, and prick each stitch hole ringed in blue: a Seam's stitching starts at its two ringed holes, one on each side.
+4. **Skive brim:opening** (https://www.leatherworker.net/BeaverslayerHat.pdf)
    - On the flesh side, skive brim:opening down to half its thickness for 12.7 mm in from the edge, so the join to band and its backing strip sit flush.
-4. **Mark the Stitch Lines** (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
+5. **Mark the Stitch Lines** (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
    - Seam 'back': groove 3.20 mm in from the edge.
    - Seam 'crown': groove 3.20 mm in from the edge.
    - Seam 'brim': groove 3.20 mm in from the edge.
-5. **Punch the stitch holes** (https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/94311-stitching-chisel-selection)
+6. **Punch the stitch holes** (https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/94311-stitching-chisel-selection)
    - With every Piece still flat, punch each side of every Seam on its own at the holes marked on the Pattern, the iron held upright; use the 2-prong on curves. The two sides of a butt Seam are spaced differently, so never punch them together.
    - Holes are 1.5x the thread's diameter: 0.6 mm for 0.4 mm thread, 0.9 mm for 0.6 mm thread; with a round punch or another iron, use the size for your thread.
+   - 612 holes in all: brim 153, band 331, crown 128.
+   - 4 holes on band are shared by two Seams, each at a corner where one Seam ends and the next begins: punch them once. Both Seams' counts include them.
    - Seam 'back': 54 holes.
    - Seam 'crown': 256 holes.
    - Seam 'brim': 306 holes.
-6. **Close band into a ring** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://www.leatherworker.net/BeaverslayerHat.pdf, https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
+7. **Finish band:top and crown:edge** (**Provisional**: order not sourced; verify on a Mock-up)
+   - band:top, crown:edge: bevel, sand and burnish them now, while the Pieces are flat. Seam 'crown' is sewn inside out and turned, so these edges end up inside band where no tool reaches.
+8. **Close band into a ring** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://www.leatherworker.net/BeaverslayerHat.pdf, https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
+   - Bend band round, grain side out. The two ends marked BACK meet.
    - Seam 'back' (band:left, band:right): spread contact cement on the edges and on a 12.7 mm backing strip; butt the edges together and glue the backing strip behind the join, flesh side to flesh side, centred on it.
-   - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 54 holes (27 on band:left, 27 on band:right); 1099 mm of thread.
-7. **Sew crown into band inside out** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://sites.google.com/site/leatherlearn/Home/tophat)
+   - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 54 holes (27 on band:left, 27 on band:right); 1099 mm of thread. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
+   - The backing strip has no holes: open each one through it with the scratch awl as the stitching reaches it. (**Provisional**: method not sourced; verify on a Mock-up)
+9. **Sew crown into band inside out** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://sites.google.com/site/leatherlearn/Home/tophat)
    - Dampen band:top so it bends without creasing; keep crown dry and stiff.
-   - With band inside out (grain side in), set crown into it grain to grain and sew Seam 'crown' edge to edge.
-   - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 256 holes (128 on band:top, 128 on crown:edge); 4462 mm of thread.
-8. **Turn band right side out** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://sites.google.com/site/leatherlearn/Home/tophat)
+   - With band inside out (grain side in), set crown into it grain to grain, crown's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:top, and sew Seam 'crown' edge to edge.
+   - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 256 holes (128 on band:top, 128 on crown:edge); 4462 mm of thread. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
+10. **Turn band right side out** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://sites.google.com/site/leatherlearn/Home/tophat)
    - While the leather is still damp, turn band right side out through band:bottom, working it round evenly so no creases set; the stitching is now inside.
-9. **Join band to brim** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/7713-hats-and-visors, https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
+11. **Join band to brim** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/7713-hats-and-visors, https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
+   - Lay brim grain side up and stand band in brim:opening, brim's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:bottom.
    - Seam 'brim' (band:bottom, brim:opening): spread contact cement on the edges and on a 12.7 mm backing strip; butt the edges together and glue the backing strip behind the join, flesh side to flesh side, centred on it.
-   - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 306 holes (153 on band:bottom, 153 on brim:opening); 5295 mm of thread.
-10. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
-   - brim, band, crown: trim the edges flush, then bevel, sand and burnish them.
-11. **Wet-form brim** (https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/7713-hats-and-visors)
-   - Soak brim in hot water, curl it to shape, tie it loosely so the cord leaves no marks, and let it dry naturally; never in a microwave.
-12. **Fit the sweatband** (https://hatalk.com/project/preparing-a-leather-sweatband)
-   - Cut the sweatband from the strip under Materials.
-   - Last, sew it inside band at the join to brim, trimming it to fit the wearer's head as it goes in.
+   - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 306 holes (153 on band:bottom, 153 on brim:opening); 5295 mm of thread. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
+   - The backing strip has no holes: open each one through it with the scratch awl as the stitching reaches it. (**Provisional**: method not sourced; verify on a Mock-up)
+12. **Wet-form brim** (https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/7713-hats-and-visors, https://americanhatmakers.com/pages/hat-shaping)
+   - Soak brim in hot water.
+   - Once it bends easily, shape it flat, as the Pattern draws it, with 0 mm of lift at its rim: stand the Item on a flat board with brim down, lay a cloth over brim and weight brim flat all round. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Let it dry naturally, away from heat, for 3 days (the source says a few days) before lifting the weights; never in a microwave.
+13. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
+   - brim:rim: bevel, sand and burnish it.
+   - Already finished: band:top, crown:edge.
+   - Left raw: band:left, band:right, band:bottom, brim:opening are glued edge to edge, and cement grips a raw edge better than a burnished one. (**Provisional**: method not sourced; verify on a Mock-up)
+14. **Fit the sweatband** (https://hatalk.com/project/preparing-a-leather-sweatband)
+   - Cut the sweatband 44 mm wide and 594 mm long from the strip under Materials: 574 mm round the inside of band plus 20 mm to trim.
+   - Last, stand it inside band, grain side towards the head, one long edge level with band:bottom and one end on Seam 'back'. Work it round the inside and trim the other end so the two ends butt on Seam 'back'; they are not joined to each other. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Its holes are not punched flat. Saddle stitch it to band through the 153 holes already on band:bottom (3.77 mm apart; Seam 'brim' uses the same row), starting beside Seam 'back' and working round: push the scratch awl from outside through each hole, the backing strip and the sweatband, pass one needle through from each side, and backstitch 3-4 holes to finish; 2493 mm of thread. (**Provisional**: method not sourced; verify on a Mock-up)
 
 ## Rules used
 
@@ -110,14 +135,16 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 - gluing time per Seam: 5 min (**Provisional Value**: verify on a Mock-up)
 - punching time per stitch hole: 0.1 min (**Provisional Value**: verify on a Mock-up)
 - stitching time per stitch hole: 0.5 min (**Provisional Value**: verify on a Mock-up)
-- fitting time per Pocket (finish its opening, try its contents): 5 min (**Provisional Value**: verify on a Mock-up)
 - most layers in one Seam for a Beginner: 2 layers (**Provisional Value**: verify on a Mock-up)
 - most layers in one Seam for an Intermediate: 3 layers (**Provisional Value**: verify on a Mock-up)
+- head circumference per US hat size: 8 cm (https://en.wikipedia.org/wiki/Hat_size)
+- ease between the head and the sweatband: 0 mm (**Provisional Value**: verify on a Mock-up)
+- sweatband leather weight: 3 oz (**Provisional Value**: verify on a Mock-up)
 - leather thickness per oz of weight (nominal): 0.4 mm/oz (https://weaverleathersupply.com/pages/leather-thickness)
 - leather cutting waste allowance on net Piece area: 15 % (**Provisional Value**: verify on a Mock-up)
 - backing strip width behind a butt Seam: 12.7 mm (https://www.leatherworker.net/BeaverslayerHat.pdf)
-- sweatband leather weight: 2 oz (**Provisional Value**: verify on a Mock-up)
 - sweatband width: 44 mm (**Provisional Value**: verify on a Mock-up)
+- sweatband extra length, trimmed off at fitting: 20 mm (**Provisional Value**: verify on a Mock-up)
 - Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
 - Stitch Line offset from the edge, maximum unless the stack is thicker: 4.8 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
 - Stitch Line offset per mm of stacked leather thickness (Stohlman): 1 mm/mm (https://makezine.com/article/craft/yarncraft/handstitch-leather/)
@@ -128,3 +155,6 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 - skive width on a Cutout edge butt-joined to a wrapped Piece, down to half its thickness: 12.7 mm (https://www.leatherworker.net/BeaverslayerHat.pdf)
 - hole size per thread diameter: 1.5 x (https://leatherworker.net/forum/topic/94311-stitching-chisel-selection)
 - stitched thickness up to which 0.4-0.6 mm thread and size 2-4 harness needles suit: 2 mm (https://tandyleather.com/blogs/tandy-blog/how-to-choose-the-right-thread-and-needle-size-for-hand-sewing-leather)
+- brim rim lift when wet-formed (0: formed flat): 0 mm (**Provisional Value**: verify on a Mock-up)
+- brim drying time after wet-forming: 3 days (**Provisional Value**: verify on a Mock-up)
+- saddle-stitch thread length per length of Stitch Line: 4 x (https://weaverleathersupply.com/pages/hand-sewing-leather)

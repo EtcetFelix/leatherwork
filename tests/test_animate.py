@@ -114,7 +114,13 @@ def test_a_hat_animates_its_band_bending_round_between_cutting_and_stitching(
 
     render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
 
-    captions = [k["caption"] for k in json.loads((tmp_path / "keys.json").read_text())]
+    keys = json.loads((tmp_path / "keys.json").read_text())
+    captions = [k["caption"] for k in keys]
     assert "Cut out brim, band, crown" in captions[1]
     assert "Bend band round until its ends meet; join brim, band, crown" in captions[3]
-    assert "Baseball stitch 3 runs (28, 129, 150 holes)" in captions[4]
+    assert "Baseball stitch 3 runs (28, 129, 150 hole pairs)" in captions[4]
+    # The stitching key frame looks at the back Seam: the test hat's band ends meet on +x
+    # (the opening's start point), so the camera stands within 30 degrees of that side.
+    x, y, _ = keys[4]["camera"]
+    assert x > 0
+    assert abs(y) < x * 0.58
