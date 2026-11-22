@@ -18,7 +18,7 @@ provisional step (16 rows):
 | Cutting time per Piece | 10 min | Time cutting the brim (rim and opening), band and crown | |
 | Edge finishing time per mm of edge | 0.05 min/mm | Not measurable in card; time it on the leather build (the 1121 mm rim dominates) | |
 | Gluing time per Seam | 5 min | Not measurable in card; time each butt Seam with its backing strip on the leather build | |
-| Punching time per stitch hole | 0.1 min | Not measurable in card; time the 622 holes (both sides) on the leather build | |
+| Punching time per stitch hole | 0.1 min | Not measurable in card; time every hole the Build Sheet lists (both sides of each Seam) on the leather build | |
 | Stitching time per stitch hole | 0.5 min | Not measurable in card; time the baseball stitch on the leather build | |
 | Fitting time per Pocket | 5 min | Not exercised: the hat has no Pockets (enters the estimate as 0) | n/a |
 | Most layers in one Seam for a Beginner | 2 layers | Not exercised in card; every Seam here is one layer each side of a butt join | |

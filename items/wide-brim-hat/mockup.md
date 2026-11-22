@@ -18,7 +18,7 @@ provisional step:
 | Cutting time per Piece | 10 min | Time cutting brim (with its opening), band and crown | |
 | Edge finishing time per mm of edge | 0.05 min/mm | Not measurable in cardstock; time it on the leather build | |
 | Gluing time per Seam | 5 min | Not measurable in cardstock; time each butt Seam with its backing strip on the leather build | |
-| Punching time per stitch hole | 0.1 min | Not measurable in cardstock; time the 612 holes (both sides) on the leather build | |
+| Punching time per stitch hole | 0.1 min | Not measurable in cardstock; time every hole the Build Sheet lists (both sides of each Seam) on the leather build | |
 | Stitching time per stitch hole | 0.5 min | Not measurable in cardstock; time the baseball stitch on the leather build | |
 | Fitting time per Pocket | 5 min | Not used: the hat has no Pockets (enters the estimate as 0) | n/a |
 | Most layers in one Seam for a Beginner | 2 layers | Not measurable in cardstock; every Seam here is one layer each side | |
