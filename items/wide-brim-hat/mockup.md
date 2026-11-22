@@ -10,7 +10,7 @@ Date: ____  Cardstock weight: ____  Head circumference measured today: ____ cm
 
 ## Provisional Values used by this Design
 
-Every line marked Provisional under "Rules used" in `out/build-sheet.md` (12), plus the one
+Every line marked Provisional under "Rules used" in `out/build-sheet.md` (15), plus the one
 provisional step:
 
 | Provisional Value | Value used | How to measure on the Mock-up | Measured |
@@ -27,6 +27,9 @@ provisional step:
 | Stitch hole spacing allowed off the Pitch, and between sides | 3 % | Applies to stacked Seams; none here. Confirm on the cardstock that the back Seam's holes (3.82 mm) pair up across the join | |
 | Stitch hole spacing allowed off the Pitch on each side of a butt Seam | 5 % | Crown Seam 3.96 / 3.80 mm, brim Seam 3.77 / 3.93 mm: pin hole pairs across each join; does the join stay flat or ripple? | |
 | Thread tail allowance per stitching run | 200 mm | Not measurable in cardstock; record leftover thread on the leather build | |
+| Baseball-stitch thread per stitch | 2 x (4 offsets + 1 Pitch) | Not measurable in cardstock; on the leather build, record the thread left from each butt Seam's run | |
+| Sweatband leather weight | 2 oz | Not measurable in cardstock; record the weight of the sweatband fitted | |
+| Sweatband width | 44 mm | Tape a 44 mm card strip inside the crown at the brim join: does it sit comfortably on the forehead? | |
 | Step order: print the Pattern first | (order) | Did anything need doing before printing? | |
 
 ## Design assumptions from UNVERIFIED or secondhand research notes
@@ -40,7 +43,7 @@ provisional step:
 | Brim widths for the neck-shade feature | back 100, sides about 85, front 70 mm | Wear it outdoors at midday: is the neck shaded walking with head slightly down? Is the front short enough to see up? | |
 | Brim weight 5 oz single layer, wet-formed ([H5]) | 2.0 mm | Not testable in cardstock; on the leather build, does the 100 mm back brim hold its curl without drooping? | |
 | Skive brim inner edge to half for 12.7 mm (R13) | 1.0 mm over 12.7 mm | Not testable in cardstock; does the butt join sit flush on the leather build? | |
-| Sweatband 44 mm wide, cut to head + overlap (R15, 2nd) | not a Piece here | Fit a bought or cut sweatband last; record its width and overlap | |
+| Sweatband cut to head + overlap (R15, 2nd) | head-opening length on the Build Sheet, plus overlap | Fit it last; record the overlap trimmed off | |
 
 ## Outcome
 

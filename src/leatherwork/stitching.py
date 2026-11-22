@@ -8,6 +8,7 @@ every hole is the offset away from the whole outline.
 import itertools
 import math
 from dataclasses import dataclass
+from typing import Literal
 
 from leatherwork.design import Design, Line, Outline, Piece, Point, Seam
 from leatherwork.geometry import (
@@ -25,6 +26,7 @@ from leatherwork.geometry import (
     sub_path,
 )
 from leatherwork.rules import (
+    BASEBALL_THREAD,
     HOLE_SPACING_TOLERANCE,
     OZ_TO_MM,
     SEAM_STRAIN_MAX,
@@ -102,6 +104,26 @@ class SeamLayout:
         tolerance = self.spacing_rule.value
         alike = not self.sides_punched_together or self.apart_pct <= tolerance
         return self.stitchable and self.off_pitch_pct <= tolerance and alike
+
+    @property
+    def holes(self) -> int:
+        """Holes punched: once through stacked layers, on each side of a butt Seam."""
+        lines = self.lines[:1] if self.sides_punched_together else self.lines
+        return sum(len(line.holes) for line in lines)
+
+    @property
+    def thread_rule(self) -> Rule:
+        return THREAD_PER_SEAM_LENGTH if self.sides_punched_together else BASEBALL_THREAD
+
+    @property
+    def thread(self) -> float:
+        """Thread for the Seam alone, without tails. A saddle stitch follows the longest side,
+        so a slightly longer edge never runs short; a baseball stitch crosses the join at every
+        hole pair."""
+        if self.sides_punched_together:
+            return max(line.length for line in self.lines) * THREAD_PER_SEAM_LENGTH.value
+        stitch = 4 * self.offset + self.pitch
+        return len(self.lines[0].holes) * stitch * BASEBALL_THREAD.value
 
 
 def _stack_mm(design: Design, seam: Seam) -> float | None:
@@ -351,7 +373,11 @@ class StitchRun:
     def holes(self) -> int:
         """Distinct holes along the run; a shared hole counts once."""
         shared = sum(1 for gap in self.junctions if gap == 0)
-        return sum(len(layout.lines[0].holes) for layout in self.layouts) - shared
+        return sum(layout.holes for layout in self.layouts) - shared
+
+    @property
+    def stitch(self) -> Literal["saddle", "baseball"]:
+        return "saddle" if self.layouts[0].sides_punched_together else "baseball"
 
     @property
     def length(self) -> float:
@@ -362,14 +388,25 @@ class StitchRun:
 
     @property
     def thread(self) -> float:
-        return self.length * THREAD_PER_SEAM_LENGTH.value + THREAD_TAIL_PER_RUN.value
+        across = sum(self.junctions) * THREAD_PER_SEAM_LENGTH.value
+        return sum(layout.thread for layout in self.layouts) + across + THREAD_TAIL_PER_RUN.value
 
 
 def stitch_runs(layouts: list[SeamLayout]) -> list[StitchRun]:
-    """Group Seams into runs, each listed in Design order, runs in order of their first Seam."""
+    """Group Seams into runs, each listed in Design order, runs in order of their first Seam.
+
+    Stacked Seams whose end holes meet are one run. A butt Seam is a run of its own: its
+    baseball stitch crosses that one join, so a maker sews each join separately.
+    """
     groups: list[list[int]] = []
     for i, layout in enumerate(layouts):
-        meeting = [g for g in groups if any(_junction(layouts[j], layout) is not None for j in g)]
+        meeting = [
+            g
+            for g in groups
+            if layout.sides_punched_together
+            and all(layouts[j].sides_punched_together for j in g)
+            and any(_junction(layouts[j], layout) is not None for j in g)
+        ]
         merged = sorted([i, *(j for g in meeting for j in g)])
         groups = [g for g in groups if g not in meeting] + [merged]
     runs: list[StitchRun] = []

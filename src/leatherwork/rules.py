@@ -80,6 +80,25 @@ THREAD_PER_SEAM_LENGTH = Rule(
     "https://weaverleathersupply.com/pages/hand-sewing-leather",
 )
 
+SKIVE_WIDTH = Rule(
+    "skive width on a Cutout edge butt-joined to a wrapped Piece, down to half its thickness",
+    12.7,
+    "mm",
+    BACKING_STRIP_WIDTH.source,
+)
+
+SWEATBAND_WIDTH = Rule("sweatband width", 44, "mm", None)
+
+SWEATBAND_WEIGHT = Rule("sweatband leather weight", 2, "oz", None)
+
+BASEBALL_THREAD = Rule(
+    "baseball-stitch thread per stitch, in lengths of 4 Stitch Line offsets + 1 Pitch "
+    "(each of 2 threads crosses the join and passes through the leather to the next hole)",
+    2,
+    "x",
+    None,
+)
+
 THREAD_TAIL_PER_RUN = Rule(
     "thread tail allowance per stitching run",
     200,

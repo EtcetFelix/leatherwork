@@ -30,6 +30,7 @@ from leatherwork.rules import ID1_CARD_HEIGHT, ID1_CARD_THICKNESS, ID1_CARD_WIDT
 from leatherwork.stitching import (
     SeamLayout,
     StitchLine,
+    StitchRun,
     holes_by_piece,
     seam_layouts,
     stitch_runs,
@@ -296,9 +297,10 @@ Faces = list[tuple[Point3, Point3]]
 """Per stitch hole: where the thread passes it on the Piece's outer face, and its inner face."""
 
 
-def _baseball(layout: SeamLayout, faces: dict[str, Callable[[list[Point]], Faces]]) -> SceneRun:
+def _baseball(run: StitchRun, faces: dict[str, Callable[[list[Point]], Faces]]) -> SceneRun:
     """A butt Seam's thread: across the join from each hole on one side to its partner on the
     other, then on to the next hole. Partners are the closest pairing in hole order."""
+    [layout] = run.layouts
     a, b = layout.lines
     on_a, on_b = faces[a.piece](list(a.holes)), faces[b.piece](list(b.holes))
     n = len(on_b)
@@ -313,9 +315,9 @@ def _baseball(layout: SeamLayout, faces: dict[str, Callable[[list[Point]], Faces
     )
     hops = [hole for pair in zip(on_a, partners, strict=True) for hole in pair]
     return SceneRun(
-        name=layout.seam.name,
+        name=run.name,
         seams=[layout.seam.name],
-        stitch="baseball",
+        stitch=run.stitch,
         front=[_p3(*f) for f, _ in hops],
         back=[_p3(*k) for _, k in hops],
     )
@@ -405,7 +407,7 @@ def _stacked_assembly(
             SceneRun(
                 name=run.name,
                 seams=[lay.seam.name for lay in run.layouts],
-                stitch="saddle",
+                stitch=run.stitch,
                 front=front,
                 back=back,
             )
@@ -470,7 +472,7 @@ def build_scene(design: Design) -> Scene:
             p.name: bent_faces(p.name) if p.name in bends else flat_faces(p.name)
             for p in design.pieces
         }
-        runs = [_baseball(layout, faces) for layout in layouts]
+        runs = [_baseball(run, faces) for run in stitch_runs(layouts)]
         contents: list[SceneContent] = []
     else:
         z, runs, contents = _stacked_assembly(design, layouts, thickness)

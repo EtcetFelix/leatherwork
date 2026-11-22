@@ -1,5 +1,9 @@
+import json
 from pathlib import Path
 
+import pytest
+
+from tests.hat import hat
 from tests.helpers import (
     card_slot,
     hole_centres,
@@ -79,3 +83,24 @@ def test_seams_that_do_not_meet_are_separate_runs(tmp_path: Path) -> None:
 
     # 53.6 mm x 4 + 200 mm of tails.
     assert "| side | 17 | 53.6 mm | 414 mm |" in section(sheet, "Stitching")
+
+
+@pytest.mark.parametrize(
+    "design", [card_slot() + "layer_order: [back, front]\n", hat()], ids=["card slot", "hat"]
+)
+def test_the_build_sheet_and_the_scene_stitch_the_same_runs(design: str, tmp_path: Path) -> None:
+    path = write_design(tmp_path, design)
+    out_dir = tmp_path / "out"
+    assert run_cli("render", path, "-o", out_dir).code == 0
+    scene = tmp_path / "scene.json"
+    assert run_cli("scene", path, "-o", scene).code == 0
+
+    table = section((out_dir / "build-sheet.md").read_text(), "Stitching").split(
+        "| Stitching run |", 1
+    )[1]
+    rows = [line.split(" | ") for line in table.splitlines()[2:] if line.startswith("| ")]
+    in_sheet = {row[0].removeprefix("| "): int(row[1]) for row in rows}
+    runs = json.loads(scene.read_text())["stitch_runs"]
+    # Every hole the thread passes through, as the scene threads it: a stacked run's holes go
+    # through all its layers; a butt run's holes are on both sides of the join.
+    assert in_sheet == {run["name"]: len(run["front"]) for run in runs}

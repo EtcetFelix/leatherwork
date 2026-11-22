@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from leatherwork.construction import Step, construction_steps
+from leatherwork.construction import Step, construction_steps, supplies
 from leatherwork.design import Design, Material
 from leatherwork.estimate import estimate
 from leatherwork.geometry import piece_area_mm2
@@ -17,7 +17,6 @@ from leatherwork.rules import (
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
     STITCH_OFFSET_PER_THICKNESS,
-    THREAD_PER_SEAM_LENGTH,
     THREAD_TAIL_PER_RUN,
     Rule,
 )
@@ -81,7 +80,10 @@ def _materials_section(design: Design) -> _Section:
             f"| {tannage} | {weight} | {temper} | {names} "
             f"| {_area(net_cm2)} | {_area(net_cm2 * waste)} |"
         )
-    return _Section(lines, (OZ_TO_MM, CUTTING_WASTE))
+    extras, rules = supplies(design)
+    if extras:
+        lines += ["", *extras]
+    return _Section(lines, (OZ_TO_MM, CUTTING_WASTE, *rules))
 
 
 def _stitching_section(design: Design) -> _Section | None:
@@ -98,18 +100,27 @@ def _stitching_section(design: Design) -> _Section | None:
     ]
     for layout in layouts:
         edges = ", ".join(f"{line.piece}:{line.edge}" for line in layout.lines)
-        # Thread follows the longest side, so a slightly longer edge never runs short.
         longest = max(line.length for line in layout.lines)
-        thread = longest * THREAD_PER_SEAM_LENGTH.value
         lines.append(
             f"| {layout.seam.name} | {edges} | {number(layout.offset, 2)} mm "
-            f"| {number(longest, 1)} mm | {len(layout.lines[0].holes)} | {number(thread, 0)} mm |"
+            f"| {number(longest, 1)} mm | {len(layout.lines[0].holes)} "
+            f"| {number(layout.thread, 0)} mm |"
         )
+    butts = [layout.seam.name for layout in layouts if layout.seam.kind == "butt"]
     lines += [
         "",
         "Seams whose end holes meet, shared or a stitch apart round a corner, are stitched "
         "end to end as one run with one thread; a shared hole is punched once. Run thread "
         "includes the tails.",
+        *(
+            [
+                "",
+                "Each butt Seam is a run of its own, baseball stitched across its join; its "
+                "holes are on both sides.",
+            ]
+            if butts
+            else []
+        ),
         "",
         "| Stitching run | Holes | Stitch Line | Thread |",
         "|---|---|---|---|",
@@ -119,7 +130,6 @@ def _stitching_section(design: Design) -> _Section | None:
             for run in stitch_runs(layouts)
         ),
     ]
-    butts = [layout.seam.name for layout in layouts if layout.seam.kind == "butt"]
     if butts:
         lines += [
             "",
@@ -134,7 +144,7 @@ def _stitching_section(design: Design) -> _Section | None:
         STITCH_OFFSET_PER_THICKNESS,
         HOLE_SPACING_TOLERANCE,
         *((SEAM_STRAIN_MAX,) if butts else ()),
-        THREAD_PER_SEAM_LENGTH,
+        *dict.fromkeys(layout.thread_rule for layout in layouts),
         THREAD_TAIL_PER_RUN,
     )
     return _Section(lines, rules)

@@ -185,30 +185,51 @@ def test_the_same_hat_stitched_as_stacked_layers_fails_check_2(tmp_path: Path) -
     assert "apart between sides (allowed 3%)" in brim_line
 
 
-def test_the_build_sheet_butts_glues_punches_and_stitches_each_side_on_its_own(
-    tmp_path: Path,
-) -> None:
+def test_the_hat_build_sheet_follows_the_hatmakers_order(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, hat())
 
+    assert [title for title, _ in step_blocks(sheet)] == [
+        "Print the Pattern",
+        "Cut",
+        "Skive brim:opening",
+        "Mark the Stitch Lines",
+        "Punch the stitch holes",
+        "Close band into a ring",
+        "Sew crown into band inside out",
+        "Turn band right side out",
+        "Join band to brim",
+        "Finish the edges",
+        "Wet-form brim",
+        "Fit the sweatband",
+    ]
+
+
+def test_hat_steps_derive_from_the_seams_and_cite_the_hat_research(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
     steps = dict(step_blocks(sheet))
-    assert (
-        "Seam 'brim' (band:bottom, brim:opening): butt the edges together and glue a 12.7 mm "
-        "backing strip behind the join." in steps["Glue the Seams"]
-    )
-    assert (
-        "Butt Seams (back, crown, brim): punch each side on its own at the holes marked on the "
-        "Pattern; the sides are spaced differently." in steps["Punch the stitch holes"]
-    )
-    assert (
-        "Butt Seams (back, crown, brim): baseball stitch across the join" in steps["Saddle stitch"]
-    )
-    assert (
-        "stitch hole spacing allowed off the Pitch on each side of a butt Seam: 5 % "
-        "(**Provisional Value**" in section(sheet, "Rules used")
-    )
-    assert "backing strip width behind a butt Seam: 12.7 mm (https://www.leatherworker.net/" in (
-        section(sheet, "Rules used")
-    )
+
+    assert "Glue the Seams" not in steps
+    assert "a 12.7 mm backing strip; butt the edges" in steps["Close band into a ring"]
+    assert "backing strip" not in steps["Sew crown into band inside out"]
+    assert "a 12.7 mm backing strip; butt the edges" in steps["Join band to brim"]
+    assert "half its thickness for 12.7 mm" in steps["Skive brim:opening"]
+    assert "each side of every Seam on its own" in steps["Punch the stitch holes"]
+    for title in ("Close band into a ring", "Join band to brim"):
+        assert "Baseball stitch across the join" in steps[title]
+        assert "BeaverslayerHat.pdf" in steps[title]
+    assert "americanhatmakers.com" in steps["Sew crown into band inside out"]
+    assert "hatalk.com/project/preparing-a-leather-sweatband" in steps["Fit the sweatband"]
+    rules = section(sheet, "Rules used")
+    assert "sweatband width: 44 mm (**Provisional Value**" in rules
+    assert "baseball-stitch thread per stitch" in rules
+
+
+def test_the_hat_materials_list_backing_strips_and_a_sweatband(tmp_path: Path) -> None:
+    materials = section(render_build_sheet(tmp_path, hat()), "Materials")
+
+    assert "- Backing strip, suede, 12.7 mm wide: back " in materials
+    assert ", brim " in materials
+    assert "- Sweatband, vegetable 2 oz, 44 mm wide" in materials
 
 
 def test_the_scene_refuses_a_butt_seam_between_flat_pieces_rather_than_stack_them(
