@@ -58,6 +58,21 @@ HOLE_SPACING_TOLERANCE = Rule(
     None,
 )
 
+SEAM_STRAIN_MAX = Rule(
+    # docs/research/05 R8 and ADR 0004: the strain (2 pi e / P) a curved Seam's sides carry.
+    "stitch hole spacing allowed off the Pitch on each side of a butt Seam",
+    5,
+    "%",
+    None,
+)
+
+BACKING_STRIP_WIDTH = Rule(
+    "backing strip width behind a butt Seam",
+    12.7,
+    "mm",
+    "https://www.leatherworker.net/BeaverslayerHat.pdf",
+)
+
 THREAD_PER_SEAM_LENGTH = Rule(
     "saddle-stitch thread length per length of Stitch Line",
     4,

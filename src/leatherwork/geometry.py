@@ -2,9 +2,9 @@
 
 import itertools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from leatherwork.design import Arc, Outline, Point, corner_setback
+from leatherwork.design import Arc, Outline, Piece, Point, corner_setback
 from leatherwork.tolerances import LENGTH_MM
 
 
@@ -121,22 +121,81 @@ def distance_to_path(path: Path, point: Point) -> float:
 
 
 def edge_path(outline: Outline, name: str) -> Path:
-    """The named edge as drawn: an arc, or a line trimmed where rounded corners take over."""
-    i = next(i for i, s in enumerate(outline.segments) if s.edge == name)
-    segment = outline.segments[i]
-    start = outline.segment_start(i)
-    if isinstance(segment, Arc):
-        return Path(start, [ArcTo(segment.to, segment.radius, segment.clockwise)])
-    end = segment.to
-    length = math.dist(start, end)
-    ux, uy = (end[0] - start[0]) / length, (end[1] - start[1]) / length
-    before = outline.rounded_corner(i - 1)
-    after = outline.rounded_corner(i)
+    """The named edge as drawn: its arcs and lines, the end lines trimmed where rounded corners
+    take over."""
+    span = outline.edge_span(name)
+    assert span is not None, name
+    first, last = span
+    ops: list[PathOp] = [
+        ArcTo(s.to, s.radius, s.clockwise) if isinstance(s, Arc) else LineTo(s.to)
+        for s in outline.segments[first : last + 1]
+    ]
+    path = Path(outline.segment_start(first), ops)
+    if outline.edge_closed(name):
+        return path
+    before = outline.rounded_corner(first - 1) if isinstance(ops[0], LineTo) else None
+    after = outline.rounded_corner(last) if isinstance(ops[-1], LineTo) else None
     t0 = corner_setback(*before) if before else 0.0
     t1 = corner_setback(*after) if after else 0.0
-    return Path(
-        (start[0] + ux * t0, start[1] + uy * t0), [LineTo((end[0] - ux * t1, end[1] - uy * t1))]
+    return sub_path(path, t0, path_length(path) - t1)
+
+
+def _op_length(start: Point, op: PathOp) -> float:
+    if isinstance(op, ArcTo):
+        return op.radius * abs(arc_angles(start, op)[1])
+    return math.dist(start, op.to)
+
+
+def _along_op(start: Point, op: PathOp, distance: float) -> tuple[Point, Point]:
+    """The point `distance` along one op from `start`, and the unit direction of travel there."""
+    if isinstance(op, LineTo):
+        length = math.dist(start, op.to)
+        ux, uy = (op.to[0] - start[0]) / length, (op.to[1] - start[1]) / length
+        return (start[0] + ux * distance, start[1] + uy * distance), (ux, uy)
+    cx, cy = arc_center(start, op)
+    a0, sweep = arc_angles(start, op)
+    angle = a0 + math.copysign(distance / op.radius, sweep)
+    turn = math.copysign(1, sweep)
+    return (
+        (cx + op.radius * math.cos(angle), cy + op.radius * math.sin(angle)),
+        (-math.sin(angle) * turn, math.cos(angle) * turn),
     )
+
+
+def _locate(path: Path, distance: float) -> tuple[Point, PathOp, float]:
+    """The op `distance` along the path falls in: its start, the op, and how far into it."""
+    current = path.start
+    for op in path.ops:
+        length = _op_length(current, op)
+        if distance <= length or op is path.ops[-1]:
+            return current, op, min(distance, length)
+        distance -= length
+        current = op.to
+    raise ValueError("an empty path has no points")
+
+
+def point_along(path: Path, distance: float) -> Point:
+    return _along_op(*_locate(path, distance))[0]
+
+
+def direction_along(path: Path, distance: float) -> Point:
+    """Unit direction of travel `distance` along the path."""
+    return _along_op(*_locate(path, distance))[1]
+
+
+def sub_path(path: Path, begin: float, end: float) -> Path:
+    """The stretch of `path` from `begin` to `end` along it."""
+    ops: list[PathOp] = []
+    current, travelled = path.start, 0.0
+    start = point_along(path, begin)
+    for op in path.ops:
+        length = _op_length(current, op)
+        if travelled + length > begin + LENGTH_MM / 2 and travelled < end - LENGTH_MM / 2:
+            to = op.to if travelled + length <= end else _along_op(current, op, end - travelled)[0]
+            ops.append(LineTo(to) if isinstance(op, LineTo) else replace(op, to=to))
+        travelled += length
+        current = op.to
+    return Path(start, ops)
 
 
 def path_bounds(path: Path) -> tuple[float, float, float, float]:
@@ -154,10 +213,7 @@ def path_bounds(path: Path) -> tuple[float, float, float, float]:
 def path_length(path: Path) -> float:
     total, current = 0.0, path.start
     for op in path.ops:
-        if isinstance(op, ArcTo):
-            total += op.radius * abs(arc_angles(current, op)[1])
-        else:
-            total += math.dist(current, op.to)
+        total += _op_length(current, op)
         current = op.to
     return total
 
@@ -171,6 +227,11 @@ def bounds(points: list[Point]) -> tuple[float, float, float, float]:
 
 def area_mm2(outline: Outline) -> float:
     return abs(signed_area_mm2(outline))
+
+
+def piece_area_mm2(piece: Piece) -> float:
+    """The leather left once the outline and every cutout are cut."""
+    return area_mm2(piece.outline) - sum(area_mm2(cutout) for cutout in piece.cutouts)
 
 
 def signed_area_mm2(outline: Outline) -> float:
@@ -189,13 +250,15 @@ def signed_area_mm2(outline: Outline) -> float:
     return twice / 2 + segments
 
 
-def interior_side(outline: Outline) -> int:
-    """1 when the Piece lies to the right of travel along its outline (clockwise, y down), else
-    -1."""
-    return 1 if signed_area_mm2(outline) > 0 else -1
+def interior_side(piece: Piece, edge: str) -> int:
+    """1 when the Piece lies to the right of travel along its named edge (y down), else -1.
+    The Piece lies outside a cutout, so on the other side of it from its own winding."""
+    loop = piece.loop_of(edge)
+    side = 1 if signed_area_mm2(loop) > 0 else -1
+    return side if loop is piece.outline else -side
 
 
-def inward_normal(outline: Outline, direction: Point) -> Point:
-    """The unit normal to a unit `direction` along the outline that points into the Piece."""
-    side = interior_side(outline)
+def inward_normal(side: int, direction: Point) -> Point:
+    """The unit normal to a unit `direction` along an edge that points into the Piece, given
+    the edge's `interior_side`."""
     return -direction[1] * side, direction[0] * side

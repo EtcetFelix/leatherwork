@@ -16,11 +16,15 @@ from pydantic import (
 )
 
 from leatherwork.rules import ID1_CARD_HEIGHT
-from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM
+from leatherwork.tolerances import ANGLE_RAD, LENGTH_MM, SMOOTH_RAD
 
 Point = tuple[float, float]
 
-EDGE_DESCRIPTION = "Name of this edge, unique within the Piece, so Seams can refer to it."
+EDGE_DESCRIPTION = (
+    "Name of the edge this segment belongs to, so Seams can refer to it. Consecutive segments "
+    "that meet smoothly may share a name to form one edge (an oval of arcs); a name on every "
+    "segment of an outline or cutout is a closed edge. Names are unique within the Piece."
+)
 
 
 class _Model(BaseModel):
@@ -93,6 +97,46 @@ class Outline(_Model):
         following = self.segments[(index + 1) % len(self.segments)]
         return self.segment_start(index), segment.to, following.to, segment.corner_radius
 
+    def tangent(self, index: int, at_end: bool) -> Point:
+        """Unit direction of travel along segment `index` at its start or end."""
+        segment = self.segments[index]
+        (ax, ay), (bx, by) = self.segment_start(index), segment.to
+        chord = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / chord, (by - ay) / chord
+        if isinstance(segment, Line):
+            return ux, uy
+        # A minor arc leaves its start turned half its sweep off the chord, towards its bulge
+        # (left of travel when clockwise, y down), and arrives turned as far the other way.
+        half = math.asin(min(1.0, chord / (2 * segment.radius)))
+        turn = half if at_end == segment.clockwise else -half
+        return ux * math.cos(turn) - uy * math.sin(turn), ux * math.sin(turn) + uy * math.cos(turn)
+
+    def edge_span(self, name: str) -> tuple[int, int] | None:
+        """(first, last) index of the consecutive segments named `name`, if any."""
+        named = [i for i, s in enumerate(self.segments) if s.edge == name]
+        return (named[0], named[-1]) if named else None
+
+    def edge_closed(self, name: str) -> bool:
+        """The edge runs all the way round, so it has no ends."""
+        return all(s.edge == name for s in self.segments)
+
+    def _check_joins_smoothly(self, i: int) -> None:
+        """Segment `i` continues the edge of segment `i - 1`, so they must meet tangent."""
+        previous, name = self.segments[i - 1], self.segments[i].edge
+        if isinstance(previous, Line) and previous.corner_radius is not None:
+            raise ValueError(
+                f"segments.{i - 1}.corner_radius: the corner is inside edge '{name}'; "
+                "an edge's segments meet smoothly"
+            )
+        ux, uy = self.tangent(i - 1, at_end=True)
+        vx, vy = self.tangent(i, at_end=False)
+        if abs(ux * vy - uy * vx) > SMOOTH_RAD or ux * vx + uy * vy < 0:
+            raise ValueError(
+                f"segments.{i}.edge: '{name}' turns a corner where segments.{i - 1} meets this "
+                "segment; an edge's segments meet smoothly (tangent), so name the segments "
+                "either side of a corner as separate edges"
+            )
+
     @model_validator(mode="after")
     def _check_curves_fit(self) -> Self:
         setbacks = [0.0] * len(self.segments)
@@ -100,10 +144,13 @@ class Outline(_Model):
         for i, segment in enumerate(self.segments):
             where = f"segments.{i}"
             if segment.edge is not None:
-                if segment.edge in named:
+                if named.get(segment.edge) == i - 1:
+                    self._check_joins_smoothly(i)
+                elif segment.edge in named:
                     raise ValueError(
                         f"{where}.edge: '{segment.edge}' is already the name of "
-                        f"segments.{named[segment.edge]}; edge names must be unique per Piece"
+                        f"segments.{named[segment.edge]}; an edge's segments are consecutive, "
+                        "so give this one its own name"
                     )
                 named[segment.edge] = i
             if isinstance(segment, Arc):
@@ -172,9 +219,37 @@ class Piece(_Model):
         description="Direction the Piece's grain arrow points on the Pattern (y grows downwards).",
     )
     outline: Outline
+    cutouts: list[Outline] = Field(
+        default_factory=list[Outline],
+        description="Closed holes cut out of the Piece (a brim's head opening), each with its "
+        "own named edges.",
+    )
     material: Material | None = Field(
         default=None, description="Overrides the Item's material for this Piece."
     )
+
+    @property
+    def loops(self) -> list[Outline]:
+        """The outline, then each cutout."""
+        return [self.outline, *self.cutouts]
+
+    def loop_of(self, edge: str) -> Outline:
+        """The outline or cutout the named edge lies on."""
+        return next(loop for loop in self.loops if loop.edge_span(edge))
+
+    def edge_names(self) -> list[str]:
+        return sorted({s.edge for loop in self.loops for s in loop.segments if s.edge})
+
+    @model_validator(mode="after")
+    def _check_edge_names_unique(self) -> Self:
+        for i, cutout in enumerate(self.cutouts):
+            for name in sorted({s.edge for s in cutout.segments if s.edge}):
+                if any(loop.edge_span(name) for loop in self.loops[: i + 1]):
+                    raise ValueError(
+                        f"cutouts.{i}: edge '{name}' is already named on the Piece; "
+                        "edge names are unique per Piece"
+                    )
+        return self
 
 
 class EdgeRef(_Model):
@@ -189,6 +264,13 @@ class Seam(_Model):
 
     name: str = Field(min_length=1)
     edges: list[EdgeRef] = Field(min_length=2)
+    kind: Literal["stacked", "butt"] = Field(
+        default="stacked",
+        description="stacked: the edges lie on top of each other and are punched and stitched "
+        "through together. butt: the edges meet edge to edge (glued over a backing strip) and "
+        "each side is punched on its own, its holes set in from its own edge; the stitches "
+        "cross the join.",
+    )
     offset: float | None = Field(
         default=None,
         gt=0,
@@ -303,7 +385,7 @@ class Design(_Model):
                 where = f"stitching.seams.{i}.edges.{j}"
                 if ref.piece not in pieces:
                     raise ValueError(f"{where}.piece: no Piece named '{ref.piece}'")
-                edges = sorted(s.edge for s in pieces[ref.piece].outline.segments if s.edge)
+                edges = pieces[ref.piece].edge_names()
                 if ref.edge not in edges:
                     raise ValueError(
                         f"{where}.edge: Piece '{ref.piece}' has no edge named '{ref.edge}'; "
@@ -318,7 +400,7 @@ class Design(_Model):
             opening = pocket.opening
             if opening.piece not in pieces:
                 raise ValueError(f"{where}.opening.piece: no Piece named '{opening.piece}'")
-            if not any(s.edge == opening.edge for s in pieces[opening.piece].outline.segments):
+            if opening.edge not in pieces[opening.piece].edge_names():
                 raise ValueError(
                     f"{where}.opening.edge: Piece '{opening.piece}' has no edge named "
                     f"'{opening.edge}'"

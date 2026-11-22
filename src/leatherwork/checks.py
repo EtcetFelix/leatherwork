@@ -11,7 +11,7 @@ from leatherwork.geometry import distance_to_path, is_closed, outline_path, path
 from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
-from leatherwork.rules import HOLE_SPACING_TOLERANCE, STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
+from leatherwork.rules import STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM, PRINTED_SQUARE_MM
 
@@ -28,15 +28,16 @@ def closed_outline(pattern: Pattern) -> list[CheckResult]:
     design = pattern.design
     results: list[CheckResult] = []
     for piece in design.pieces:
-        outline = piece.outline
-        if is_closed(outline):
-            message = f"Piece '{piece.name}' outline is closed"
-        else:
-            message = (
-                f"Piece '{piece.name}' outline ends at {outline.segments[-1].to}, "
-                f"not at its start {outline.start}; add a final segment back to the start"
-            )
-        results.append(CheckResult("closed-outline", True, is_closed(outline), message))
+        for n, outline in enumerate(piece.loops):
+            what = f"Piece '{piece.name}' " + (f"cutout {n}" if n else "outline")
+            if is_closed(outline):
+                message = f"{what} is closed"
+            else:
+                message = (
+                    f"{what} ends at {outline.segments[-1].to}, "
+                    f"not at its start {outline.start}; add a final segment back to the start"
+                )
+            results.append(CheckResult("closed-outline", True, is_closed(outline), message))
     return results
 
 
@@ -55,7 +56,7 @@ def seam_hole_count(pattern: Pattern) -> list[CheckResult]:
             )
             results.append(CheckResult("seam-hole-count", True, False, message))
             continue
-        tolerance = HOLE_SPACING_TOLERANCE.value
+        tolerance = layout.spacing_rule.value
         spaced = ", ".join(
             f"{spacing:.2f} mm on {side}"
             for side, spacing in zip(sides, layout.spacings, strict=True)
@@ -72,7 +73,7 @@ def seam_hole_count(pattern: Pattern) -> list[CheckResult]:
             if layout.off_pitch_pct > tolerance:
                 problems.append(f"{layout.off_pitch_pct:.0f}% off the Pitch")
                 fixes.append("each Stitch Line a whole number of Pitches long")
-            if layout.apart_pct > tolerance:
+            if layout.sides_punched_together and layout.apart_pct > tolerance:
                 problems.append(f"{layout.apart_pct:.0f}% apart between sides")
                 fixes.append("the sides' edges the same length")
             message += (
@@ -83,13 +84,15 @@ def seam_hole_count(pattern: Pattern) -> list[CheckResult]:
 
 
 def stitch_line_offset(pattern: Pattern) -> list[CheckResult]:
-    """Check 3: each hole is 3.2-4.8 mm from its Piece's edge, or as far as the stack is thick."""
+    """Check 3: each hole is 3.2-4.8 mm from its Piece's nearest edge (outline or cutout), or as
+    far as the stack is thick."""
     design = pattern.design
     results: list[CheckResult] = []
     for layout in seam_layouts(design):
         distances = [
-            distance_to_path(outline_path(design.piece(line.piece).outline), hole)
+            min(distance_to_path(outline_path(loop), hole) for loop in piece.loops)
             for line in layout.lines
+            for piece in [design.piece(line.piece)]
             for hole in line.holes
         ]
         if not distances:

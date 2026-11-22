@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from leatherwork.design import Design, Piece, Pocket, Tannage
 from leatherwork.rules import (
+    BACKING_STRIP_WIDTH,
     HOLE_PER_THREAD,
     STITCH_OFFSET_MIN,
     THREAD_FOR_MEDIUM_STACK,
@@ -147,7 +148,7 @@ def _opening_edges(design: Design, pocket: Pocket) -> list[str]:
     """
     piece = design.piece(pocket.opening.piece)
     stitched = {ref.edge for seam in design.seams for ref in seam.edges if ref.piece == piece.name}
-    names = [segment.edge for segment in piece.outline.segments]
+    names = [segment.edge for segment in piece.loop_of(pocket.opening.edge).segments]
     n, at = len(names), names.index(pocket.opening.edge)
     run = [at]
     for direction in (-1, 1):
@@ -155,7 +156,7 @@ def _opening_edges(design: Design, pocket: Pocket) -> list[str]:
         while i not in run and (name := names[i]) is not None and name not in stitched:
             run.append(i)
             i = (i + direction) % n
-    return [f"{piece.name}:{names[i]}" for i in sorted(run)]
+    return list(dict.fromkeys(f"{piece.name}:{names[i]}" for i in sorted(run)))
 
 
 def _pocket_openings_step(design: Design) -> Step | None:
@@ -201,6 +202,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
 
     runs = stitch_runs(layouts)
     thread = _thread(layouts)
+    butts = ", ".join(layout.seam.name for layout in layouts if layout.seam.kind == "butt")
     pitch = layouts[0].pitch
     spi = 25.4 / pitch
     sizes = {d: f"{d * HOLE_PER_THREAD.value:.1f}" for d in thread.diameters}
@@ -219,18 +221,22 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
     )
     glue = Step(
         "Glue the Seams",
-        (_TANDY_CEMENT,),
+        (_TANDY_CEMENT, *_cited(*((BACKING_STRIP_WIDTH,) if butts else ()))),
         (
             "Rough up any grain to be glued. Spread a thin coat of contact cement on both "
             "surfaces, only between the edge and the Stitch Line; wait until tacky, then "
             "press together.",
             *(
-                f"Seam '{layout.seam.name}' ({_edges(layout)}): glue {layout.offset:.2f} mm "
-                f"in from the edge{pocket_note(layout)}."
+                f"Seam '{layout.seam.name}' ({_edges(layout)}): butt the edges together and "
+                f"glue a {BACKING_STRIP_WIDTH.value:g} mm backing strip behind the join."
+                if layout.seam.kind == "butt"
+                else f"Seam '{layout.seam.name}' ({_edges(layout)}): glue "
+                f"{layout.offset:.2f} mm in from the edge{pocket_note(layout)}."
                 for layout in layouts
             ),
         ),
         ("Contact cement", "Glue spreader", "Roller or hammer", "Binder clips"),
+        (BACKING_STRIP_WIDTH,) if butts else (),
     )
     mark = Step(
         "Mark the Stitch Lines",
@@ -248,6 +254,14 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
             "Punch through the glued layers with the iron held upright, starting at the "
             "corners and working outward; use the 2-prong on curves.",
             holes,
+            *(
+                [
+                    f"Butt Seams ({butts}): punch each side on its own at the holes marked on "
+                    "the Pattern; the sides are spaced differently."
+                ]
+                if butts
+                else []
+            ),
             *(_punch_run(run) for run in runs),
         ),
         (iron, "Mallet", "Poundo board"),
@@ -255,10 +269,18 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
     )
     stitch = Step(
         "Saddle stitch",
-        _cited(THREAD_PER_SEAM_LENGTH),
+        _cited(THREAD_PER_SEAM_LENGTH, *((BACKING_STRIP_WIDTH,) if butts else ())),
         (
             "Thread a needle on each end, cross both through every hole, backstitch 3-4 "
             "holes to finish, then hammer the stitches flat.",
+            *(
+                [
+                    f"Butt Seams ({butts}): baseball stitch across the join, from a hole on "
+                    "one side to its partner on the other, both threads through each hole."
+                ]
+                if butts
+                else []
+            ),
             *(
                 f"Seam '{run.name}': {run.thread:.0f} mm of thread."
                 if len(run.layouts) == 1

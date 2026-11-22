@@ -8,3 +8,7 @@ ANGLE_RAD = 1e-9
 
 PRINTED_SQUARE_MM = 0.005
 """A printed test square passes when it measures 25.00 mm to two decimals."""
+
+SMOOTH_RAD = 1e-4
+"""Segments of one edge meet smoothly when their directions differ by less than this: a tangent
+join written to 0.001 mm on a 10 mm radius is still within it."""

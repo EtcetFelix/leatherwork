@@ -169,6 +169,17 @@ def _materials(design: Design) -> dict[str, Material]:
 def _layer_order(design: Design) -> list[str]:
     if design.layer_order is None:
         raise SceneError("the Design has no layer_order; list every Piece, back to front")
+    for piece in design.pieces:
+        if piece.cutouts:
+            raise SceneError(
+                f"Piece '{piece.name}' has cutouts; the scene stacks only whole Pieces"
+            )
+    for seam in design.seams:
+        if seam.kind == "butt":
+            raise SceneError(
+                f"Seam '{seam.name}' is a butt Seam; the scene only stacks Pieces, so it can't "
+                "lay edges side by side"
+            )
     return design.layer_order
 
 

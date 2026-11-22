@@ -12,7 +12,7 @@ import math
 from dataclasses import dataclass
 
 from leatherwork.design import Design, Pocket, Point
-from leatherwork.geometry import edge_path, inward_normal
+from leatherwork.geometry import edge_path, interior_side, inward_normal, point_along
 from leatherwork.rules import (
     ID1_CARD_HEIGHT,
     ID1_CARD_THICKNESS,
@@ -22,7 +22,7 @@ from leatherwork.rules import (
     POCKET_STACK_WIDTH,
     Rule,
 )
-from leatherwork.stitching import point_along, seam_layouts
+from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM
 
 RULES: tuple[Rule, ...] = (
@@ -93,11 +93,11 @@ class OpeningFrame:
 
 def _room(design: Design, pocket: Pocket) -> tuple[OpeningFrame, _Room]:
     piece = design.piece(pocket.opening.piece)
-    opening = edge_path(piece.outline, pocket.opening.edge)
+    opening = edge_path(piece.loop_of(pocket.opening.edge), pocket.opening.edge)
     (ax, ay), (bx, by) = opening.start, opening.ops[-1].to
     chord = math.dist((ax, ay), (bx, by))
     ux, uy = (bx - ax) / chord, (by - ay) / chord
-    nx, ny = inward_normal(piece.outline, (ux, uy))
+    nx, ny = inward_normal(interior_side(piece, pocket.opening.edge), (ux, uy))
     points = [
         point_along(line.path, line.length * k / samples)
         for layout in seam_layouts(design)

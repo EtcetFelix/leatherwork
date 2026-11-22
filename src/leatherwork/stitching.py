@@ -7,26 +7,32 @@ every hole is the offset away from the whole outline.
 
 import itertools
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
-from leatherwork.design import Design, Line, Outline, Point, Seam
+from leatherwork.design import Design, Line, Outline, Piece, Point, Seam
 from leatherwork.geometry import (
     ArcTo,
     LineTo,
     Path,
-    arc_angles,
+    PathOp,
     arc_center,
+    direction_along,
     edge_path,
     interior_side,
     inward_normal,
+    path_length,
+    point_along,
+    sub_path,
 )
 from leatherwork.rules import (
     HOLE_SPACING_TOLERANCE,
     OZ_TO_MM,
+    SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
     THREAD_PER_SEAM_LENGTH,
     THREAD_TAIL_PER_RUN,
+    Rule,
 )
 from leatherwork.tolerances import LENGTH_MM
 
@@ -38,13 +44,16 @@ class StitchLine:
     piece: str
     edge: str
     path: Path | None
-    """One line or arc; None when the edge is too short to leave any Stitch Line."""
+    """Its lines and arcs; None when the edge is too short to leave any Stitch Line."""
     length: float
+    closed: bool
+    """The edge runs all the way round, so there is a gap after the last hole too."""
     holes: tuple[Point, ...]
 
     @property
     def spacing(self) -> float | None:
-        return self.length / (len(self.holes) - 1) if len(self.holes) > 1 else None
+        gaps = len(self.holes) - (0 if self.closed else 1)
+        return self.length / gaps if gaps > 0 else None
 
 
 @dataclass(frozen=True)
@@ -53,7 +62,8 @@ class SeamLayout:
     pitch: float
     offset: float
     stack_mm: float | None
-    """Total thickness of the layers sewn together; None if any layer's material is unset."""
+    """Thickness the stitches pass through: all the layers stacked, or a butt Seam's thickest
+    side; None if any layer's material is unset."""
     lines: tuple[StitchLine, ...]
 
     @property
@@ -75,18 +85,32 @@ class SeamLayout:
         return (max(self.spacings) / min(self.spacings) - 1) * 100
 
     @property
+    def spacing_rule(self) -> Rule:
+        """How far each side's spacing may stray from the Pitch. A butt Seam's sides are punched
+        apart, and on a curve their Stitch Lines differ by the offset's strain (2 pi e round a
+        closed curve), so each may stray further; stacked layers are punched together."""
+        return SEAM_STRAIN_MAX if self.seam.kind == "butt" else HOLE_SPACING_TOLERANCE
+
+    @property
+    def sides_punched_together(self) -> bool:
+        return self.seam.kind == "stacked"
+
+    @property
     def holes_at_pitch(self) -> bool:
-        """Every side spaces its holes at the Pitch, and alike, so layers punched together
-        line up."""
-        tolerance = HOLE_SPACING_TOLERANCE.value
-        return self.stitchable and self.off_pitch_pct <= tolerance and self.apart_pct <= tolerance
+        """Every side spaces its holes at the Pitch, and stacked layers alike, so holes punched
+        through them together line up."""
+        tolerance = self.spacing_rule.value
+        alike = not self.sides_punched_together or self.apart_pct <= tolerance
+        return self.stitchable and self.off_pitch_pct <= tolerance and alike
 
 
 def _stack_mm(design: Design, seam: Seam) -> float | None:
+    """Thickness the stitches pass through: every layer stacked, or one side of a butt Seam."""
     materials = [design.material_for(design.piece(ref.piece)) for ref in seam.edges]
     if any(m is None for m in materials):
         return None
-    return sum(m.weight_oz * OZ_TO_MM.value for m in materials if m)
+    thicknesses = [m.weight_oz * OZ_TO_MM.value for m in materials if m]
+    return max(thicknesses) if seam.kind == "butt" else sum(thicknesses)
 
 
 def default_offset(stack_mm: float | None) -> float:
@@ -96,107 +120,177 @@ def default_offset(stack_mm: float | None) -> float:
     return min(STITCH_OFFSET_MAX.value, max(STITCH_OFFSET_MIN.value, stack_mm))
 
 
-def _tangent(outline: Outline, index: int, at_end: bool) -> Point:
-    """Unit direction of travel along segment `index` at its start or end."""
+@dataclass(frozen=True)
+class _InsetLine:
+    through: Point
+    direction: Point
+
+
+@dataclass(frozen=True)
+class _InsetCircle:
+    centre: Point
+    radius: float
+
+
+def _inset_shape(
+    outline: Outline, index: int, offset: float, inward: int
+) -> _InsetLine | _InsetCircle:
+    """The line or circle segment `index` lies on once moved `offset` into the Piece."""
     segment = outline.segments[index]
     start = outline.segment_start(index)
     if isinstance(segment, Line):
-        length = math.dist(start, segment.to)
-        return (segment.to[0] - start[0]) / length, (segment.to[1] - start[1]) / length
-    cx, cy = arc_center(start, ArcTo(segment.to, segment.radius, segment.clockwise))
-    px, py = segment.to if at_end else start
-    rx, ry = (px - cx) / segment.radius, (py - cy) / segment.radius
-    return (-ry, rx) if segment.clockwise else (ry, -rx)
+        ux, uy = outline.tangent(index, at_end=False)
+        nx, ny = inward_normal(inward, (ux, uy))
+        return _InsetLine((start[0] + nx * offset, start[1] + ny * offset), (ux, uy))
+    arc = ArcTo(segment.to, segment.radius, segment.clockwise)
+    return _InsetCircle(
+        arc_center(start, arc), arc.radius - offset * inward * (1 if arc.clockwise else -1)
+    )
 
 
-def _corner_trim(outline: Outline, corner: int, offset: float, inward: int) -> float:
+def _meet(a: _InsetLine | _InsetCircle, b: _InsetCircle) -> list[Point]:
+    """Where a line or circle crosses circle `b`. Insets that only touch (a half-circle edge
+    meeting a line square on) can miss each other by rounding; their closest approach stands in
+    for the touching point."""
+    (bx, by), r = b.centre, b.radius
+    if isinstance(a, _InsetLine):
+        (px, py), (ux, uy) = a.through, a.direction
+        half = ux * (px - bx) + uy * (py - by)
+        root = math.sqrt(max(half**2 - ((px - bx) ** 2 + (py - by) ** 2 - r**2), 0.0))
+        return [(px + ux * t, py + uy * t) for t in (-half - root, -half + root)]
+    (ax, ay), q = a.centre, a.radius
+    d = math.dist(a.centre, b.centre)
+    if d == 0:
+        return []
+    along = (d**2 + q**2 - r**2) / (2 * d)
+    across = math.sqrt(max(q**2 - along**2, 0.0))
+    ex, ey = (bx - ax) / d, (by - ay) / d
+    mx, my = ax + ex * along, ay + ey * along
+    return [(mx - ey * across, my + ex * across), (mx + ey * across, my - ex * across)]
+
+
+def _corner_trim(
+    outline: Outline, corner: int, offset: float, inward: int, at_start: bool
+) -> float:
     """How far the Stitch Line stops short of the corner after segment `corner`, so the end hole
-    lands where the two edges' insets meet: `offset` from both, clear of any rounding."""
+    lands where the two edges' insets meet: `offset` from both, clear of any rounding. The edge
+    is the segment after the corner when `at_start`, else segment `corner` itself."""
     following = (corner + 1) % len(outline.segments)
-    ux, uy = _tangent(outline, corner, at_end=True)
-    vx, vy = _tangent(outline, following, at_end=False)
+    ux, uy = outline.tangent(corner, at_end=True)
+    vx, vy = outline.tangent(following, at_end=False)
     cross = ux * vy - uy * vx
     if cross * inward <= 0:
         return 0.0  # straight on, or turning away from the Piece: nothing to collide with
     turn = math.atan2(abs(cross), ux * vx + uy * vy)
     rounded = outline.rounded_corner(corner)
-    radius = rounded[3] if rounded else 0.0
-    return max(0.0, offset - radius) * math.tan(turn / 2)
-
-
-def _inset_edge(outline: Outline, name: str, offset: float) -> tuple[Path | None, float]:
-    """The named edge moved `offset` into the Piece and trimmed short of both corners."""
-    index = next(i for i, s in enumerate(outline.segments) if s.edge == name)
-    edge = edge_path(outline, name)
-    [op] = edge.ops
-    inward = interior_side(outline)
-    if isinstance(op, LineTo):
-        nx, ny = inward_normal(outline, _tangent(outline, index, at_end=False))
-        nx, ny = nx * offset, ny * offset
-        (ax, ay), (bx, by) = edge.start, op.to
-        full = Path((ax + nx, ay + ny), [LineTo((bx + nx, by + ny))])
-        length = math.dist(edge.start, op.to)
+    if rounded or all(isinstance(outline.segments[i], Line) for i in (corner, following)):
+        radius = rounded[3] if rounded else 0.0
+        return max(0.0, offset - radius) * math.tan(turn / 2)
+    ours, theirs = (following, corner) if at_start else (corner, following)
+    mine = _inset_shape(outline, ours, offset, inward)
+    other = _inset_shape(outline, theirs, offset, inward)
+    if isinstance(other, _InsetCircle):
+        crossings = _meet(mine, other)
     else:
-        cx, cy = arc_center(edge.start, op)
-        # A clockwise arc on a clockwise outline bulges outward, so its inset is a tighter circle.
-        radius = op.radius - offset * inward * (1 if op.clockwise else -1)
-        if radius <= 0:
-            return None, 0.0
-        scale = radius / op.radius
-        a, b = edge.start, op.to
-        full = Path(
-            (cx + (a[0] - cx) * scale, cy + (a[1] - cy) * scale),
-            [ArcTo((cx + (b[0] - cx) * scale, cy + (b[1] - cy) * scale), radius, op.clockwise)],
+        assert isinstance(mine, _InsetCircle), "two lines take the closed form above"
+        crossings = _meet(other, mine)
+    corner_point = outline.segments[corner].to
+    if isinstance(mine, _InsetLine):
+        nx, ny = inward_normal(inward, mine.direction)
+        end = (corner_point[0] + nx * offset, corner_point[1] + ny * offset)
+    else:
+        (cx, cy), scale = mine.centre, mine.radius / math.dist(mine.centre, corner_point)
+        end = (cx + (corner_point[0] - cx) * scale, cy + (corner_point[1] - cy) * scale)
+    hole = min(crossings, key=lambda p: math.dist(p, end))
+    if isinstance(mine, _InsetLine):
+        return math.dist(hole, end)
+    (cx, cy) = mine.centre
+    angle = math.atan2(hole[1] - cy, hole[0] - cx) - math.atan2(end[1] - cy, end[0] - cx)
+    return mine.radius * abs(math.remainder(angle, 2 * math.pi))
+
+
+def _inset_op(start: Point, op: PathOp, offset: float, inward: int) -> tuple[Point, PathOp] | None:
+    """One line or arc moved `offset` towards the Piece side `inward`; None if an arc closes up."""
+    if isinstance(op, LineTo):
+        nx, ny = inward_normal(inward, direction_along(Path(start, [op]), 0))
+        shift = (nx * offset, ny * offset)
+        return (start[0] + shift[0], start[1] + shift[1]), LineTo(
+            (op.to[0] + shift[0], op.to[1] + shift[1])
         )
-        length = radius * abs(arc_angles(edge.start, op)[1])
-    t0 = _corner_trim(outline, index - 1 if index else len(outline.segments) - 1, offset, inward)
-    t1 = _corner_trim(outline, index, offset, inward)
+    cx, cy = arc_center(start, op)
+    # An arc bulging away from the Piece (clockwise with the Piece on its right) insets to a
+    # tighter circle.
+    radius = op.radius - offset * inward * (1 if op.clockwise else -1)
+    if radius <= 0:
+        return None
+    scale = radius / op.radius
+    a, b = start, op.to
+    return (cx + (a[0] - cx) * scale, cy + (a[1] - cy) * scale), ArcTo(
+        (cx + (b[0] - cx) * scale, cy + (b[1] - cy) * scale), radius, op.clockwise
+    )
+
+
+def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, float]:
+    """The named edge moved `offset` into the Piece and, unless closed, trimmed short of both
+    corners. Its segments meet smoothly, so their insets join end to end."""
+    outline = piece.loop_of(name)
+    edge = edge_path(outline, name)
+    inward = interior_side(piece, name)
+    ops: list[PathOp] = []
+    start: Point | None = None
+    current = edge.start
+    for op in edge.ops:
+        inset = _inset_op(current, op, offset, inward)
+        if inset is None:
+            return None, 0.0
+        start = start or inset[0]
+        ops.append(inset[1])
+        current = op.to
+    assert start is not None
+    full = Path(start, ops)
+    length = path_length(full)
+    if outline.edge_closed(name):
+        return full, length
+    first, last = outline.edge_span(name) or (0, 0)
+    before = first - 1 if first else len(outline.segments) - 1
+    t0 = _corner_trim(outline, before, offset, inward, at_start=True)
+    t1 = _corner_trim(outline, last, offset, inward, at_start=False)
     remaining = length - t0 - t1
     if remaining <= 0:
         return None, remaining
-    [full_op] = full.ops
-    end = point_along(full, length - t1)
-    trimmed = LineTo(end) if isinstance(full_op, LineTo) else replace(full_op, to=end)
-    return Path(point_along(full, t0), [trimmed]), remaining
-
-
-def point_along(path: Path, distance: float) -> Point:
-    [op] = path.ops
-    if isinstance(op, LineTo):
-        (ax, ay), (bx, by) = path.start, op.to
-        t = distance / math.dist(path.start, op.to)
-        return ax + t * (bx - ax), ay + t * (by - ay)
-    cx, cy = arc_center(path.start, op)
-    a0, sweep = arc_angles(path.start, op)
-    angle = a0 + math.copysign(distance / op.radius, sweep)
-    return cx + op.radius * math.cos(angle), cy + op.radius * math.sin(angle)
+    return sub_path(full, t0, length - t1), remaining
 
 
 def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
     stack = _stack_mm(design, seam)
     offset = seam.offset or default_offset(stack)
-    insets: list[tuple[str, str, Path | None, float]] = []
+    insets: list[tuple[str, str, Path | None, float, bool]] = []
     for ref in seam.edges:
-        outline = design.piece(ref.piece).outline
-        path, length = _inset_edge(outline, ref.edge, offset)
-        insets.append((ref.piece, ref.edge, path, length))
+        piece = design.piece(ref.piece)
+        path, length = _inset_edge(piece, ref.edge, offset)
+        closed = piece.loop_of(ref.edge).edge_closed(ref.edge)
+        insets.append((ref.piece, ref.edge, path, length, closed))
     # Every side gets the same hole count, chosen from the sides' mean length; each side spreads
-    # those holes evenly, so a slightly longer edge gets slightly wider spacing than the Pitch.
+    # those holes evenly over its own Stitch Line, so a longer side gets wider spacing. A closed
+    # side has a gap after its last hole too; with one, every side carries that many holes.
     count = 0
-    if all(path for _, _, path, _ in insets):
-        mean = sum(length for *_, length in insets) / len(insets)
-        count = max(2, round(mean / pitch) + 1)
+    if all(path for _, _, path, _, _ in insets):
+        gaps = max(1, round(sum(length for *_, length, _ in insets) / len(insets) / pitch))
+        count = gaps if any(closed for *_, closed in insets) else gaps + 1
     lines = tuple(
         StitchLine(
             piece,
             edge,
             path,
             length,
-            tuple(point_along(path, length * k / (count - 1)) for k in range(count))
+            closed,
+            tuple(
+                point_along(path, length * k / (count - (0 if closed else 1))) for k in range(count)
+            )
             if path
             else (),
         )
-        for piece, edge, path, length in insets
+        for piece, edge, path, length, closed in insets
     )
     return SeamLayout(seam, pitch, offset, stack, lines)
 

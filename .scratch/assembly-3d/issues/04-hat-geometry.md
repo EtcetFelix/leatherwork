@@ -4,9 +4,13 @@
 
 **Blocked by:** 02 (Research leather hat construction)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Pass/fail example Designs for every new or changed Check
-- [ ] Property test: hole counts match along curved multi-segment edges of equal length
-- [ ] GLOSSARY.md gains each new term (definition only)
-- [ ] Card holders unchanged (replay tests green)
+- [x] Pass/fail example Designs for every new or changed Check
+- [x] Property test: hole counts match along curved multi-segment edges of equal length
+- [x] GLOSSARY.md gains each new term (definition only)
+- [x] Card holders unchanged (replay tests green)
+
+## Comments
+
+Resolved: MVP construction = single-layer brim with a quadrarc head-opening cutout, crown side band developed flat (its two ends butt-joined), crown top, all three Seams `kind: butt`. Pitch vs strain: ADR 0004 (one Pitch; butt sides each within 5%, Provisional). Out of scope, filed as needs-triage: 09-13. Test hat generator: tests/hat.py.
