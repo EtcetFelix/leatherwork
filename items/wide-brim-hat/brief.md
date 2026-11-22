@@ -1,0 +1,21 @@
+# Brief
+
+An original wide-brim leather hat for my 57 cm head. Something I'd actually wear outdoors.
+
+## Pinned
+
+A three-Piece veg-tan wide-brim hat for a 57 cm (US 7 1/8) regular-oval head, worn outdoors in
+sun and light rain, whose brim reaches 100 mm over the neck at the back and only 70 mm at the
+front.
+
+## Assumptions (no one was available to answer clarifying questions)
+
+- Head shape: regular oval, length minus width 35 mm (research 05 §3.2 default); no head length
+  or width was given. The opening is 202.6 x 167.0 mm, 581.9 mm round.
+- Fit: the opening allows for a 1.2 mm leather sweatband plus half the 1.4 mm band
+  (C_open = 570 + 2 pi (1.2 + 0.7)), with no further ease (research 05 R2). The sweatband is
+  bought or cut separately and fitted last; it is not a Piece of this Design.
+- "Outdoors" means sun on the back of the neck while walking or working with the head down, and
+  wind: so a long back brim and a short front one, and a 5 oz firm brim that holds its shape.
+- Worn front to back the usual way: the back seam of the band and the longest brim sit at the back.
+- Hand-stitched with one 3.85 mm iron; no machine, no hardware, no chin cord.
