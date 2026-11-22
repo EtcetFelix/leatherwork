@@ -18,7 +18,7 @@
 #                         'bottom' (to the brim), 'top' (to the crown), 'left'/'right' (back seam).
 #   crown  178.6 x 143.0  3.5 oz medium veg-tan, the crown top: the opening oval inset 12 mm.
 # Seams in build order: back (band ends), crown (band top to crown), brim (band bottom to brim);
-# all butt Seams over 12.7 mm backing strips, baseball-stitched.
+# all butt Seams, baseball-stitched; back and brim over 12.7 mm backing strips, crown sewn inside out.
 #
 # Geometric reasoning (research 05 §3, §7):
 # - Head 570 mm. Opening C_open = 570 + 2 pi (1.2 sweatband + 0.7 half band) = 581.94 mm. The
@@ -35,7 +35,7 @@
 # - Brim 85 +/- 15 mm keeps every width inside the research's 64-100 mm range.
 # - Weights: band and crown 3.5 oz (research 05 §5 default 3-4 oz); brim one 5 oz layer, the
 #   wet-formed single brim of research 05 [H5]. Skive the brim's inner edge to half thickness for
-#   12.7 mm before butting it to the band (research 05 R13; the engine cannot state skiving yet).
+#   12.7 mm before butting it to the band (research 05 R13).
 name: neck-shade wide-brim hat
 material: {tannage: vegetable, weight_oz: 3.5, temper: medium}
 pieces:
