@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Every number cited or marked UNVERIFIED
-- [ ] Ends with the engine vocabulary a flat-pattern hat needs (cutouts, multi-segment edges, wrapped Pieces, which Seam joins) and the rules to encode, each with source or Provisional
+- [x] Every number cited or marked UNVERIFIED
+- [x] Ends with the engine vocabulary a flat-pattern hat needs (cutouts, multi-segment edges, wrapped Pieces, which Seam joins) and the rules to encode, each with source or Provisional
