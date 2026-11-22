@@ -4,6 +4,6 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Scores recorded in the Item folders; gaps ticketed
+- [x] Scores recorded in the Item folders; gaps ticketed

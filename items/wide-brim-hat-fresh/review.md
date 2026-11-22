@@ -28,3 +28,9 @@ Assumptions made without the requester (see `brief.md`): regular oval head; open
 - No Design field for head size or sweatband allowance, so the 581.9 mm opening is checked by hand.
 - Tiled Pieces print blank sheets when a Piece's bounding box is mostly empty (the unrotated band
   used 8 sheets, 2 blank); drawing the band chord-level cut it to 4.
+
+## Blind review, 2026-11-22
+
+An independent reviewer, shown only the files on disk and not this self-review, scored criteria 1-7: 5, 5, 4, 4, 4, 4, 4. Total 30/35, pass (every criterion 4 or more). Both hats from the same request tied at 30.
+
+Still left for the maker to guess, per the reviewer: how the punched holes are transferred from the paper Pattern, the backing strip's thickness and how a straight strip follows the oval brim join, and three techniques (soaking only the brim once stitched, tying off baseball-stitch runs, holding the unglued crown join while stitching).

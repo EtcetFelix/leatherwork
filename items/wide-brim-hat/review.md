@@ -29,3 +29,9 @@ Assumptions made without the requester (see `brief.md`): regular oval head; open
   checked by hand (issue 11).
 - The doubled brim (two layers flesh to flesh) can't be expressed (issue 10), so this Design uses
   the single wet-formed 5 oz brim.
+
+## Blind review, 2026-11-22
+
+An independent reviewer, shown only the files on disk and not this self-review, scored criteria 1-7: 4, 5, 4, 4, 5, 4, 4. Total 30/35, pass (every criterion 4 or more). Both hats from the same request tied at 30.
+
+Still left for the maker to guess, per the reviewer: how the punched holes are transferred from the paper Pattern, the backing strip's thickness and how a straight strip follows the oval brim join, and three techniques (soaking only the brim once stitched, tying off baseball-stitch runs, holding the unglued crown join while stitching).
