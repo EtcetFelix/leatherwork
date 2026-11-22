@@ -11,7 +11,7 @@ import itertools
 import math
 from dataclasses import dataclass
 
-from leatherwork.design import Design, Pocket
+from leatherwork.design import Design, Pocket, Point
 from leatherwork.geometry import edge_path, inward_normal
 from leatherwork.rules import (
     ID1_CARD_HEIGHT,
@@ -76,7 +76,22 @@ class _Room:
         return self.depths[fitting - 1] if fitting else 0.0
 
 
-def measure_pocket(design: Design, pocket: Pocket) -> PocketFit:
+@dataclass(frozen=True)
+class OpeningFrame:
+    """A Pocket's opening frame on its Piece, in that Piece's outline coordinates."""
+
+    origin: Point
+    across: Point
+    """Unit direction along the opening edge."""
+    inward: Point
+    """Unit direction away from the opening, into the Piece."""
+
+    def at(self, across: float, deep: float) -> Point:
+        (ox, oy), (ux, uy), (nx, ny) = self.origin, self.across, self.inward
+        return ox + ux * across + nx * deep, oy + uy * across + ny * deep
+
+
+def _room(design: Design, pocket: Pocket) -> tuple[OpeningFrame, _Room]:
     piece = design.piece(pocket.opening.piece)
     opening = edge_path(piece.outline, pocket.opening.edge)
     (ax, ay), (bx, by) = opening.start, opening.ops[-1].to
@@ -95,6 +110,19 @@ def measure_pocket(design: Design, pocket: Pocket) -> PocketFit:
     room = _Room(
         [((x - ax) * ux + (y - ay) * uy, (x - ax) * nx + (y - ay) * ny) for x, y in points]
     )
+    return OpeningFrame((ax, ay), (ux, uy), (nx, ny)), room
+
+
+def card_rest(design: Design, pocket: Pocket) -> tuple[OpeningFrame, Point]:
+    """Where the contents settle: (across, deep) of the cards' centre in the opening frame,
+    centred across the Pocket and resting on its bottom Stitch Line."""
+    frame, room = _room(design, pocket)
+    bottom = room.depth(ID1_CARD_WIDTH.value)
+    return frame, ((room.left + room.right) / 2, bottom - ID1_CARD_HEIGHT.value / 2)
+
+
+def measure_pocket(design: Design, pocket: Pocket) -> PocketFit:
+    _, room = _room(design, pocket)
     stack = pocket.contents.count * ID1_CARD_THICKNESS.value
     needed_width = (
         ID1_CARD_WIDTH.value + stack * POCKET_STACK_WIDTH.value + POCKET_CLEARANCE_WIDTH.value

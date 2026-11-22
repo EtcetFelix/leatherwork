@@ -124,21 +124,41 @@ def piece_drawings(design: Design) -> list[PieceDrawing]:
     return [_draw(piece, holes.get(piece.name, []), 0, 0) for piece in design.pieces]
 
 
-def render_svg(design: Design) -> str:
-    """Lay Pieces out left to right, each `MARGIN_MM` apart."""
-    layer_content: dict[str, list[str]] = {layer: [] for layer in LAYERS}
-    holes = holes_by_piece(design)
+@dataclass(frozen=True)
+class HideLayout:
+    """Where the Pattern lays each Piece: Design point (x, y) is drawn at (x + dx, y + dy)."""
+
+    offsets: dict[str, Point]
+    width: float
+    height: float
+
+
+def hide_layout(design: Design) -> HideLayout:
+    """Pieces left to right, each `MARGIN_MM` apart, their tops `MARGIN_MM` down."""
+    offsets: dict[str, Point] = {}
     cursor_x = MARGIN_MM
     tallest = 0.0
     for piece in design.pieces:
-        drawing = _draw(piece, holes.get(piece.name, []), cursor_x, MARGIN_MM)
+        min_x, min_y, max_x, max_y = path_bounds(outline_path(piece.outline))
+        offsets[piece.name] = (cursor_x - min_x, MARGIN_MM - min_y)
+        cursor_x += max_x - min_x + MARGIN_MM
+        tallest = max(tallest, max_y - min_y)
+    return HideLayout(offsets, cursor_x, tallest + 2 * MARGIN_MM)
+
+
+def render_svg(design: Design) -> str:
+    layer_content: dict[str, list[str]] = {layer: [] for layer in LAYERS}
+    holes = holes_by_piece(design)
+    layout = hide_layout(design)
+    for piece in design.pieces:
+        min_x, min_y, _, _ = path_bounds(outline_path(piece.outline))
+        dx, dy = layout.offsets[piece.name]
+        drawing = _draw(piece, holes.get(piece.name, []), min_x + dx, min_y + dy)
         for layer in LAYERS:
             layer_content[layer] += drawing.layers[layer]
-        cursor_x += drawing.width + MARGIN_MM
-        tallest = max(tallest, drawing.height)
 
-    width = fmt(cursor_x)
-    height = fmt(tallest + 2 * MARGIN_MM)
+    width = fmt(layout.width)
+    height = fmt(layout.height)
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg"'
