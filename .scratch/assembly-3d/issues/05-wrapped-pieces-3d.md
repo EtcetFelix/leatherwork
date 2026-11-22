@@ -4,8 +4,8 @@
 
 **Blocked by:** 03 (leatherwork animate), 04 (Engine vocabulary for hats)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Scene property test: a wrapped Piece's end edges meet within tolerance; its edge lengths are preserved by the bend
-- [ ] Animation shows flat → bent → joined
-- [ ] A Check fails a wrap whose end edges can't meet (different lengths)
+- [x] Scene property test: a wrapped Piece's end edges meet within tolerance; its edge lengths are preserved by the bend
+- [x] Animation shows flat → bent → joined
+- [x] A Check fails a wrap whose end edges can't meet (different lengths)
