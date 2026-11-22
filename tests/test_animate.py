@@ -1,0 +1,84 @@
+import json
+import struct
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from leatherwork.animate import AnimateError, animate_scene_file
+from tests.helpers import run_cli
+
+ITEMS = Path(__file__).parent.parent / "items"
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    width, height = struct.unpack(">II", path.read_bytes()[16:24])
+    return width, height
+
+
+def video_stream(path: Path) -> dict[str, str]:
+    probe = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height,duration",
+            "-of",
+            "json",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(probe.stdout)["streams"][0]
+
+
+def test_animate_writes_an_mp4_and_a_key_frame_strip(tmp_path: Path) -> None:
+    video = tmp_path / "assembly.mp4"
+    result = run_cli(
+        "animate",
+        ITEMS / "card-holder" / "design.yaml",
+        "-o",
+        video,
+        "--resolution",
+        "320x180",
+        "--frame-step",
+        "40",
+    )
+
+    assert result.code == 0, result.err
+    stream = video_stream(video)
+    assert (int(stream["width"]), int(stream["height"])) == (320, 180)
+    assert 8 <= float(stream["duration"]) <= 40
+    strip = tmp_path / "assembly-frames.png"
+    width, height = png_size(strip)
+    assert width >= 2 * 320
+    assert height >= 180
+
+
+def test_animate_without_blender_says_how_to_install_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    result = run_cli("animate", ITEMS / "card-holder" / "design.yaml", "-o", tmp_path / "a.mp4")
+
+    assert result.code == 3
+    assert "blender" in result.err.lower()
+    assert "install" in result.err.lower()
+    assert not (tmp_path / "a.mp4").exists()
+
+
+def test_an_assembled_form_the_renderer_does_not_know_is_an_error(tmp_path: Path) -> None:
+    scene_file = tmp_path / "scene.json"
+    assert run_cli("scene", ITEMS / "card-holder" / "design.yaml", "-o", scene_file).code == 0
+    scene = json.loads(scene_file.read_text())
+    scene["pieces"][0]["assembled"] = {"form": "wrap"}
+    scene_file.write_text(json.dumps(scene))
+
+    with pytest.raises(AnimateError, match="wrap"):
+        animate_scene_file(scene_file, tmp_path / "a.mp4", (320, 180), frame_step=40)

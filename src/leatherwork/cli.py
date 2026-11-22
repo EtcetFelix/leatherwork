@@ -1,14 +1,18 @@
-"""CLI: `leatherwork check|render|scene|schema`. The one seam tests and skill/MCP wrappers use.
+"""CLI: `leatherwork check|render|scene|animate|schema`. The one seam tests and skill/MCP
+wrappers use.
 
-Exit codes: 0 success, 1 a blocking Check failed, 2 the Design is invalid (or bad usage).
+Exit codes: 0 success, 1 a blocking Check failed, 2 the Design is invalid (or bad usage),
+3 animate could not render (Blender or ffmpeg missing or failed).
 """
 
 import argparse
 import json
 import sys
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
+from leatherwork.animate import AnimateError, animate_scene_file, strip_path
 from leatherwork.checks import CheckResult, blocking_failures, run_checks
 from leatherwork.design import DesignError, design_json_schema, load_design
 from leatherwork.renderers.build_sheet import render_build_sheet
@@ -17,6 +21,7 @@ from leatherwork.scene import SceneError, build_scene, scene_json_schema
 
 EXIT_CHECK_FAILED = 1
 EXIT_INVALID_DESIGN = 2
+EXIT_ANIMATE_FAILED = 3
 
 
 def _format_report(results: list[CheckResult]) -> str:
@@ -34,6 +39,21 @@ def _report_json(results: list[CheckResult]) -> str:
         "results": [asdict(r) for r in results],
     }
     return json.dumps(report, indent=2)
+
+
+def _resolution(text: str) -> tuple[int, int]:
+    width, sep, height = text.partition("x")
+    if not (sep and width.isdigit() and height.isdigit()):
+        raise argparse.ArgumentTypeError(f"expected WIDTHxHEIGHT, e.g. 1280x720, not {text!r}")
+    if int(width) % 2 or int(height) % 2:
+        raise argparse.ArgumentTypeError("WIDTH and HEIGHT must be even (H.264)")
+    return int(width), int(height)
+
+
+def _positive_int(text: str) -> int:
+    if not text.isdigit() or int(text) < 1:
+        raise argparse.ArgumentTypeError(f"expected a whole number of 1 or more, not {text!r}")
+    return int(text)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -57,6 +77,24 @@ def _parser() -> argparse.ArgumentParser:
     scene.add_argument("design", type=Path, nargs="?")
     scene.add_argument("-o", "--output", type=Path, help="scene JSON file to write")
     scene.add_argument("--schema", action="store_true", help="print the scene JSON Schema")
+
+    animate = commands.add_parser(
+        "animate",
+        help="render a Design's assembly with Blender into an MP4 and a key-frame strip",
+        description="Render the Item being assembled from its Pattern, with Blender headless, "
+        "to OUTPUT (MP4) plus <OUTPUT stem>-frames.png, one key frame per phase.",
+    )
+    animate.add_argument("design", type=Path)
+    animate.add_argument("-o", "--output", type=Path, required=True, help="MP4 file to write")
+    animate.add_argument(
+        "--resolution", type=_resolution, default=(1280, 720), help="WIDTHxHEIGHT, default 1280x720"
+    )
+    animate.add_argument(
+        "--frame-step",
+        type=_positive_int,
+        default=1,
+        help="render every Nth frame (a quick preview of the same duration), default 1",
+    )
 
     commands.add_parser("schema", help="print the Design JSON Schema")
     return parser
@@ -84,14 +122,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {error}", file=sys.stderr)
         return EXIT_INVALID_DESIGN
 
-    if args.command == "scene":
+    if args.command in ("scene", "animate"):
         try:
             scene = build_scene(design)
         except SceneError as exc:
             print(f"Cannot build the scene for {args.design}: {exc}", file=sys.stderr)
             return EXIT_INVALID_DESIGN
+        scene_json = scene.model_dump_json(indent=2) + "\n"
         output_file: Path = args.output
-        output_file.write_text(scene.model_dump_json(indent=2) + "\n")
+        if args.command == "scene":
+            output_file.write_text(scene_json)
+            return 0
+        with tempfile.TemporaryDirectory(prefix="leatherwork-scene-") as tmp:
+            scene_file = Path(tmp) / "scene.json"
+            scene_file.write_text(scene_json)
+            try:
+                animate_scene_file(scene_file, output_file, args.resolution, args.frame_step)
+            except AnimateError as exc:
+                print(f"Cannot animate {args.design}: {exc}", file=sys.stderr)
+                return EXIT_ANIMATE_FAILED
+        print(f"Wrote {output_file} and {strip_path(output_file)}")
         return 0
 
     pattern = render_pattern(design)
