@@ -15,9 +15,9 @@ Also fix what the reviewer found outside the score:
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Each of the four gaps closed in both hats' Build Sheets and, for orientation, on the Pattern (SVG and PDFs)
-- [ ] Hole totals equal between Build Sheet and scene, tested through the CLI
-- [ ] Card holders' outputs unchanged unless a shared fix requires it
-- [ ] Both hats re-rendered (out/ and assembly.mp4); mockup.md lists any new Provisional rules
+- [x] Each of the four gaps closed in both hats' Build Sheets and, for orientation, on the Pattern (SVG and PDFs)
+- [x] Hole totals equal between Build Sheet and scene, tested through the CLI
+- [x] Card holders' outputs unchanged unless a shared fix requires it
+- [x] Both hats re-rendered (out/ and assembly.mp4); mockup.md lists any new Provisional rules
