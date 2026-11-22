@@ -107,16 +107,16 @@ def test_generated_outlines_render_closed_true_size_and_deterministic(
         assert (first / "pattern.svg").read_bytes() == (second / "pattern.svg").read_bytes()
 
 
-def test_segments_can_be_named_as_edges_once_per_piece(tmp_path: Path) -> None:
+def test_an_edge_name_names_one_run_of_consecutive_segments(tmp_path: Path) -> None:
     named = HALF_ROUND_END.replace("[100, 0]}", "[100, 0], edge: top}").replace(
         "clockwise: true}", "clockwise: true, edge: end}"
     )
-    duplicated = named.replace("edge: end", "edge: top")
+    duplicated = named.replace("[0, 40]}", "[0, 40], edge: top}")
 
     assert run_cli("check", write_design(tmp_path, named)).code == 0
     result = run_cli("check", write_design(tmp_path, duplicated))
     assert result.code == 2
-    assert "segments.1.edge: 'top' is already the name of segments.0" in result.err
+    assert "segments.2.edge: 'top' is already the name of segments.0" in result.err
 
 
 def test_bezier_segments_are_rejected_with_a_reason(tmp_path: Path) -> None:

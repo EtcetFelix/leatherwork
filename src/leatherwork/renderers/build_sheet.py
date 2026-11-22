@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from leatherwork.construction import Step, construction_steps
 from leatherwork.design import Design, Material
 from leatherwork.estimate import estimate
-from leatherwork.geometry import area_mm2
+from leatherwork.geometry import piece_area_mm2
 from leatherwork.pockets import RULES as POCKET_RULES
 from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.numbers import number
@@ -13,6 +13,7 @@ from leatherwork.rules import (
     CUTTING_WASTE,
     HOLE_SPACING_TOLERANCE,
     OZ_TO_MM,
+    SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
     STITCH_OFFSET_PER_THICKNESS,
@@ -58,7 +59,7 @@ def _materials_section(design: Design) -> _Section:
     for piece in design.pieces:
         name = piece.name if piece.quantity == 1 else f"{piece.name} x{piece.quantity}"
         groups.setdefault(design.material_for(piece), []).append(
-            (name, area_mm2(piece.outline) * piece.quantity)
+            (name, piece_area_mm2(piece) * piece.quantity)
         )
     waste = 1 + CUTTING_WASTE.value / 100
     lines = [
@@ -118,11 +119,21 @@ def _stitching_section(design: Design) -> _Section | None:
             for run in stitch_runs(layouts)
         ),
     ]
+    butts = [layout.seam.name for layout in layouts if layout.seam.kind == "butt"]
+    if butts:
+        lines += [
+            "",
+            f"Butt Seams ({', '.join(butts)}) meet edge to edge and each side is punched on its "
+            "own. Round a curve their Stitch Lines differ in length, so each side spreads the "
+            f"same holes over its own line, within {number(SEAM_STRAIN_MAX.value)}% of the "
+            "Pitch; the Stitch Line column gives the longer side.",
+        ]
     rules = (
         STITCH_OFFSET_MIN,
         STITCH_OFFSET_MAX,
         STITCH_OFFSET_PER_THICKNESS,
         HOLE_SPACING_TOLERANCE,
+        *((SEAM_STRAIN_MAX,) if butts else ()),
         THREAD_PER_SEAM_LENGTH,
         THREAD_TAIL_PER_RUN,
     )

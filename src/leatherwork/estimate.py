@@ -38,12 +38,15 @@ class Estimate:
 
 
 def _edge_to_finish_mm(design: Design) -> float:
-    """Every Piece's outline, except that the edges stacked in a Seam are finished together,
-    once: only the longest of them counts."""
-    total = sum(path_length(outline_path(p.outline)) * p.quantity for p in design.pieces)
+    """Every Piece's outline and cutouts, except that the edges stacked in a Seam are finished
+    together, once: only the longest of them counts."""
+    total = sum(
+        path_length(outline_path(loop)) * p.quantity for p in design.pieces for loop in p.loops
+    )
     for seam in design.seams:
         lengths = [
-            path_length(edge_path(design.piece(e.piece).outline, e.edge)) for e in seam.edges
+            path_length(edge_path(design.piece(e.piece).loop_of(e.edge), e.edge))
+            for e in seam.edges
         ]
         total -= sum(lengths) - max(lengths)
     return total

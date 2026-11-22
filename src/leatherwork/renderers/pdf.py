@@ -18,13 +18,16 @@ from enum import Enum
 from leatherwork.design import Design, Pocket, Point, Seam
 from leatherwork.geometry import (
     ArcTo,
-    arc_angles,
     arc_center,
     bounds,
+    direction_along,
     edge_path,
+    interior_side,
     inward_normal,
     outline_path,
     path_bounds,
+    path_length,
+    point_along,
 )
 from leatherwork.renderers.numbers import number
 from leatherwork.renderers.svg import LAYERS, PieceDrawing, piece_drawings
@@ -440,20 +443,12 @@ def _drawing_ops(drawing: PieceDrawing) -> str:
 
 def _edge_middle(design: Design, piece_name: str, edge: str) -> tuple[Point, Point]:
     """Middle of a Piece's edge, relative to the Piece's top-left, and the unit normal into it."""
-    outline = design.piece(piece_name).outline
-    min_x, min_y, _, _ = path_bounds(outline_path(outline))
-    path = edge_path(outline, edge)
-    [op] = path.ops
-    (sx, sy), (ex, ey) = path.start, op.to
-    if isinstance(op, ArcTo):
-        cx, cy = arc_center(path.start, op)
-        a0, sweep = arc_angles(path.start, op)
-        mid = a0 + sweep / 2
-        mx, my = cx + op.radius * math.cos(mid), cy + op.radius * math.sin(mid)
-    else:
-        mx, my = (sx + ex) / 2, (sy + ey) / 2
-    length = math.dist((sx, sy), (ex, ey))
-    normal = inward_normal(outline, ((ex - sx) / length, (ey - sy) / length))
+    piece = design.piece(piece_name)
+    min_x, min_y, _, _ = path_bounds(outline_path(piece.outline))
+    path = edge_path(piece.loop_of(edge), edge)
+    half = path_length(path) / 2
+    mx, my = point_along(path, half)
+    normal = inward_normal(interior_side(piece, edge), direction_along(path, half))
     return (mx - min_x, my - min_y), normal
 
 

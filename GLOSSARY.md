@@ -20,9 +20,33 @@ _Avoid_: Template, layout, design
 One shape cut from leather.
 _Avoid_: Panel, part, component
 
+**Cutout**:
+A closed hole cut out of a Piece, such as a brim's head opening. Its edges are named like the outline's.
+_Avoid_: Hole (reserved for stitch holes), window, aperture
+
+**Edge**:
+A named run of a Piece's outline or Cutout: one segment, or consecutive segments that meet smoothly (an oval of arcs).
+_Avoid_: Side (the side of a Seam is the edge it stitches), segment (an edge may span several)
+
+**Closed Edge**:
+An Edge that runs all the way round its outline or Cutout, so it has no ends.
+_Avoid_: Loop, ring
+
 **Seam**:
 Two or more Piece edges joined by stitching.
 _Avoid_: Join, stitch line (a Seam has a stitch line; it is not one)
+
+**Stacked Seam**:
+A Seam whose edges lie on top of each other and are punched through together.
+_Avoid_: Lap seam (a lap is one kind of stacking)
+
+**Butt Seam**:
+A Seam whose edges meet edge to edge over a backing strip; each side is punched on its own and the stitches cross the meeting line.
+_Avoid_: Edge-to-edge seam, baseball seam (baseball is the stitch, not the Seam)
+
+**Strain**:
+How far one side of a Seam spaces its holes off the Pitch because its Stitch Line is longer or shorter than the other side's, as on curves (2πe round a closed curve).
+_Avoid_: Ease (leather has none), stretch
 
 **Brief**:
 The free-text request an Item is designed from, such as "minimalist card holder for 4–6 cards".

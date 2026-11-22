@@ -103,16 +103,17 @@ class PieceDrawing:
 
 
 def _draw(piece: Piece, holes: list[Point], x: float, y: float) -> PieceDrawing:
-    """The Piece with its bounding box's top-left at (x, y): outline on CUT, stitch holes on
-    SCORE, label on GUIDE."""
+    """The Piece with its bounding box's top-left at (x, y): outline and cutouts on CUT, stitch
+    holes on SCORE, label on GUIDE."""
     path = outline_path(piece.outline)
     min_x, min_y, max_x, max_y = path_bounds(path)
     dx, dy = x - min_x, y - min_y
     width, height = max_x - min_x, max_y - min_y
     layers: dict[str, list[str]] = {layer: [] for layer in LAYERS}
-    layers["CUT"].append(
-        f'    <path d="{_path_d(path, dx, dy)}" fill="none" stroke="#ff0000" stroke-width="0.1"/>'
-    )
+    layers["CUT"] += [
+        f'    <path d="{_path_d(cut, dx, dy)}" fill="none" stroke="#ff0000" stroke-width="0.1"/>'
+        for cut in [path, *(outline_path(cutout) for cutout in piece.cutouts)]
+    ]
     layers["SCORE"] += [_hole_mark(h, dx, dy) for h in holes]
     layers["GUIDE"] += _label(piece, x, y, width, height)
     return PieceDrawing(piece.name, width, height, layers)
