@@ -1,4 +1,4 @@
-"""CLI: `leatherwork check|render|schema`. The one seam tests and future skill/MCP wrappers use.
+"""CLI: `leatherwork check|render|scene|schema`. The one seam tests and skill/MCP wrappers use.
 
 Exit codes: 0 success, 1 a blocking Check failed, 2 the Design is invalid (or bad usage).
 """
@@ -13,6 +13,7 @@ from leatherwork.checks import CheckResult, blocking_failures, run_checks
 from leatherwork.design import DesignError, design_json_schema, load_design
 from leatherwork.renderers.build_sheet import render_build_sheet
 from leatherwork.renderers.pattern import render_pattern
+from leatherwork.scene import SceneError, build_scene, scene_json_schema
 
 EXIT_CHECK_FAILED = 1
 EXIT_INVALID_DESIGN = 2
@@ -47,16 +48,33 @@ def _parser() -> argparse.ArgumentParser:
     render.add_argument("design", type=Path)
     render.add_argument("-o", "--output", type=Path, required=True, help="output directory")
 
+    scene = commands.add_parser(
+        "scene",
+        help="write a Design's 3D assembly as JSON (pieces, poses, threads, contents)",
+        description="Write the Item's assembly, derived from its Design, as JSON. "
+        "Run with --schema for the JSON Schema of the output.",
+    )
+    scene.add_argument("design", type=Path, nargs="?")
+    scene.add_argument("-o", "--output", type=Path, help="scene JSON file to write")
+    scene.add_argument("--schema", action="store_true", help="print the scene JSON Schema")
+
     commands.add_parser("schema", help="print the Design JSON Schema")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
 
     if args.command == "schema":
         print(json.dumps(design_json_schema(), indent=2))
         return 0
+    if args.command == "scene":
+        if args.schema:
+            print(json.dumps(scene_json_schema(), indent=2))
+            return 0
+        if args.design is None or args.output is None:
+            parser.error("scene needs a Design and -o OUTPUT, or --schema")
 
     try:
         design = load_design(args.design)
@@ -65,6 +83,16 @@ def main(argv: list[str] | None = None) -> int:
         for error in exc.errors:
             print(f"  {error}", file=sys.stderr)
         return EXIT_INVALID_DESIGN
+
+    if args.command == "scene":
+        try:
+            scene = build_scene(design)
+        except SceneError as exc:
+            print(f"Cannot build the scene for {args.design}: {exc}", file=sys.stderr)
+            return EXIT_INVALID_DESIGN
+        output_file: Path = args.output
+        output_file.write_text(scene.model_dump_json(indent=2) + "\n")
+        return 0
 
     pattern = render_pattern(design)
     results = run_checks(pattern)
