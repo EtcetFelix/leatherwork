@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from leatherwork.geometry import (
     distance_to_path,
     edge_path,
+    interior_side,
     is_closed,
     outline_path,
     path_bounds,
@@ -19,8 +20,10 @@ from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
 from leatherwork.rules import STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
+from leatherwork.scene import SceneError, build_scene
 from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM, MEET_MM, PRINTED_SQUARE_MM
+from leatherwork.wrapping import end_ruling
 
 
 @dataclass(frozen=True)
@@ -118,25 +121,68 @@ def stitch_line_offset(pattern: Pattern) -> list[CheckResult]:
 
 
 def wrap_ends(pattern: Pattern) -> list[CheckResult]:
-    """A Wrapped Piece's two end edges are the same length, so they meet when it is bent round."""
+    """A Wrapped Piece's two end edges are the same length and square to the edge it stands on
+    (each runs straight up the band), so they meet along their length when it is bent round."""
     design = pattern.design
     results: list[CheckResult] = []
     for piece in design.pieces:
         seam = design.wrap_seam(piece.name)
         if seam is None:
             continue
-        lengths = [path_length(edge_path(piece.loop_of(r.edge), r.edge)) for r in seam.edges]
+        ends = [edge_path(piece.loop_of(r.edge), r.edge) for r in seam.edges]
+        lengths = [path_length(end) for end in ends]
         names = " and ".join(r.edge for r in seam.edges)
         measured = " and ".join(f"{length:.2f}" for length in lengths)
-        passed = abs(lengths[0] - lengths[1]) <= MEET_MM
         message = f"Piece '{piece.name}' wraps round Seam '{seam.name}': its end edges {names} "
-        message += (
-            f"meet ({measured} mm)"
-            if passed
-            else f"are {measured} mm long, so they can't meet; make them the same length"
-        )
+        bottoms = [
+            own
+            for other_seam in design.seams
+            if other_seam is not seam
+            for own in other_seam.edges
+            if own.piece == piece.name
+            and any(
+                ref.piece != piece.name
+                and design.piece(ref.piece).loop_of(ref.edge) is not design.piece(ref.piece).outline
+                for ref in other_seam.edges
+            )
+        ]
+        leans: list[tuple[str, float]] = []
+        if len(bottoms) == 1:
+            bottom = edge_path(piece.loop_of(bottoms[0].edge), bottoms[0].edge)
+            side = interior_side(piece, bottoms[0].edge)
+            leans = [
+                (ref.edge, end_ruling(bottom, side, end)[1])
+                for ref, end in zip(seam.edges, ends, strict=True)
+            ]
+        leaning = [(edge, lean) for edge, lean in leans if lean > MEET_MM]
+        if abs(lengths[0] - lengths[1]) > MEET_MM:
+            passed = False
+            message += f"are {measured} mm long, so they can't meet; make them the same length"
+        elif leaning:
+            passed = False
+            edge, lean = leaning[0]
+            message += (
+                f"can't meet along their length: '{edge}' strays {lean:.3f} mm off square to "
+                f"'{bottoms[0].edge}'; draw each end edge square to the edge the band stands on"
+            )
+        else:
+            passed = True
+            message += f"meet ({measured} mm)"
         results.append(CheckResult("wrap-ends", True, passed, message))
     return results
+
+
+def wrap_assembles(pattern: Pattern) -> list[CheckResult]:
+    """An Item with a Wrapped Piece builds its 3D assembly: every condition the scene refuses a
+    wrap for is reported here, so a Design that passes its Checks also animates."""
+    design = pattern.design
+    if not any(design.wrap_seam(piece.name) for piece in design.pieces):
+        return []
+    try:
+        build_scene(design)
+    except SceneError as exc:
+        return [CheckResult("wrap-assembles", True, False, f"The wrap can't be assembled: {exc}")]
+    return [CheckResult("wrap-assembles", True, True, "The wrap assembles in 3D")]
 
 
 def pocket_fit_check(pattern: Pattern) -> list[CheckResult]:
@@ -239,6 +285,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     seam_hole_count,
     stitch_line_offset,
     wrap_ends,
+    wrap_assembles,
     pocket_fit_check,
     mockup_sheet,
     test_square,

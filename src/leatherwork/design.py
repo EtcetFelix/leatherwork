@@ -53,7 +53,14 @@ class Arc(_Model):
     type: Literal["arc"]
     to: Point
     radius: float = Field(gt=0)
-    clockwise: bool
+    clockwise: bool = Field(
+        description=(
+            "Turning direction as drawn on the Pattern, where y grows DOWNWARDS (as in SVG). "
+            "This is the opposite of maths axes: an arc whose angle about its centre increases "
+            "(math counter-clockwise, e.g. from [1, 0] to [0, 1] about [0, 0]) is "
+            "`clockwise: true`, and a math clockwise arc is `clockwise: false`."
+        )
+    )
     edge: str | None = Field(default=None, min_length=1, description=EDGE_DESCRIPTION)
 
 

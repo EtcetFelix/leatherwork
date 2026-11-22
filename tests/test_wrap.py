@@ -3,6 +3,7 @@ brim's head opening and closed by the crown top."""
 
 import itertools
 import math
+import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -144,3 +145,56 @@ def test_a_wrap_whose_end_edges_differ_in_length_fails_its_check(tmp_path: Path)
     assert bad.code == 1
     assert "FAIL [blocking] wrap-ends: Piece 'band'" in bad.out
     assert "the same length" in bad.out
+
+
+ITEMS = Path(__file__).parent.parent / "items"
+
+
+def rounded(text: str, places: int) -> str:
+    """The Design with every coordinate and radius written to `places` decimals, as an agent
+    writing it by hand would."""
+    return re.sub(r"-?\d+\.\d+", lambda m: repr(round(float(m.group()), places)), text)
+
+
+def test_the_fresh_hats_band_written_to_3_decimals_still_wraps(tmp_path: Path) -> None:
+    text = rounded((ITEMS / "wide-brim-hat-fresh" / "design.yaml").read_text(), 3)
+    design = write_design(tmp_path, text)
+    assert run_cli("check", design).code == 0
+
+    result = run_cli("scene", design, "-o", tmp_path / "scene.json")
+
+    assert result.code == 0, result.err
+
+
+@settings(max_examples=25, deadline=None)
+@given(text=st.just(hat()) | hats(), places=st.integers(min_value=2, max_value=4))
+def test_a_hat_that_passes_its_checks_builds_a_scene(text: str, places: int) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        design = write_design(Path(tmp), rounded(text, places))
+        if run_cli("check", design).code != 0:
+            return
+
+        result = run_cli("scene", design, "-o", Path(tmp) / "scene.json")
+
+    assert result.code == 0, result.err
+
+
+def test_a_wrap_whose_end_edge_leans_off_square_fails_its_check(tmp_path: Path) -> None:
+    # The left end edge's top corner moves 0.5 mm along the top edge: same length, but it no
+    # longer runs straight up the band, so the ends can't meet along their length.
+    leaning = (
+        hat()
+        .replace(
+            "      start: [0.0, 0.0]\n",
+            "      start: [0.5, 0.0]\n",
+        )
+        .replace(
+            "        - {type: line, to: [0.0, 0.0], edge: left}\n",
+            "        - {type: line, to: [0.5, 0.0], edge: left}\n",
+        )
+    )
+    result = run_cli("check", write_design(tmp_path, leaning))
+
+    assert result.code == 1, result.out
+    assert "FAIL [blocking] wrap-ends: Piece 'band'" in result.out
+    assert "square" in result.out

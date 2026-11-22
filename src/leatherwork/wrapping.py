@@ -122,16 +122,37 @@ class Bend:
         samples = self._samples()
         return [self.at(*self.uv(p, samples)) for p in points]
 
-    def rulings(self, outline: list[Point]) -> list[tuple[float, float]]:
+    def rulings(self, outline: list[Point], ends: list[Path]) -> list[tuple[float, float]]:
         """(distance along the bottom edge, length) of rulings at most STEP_MM apart, from one
-        end edge to the other, each running up the band until it leaves `outline` (a closed
-        polygon)."""
+        end edge to the other. The first and last are the end edges themselves (`ends`, square
+        to the bottom edge: `end_ruling`); each one between runs up the band until it leaves
+        `outline` (a closed polygon)."""
+        reaches = sorted(end_ruling(self.bottom, self.side, end)[::2] for end in ends)
         n = max(2, math.ceil(self.length / STEP_MM))
-        return [
-            (u, _reach(outline, *self.frame(u)))
-            for k in range(n + 1)
-            for u in [self.length * k / n]
+        inner = [
+            (u, _reach(outline, *self.frame(u))) for k in range(1, n) for u in [self.length * k / n]
         ]
+        return [(0.0, reaches[0][1]), *inner, (self.length, reaches[-1][1])]
+
+
+def end_ruling(bottom: Path, side: int, end: Path) -> tuple[float, float, float]:
+    """For an end edge of a band standing on `bottom`: the distance along `bottom` of the end
+    it rises from (0 or its length), how far the edge strays sideways from the ruling there,
+    and how far up that ruling it reaches. The ends of a band meet along their length only
+    when each is that ruling, so its lean must be within MEET_MM."""
+    length = path_length(bottom)
+    end_points = (end.start, end.ops[-1].to)
+    at_start = min(math.dist(p, bottom.start) for p in end_points)
+    u = 0.0 if at_start <= min(math.dist(p, bottom.ops[-1].to) for p in end_points) else length
+    origin, ruling = point_along(bottom, u), inward_normal(side, direction_along(bottom, u))
+    n = max(2, math.ceil(path_length(end) / STEP_MM))
+    offsets = [
+        (q[0] - origin[0], q[1] - origin[1])
+        for k in range(n + 1)
+        for q in [point_along(end, path_length(end) * k / n)]
+    ]
+    lean = max(abs(ruling[0] * dy - ruling[1] * dx) for dx, dy in offsets)
+    return u, lean, max(_dot(d, ruling) for d in offsets)
 
 
 def _reach(polygon: list[Point], origin: Point, direction: Point) -> float:

@@ -479,7 +479,12 @@ def build_scene(design: Design) -> Scene:
         if name not in bends:
             return Flat(z=_r(z[name]))
         bend = bends[name]
-        rulings = bend.rulings(outlines[name])
+        band = design.piece(name)
+        ends = [edge_path(band.loop_of(ref.edge), ref.edge) for ref in wraps[name].edges]
+        try:
+            rulings = bend.rulings(outlines[name], ends)
+        except WrapError as exc:
+            raise SceneError(f"wrapped Piece '{name}' can't stand up: {exc}") from exc
         flat: list[tuple[Point, Point]] = []
         bent: list[tuple[Point3, Point3]] = []
         for u, length in rulings:
