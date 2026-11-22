@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] JSON schema documented in the command's help or a `--schema` flag
-- [ ] Property tests through the CLI: no two layers' height ranges overlap; every hole maps to a point on its Piece's top/bottom surface; hide positions match the Pattern SVG piece positions
-- [ ] Thread path visits each run's holes in run order, shared holes once
-- [ ] Both card holders export; output deterministic
+- [x] JSON schema documented in the command's help or a `--schema` flag
+- [x] Property tests through the CLI: no two layers' height ranges overlap; every hole maps to a point on its Piece's top/bottom surface; hide positions match the Pattern SVG piece positions
+- [x] Thread path visits each run's holes in run order, shared holes once
+- [x] Both card holders export; output deterministic
