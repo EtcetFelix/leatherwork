@@ -4,9 +4,9 @@
 
 **Blocked by:** 01 (Scene export for flat Items)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Blender script ships with the package and reads only the scene JSON
-- [ ] Both card holders render; key frames show every phase; the finished frame matches the Design (Layer Order, cards in Pockets, thread on the run)
-- [ ] Smoke test renders a few frames and checks the MP4 and strip exist with expected size/duration; clear error if Blender is missing
-- [ ] Runs in under ~3 minutes for a card holder at 1280x720
+- [x] Blender script ships with the package and reads only the scene JSON
+- [x] Both card holders render; key frames show every phase; the finished frame matches the Design (Layer Order, cards in Pockets, thread on the run)
+- [x] Smoke test renders a few frames and checks the MP4 and strip exist with expected size/duration; clear error if Blender is missing
+- [x] Runs in under ~3 minutes for a card holder at 1280x720
