@@ -1,0 +1,121 @@
+# Push-out card holder.
+#
+# What makes it original: the quick-access slot is on the back face, holds its card almost fully
+# enclosed, and is emptied from below through a thumb window. Typical minimalist card holders
+# make the quick slot the shortest, front-most pocket and leave its card standing 15-25 mm proud
+# so it can be pinched, which trades retention for access: the proud card is the one that rides
+# out in a trouser pocket. Here the rear Piece's mouth sits only about 1 mm below the card's top,
+# so nothing stands proud to snag, and a 23.6 mm round-topped window cut up into the rear's
+# bottom edge bares about 18 mm of the card's lower face and its bottom edge. One thumb in the
+# window pushes the card up until 18 mm or more stands out of the mouth, then the same hand pulls
+# it, one-handed, while the holder is still half in the pocket. The card is 85.6 mm wide and the
+# window 23.6 mm, so it cannot fall through; its ends rest on the stitching either side.
+#
+# Layout (all Pieces share one frame, mm, y grows downwards; the bottom edge is y = 64):
+#   rear   100 x 56   2 oz, the back face. Back wall of the quick slot (2 cards), with the
+#                     thumb window: 23.6 mm wide, 21.8 mm high, centred, sides x = 38.2 and 61.8.
+#   spine  100 x 64   3 oz firm, the stiff middle layer; divides the quick slot from the main
+#                     pocket and stands above both so neither stack's top is bare from the back.
+#   front  100 x 47   2 oz, the front face; front wall of the main pocket (4 cards, standing about
+#                     10 mm proud of the front's mouth for a pinch grip).
+# Layer Order back to front: rear, spine, front. 4 + 2 cards meets the Brief's 4-6. 100 x 64 mm
+# with 5 mm bottom corners slides into a front trouser pocket; commercial card wallets run about
+# 95-105 mm wide (docs/research/01 §2.6), and the extra height over a 62 mm holder covers more of
+# the main cards.
+#
+# Geometric reasoning:
+# - Where a shorter Piece's side ends, the taller Pieces' sides are split 3.2 mm (the Stitch Line
+#   offset) below its top, so every Seam joins edges of equal length: y = 11.2 for the rear
+#   (mouth y = 8) and y = 20.2 for the front (mouth y = 17).
+# - The window breaks the rear's bottom edge, so the bottom is three Seams: 'bottom left' and
+#   'bottom right' join all three layers, 'bottom mid' joins only spine and front (it closes the
+#   main pocket; under the window the quick card's bottom edge rests on that stitching too). The
+#   spine and front are split at x = 35 and 65, 3.2 mm outside the window, where the rear's
+#   Stitch Lines end; that makes every bottom Seam 30 mm, ten Pitches, at 100 mm wide.
+# - The quick slot's listed Seams leave the window's 23.6 mm gap; the window edges are cut and
+#   burnished, not stitched.
+# - The side 'lower' Seams space holes 2.98 mm, inside the 3 % allowance; the other Seams are
+#   whole Pitches. Mirror nothing: the window is centred, so the holder works in either hand.
+name: push-out card holder
+material: {tannage: vegetable, weight_oz: 2, temper: medium}
+layer_order: [rear, spine, front]
+pieces:
+  - name: rear
+    outline:
+      start: [0, 8]
+      segments:
+        - {type: line, to: [100, 8], corner_radius: 3, edge: mouth}
+        - {type: line, to: [100, 20.2], edge: right upper}
+        - {type: line, to: [100, 64], corner_radius: 5, edge: right lower}
+        - {type: line, to: [61.8, 64], edge: bottom right}
+        - {type: line, to: [61.8, 54]}
+        - {type: arc, to: [38.2, 54], radius: 11.8, clockwise: false}
+        - {type: line, to: [38.2, 64]}
+        - {type: line, to: [0, 64], corner_radius: 5, edge: bottom left}
+        - {type: line, to: [0, 20.2], edge: left lower}
+        - {type: line, to: [0, 8], corner_radius: 3, edge: left upper}
+  - name: spine
+    material: {tannage: vegetable, weight_oz: 3, temper: firm}
+    outline:
+      start: [0, 0]
+      segments:
+        - {type: line, to: [100, 0], corner_radius: 6}
+        - {type: line, to: [100, 11.2]}
+        - {type: line, to: [100, 20.2], edge: right upper}
+        - {type: line, to: [100, 64], corner_radius: 5, edge: right lower}
+        - {type: line, to: [65, 64], edge: bottom right}
+        - {type: line, to: [35, 64], edge: bottom mid}
+        - {type: line, to: [0, 64], corner_radius: 5, edge: bottom left}
+        - {type: line, to: [0, 20.2], edge: left lower}
+        - {type: line, to: [0, 11.2], edge: left upper}
+        - {type: line, to: [0, 0], corner_radius: 6}
+  - name: front
+    outline:
+      start: [0, 17]
+      segments:
+        - {type: line, to: [100, 17], corner_radius: 3, edge: mouth}
+        - {type: line, to: [100, 64], corner_radius: 5, edge: right}
+        - {type: line, to: [65, 64], edge: bottom right}
+        - {type: line, to: [35, 64], edge: bottom mid}
+        - {type: line, to: [0, 64], corner_radius: 5, edge: bottom left}
+        - {type: line, to: [0, 17], corner_radius: 3, edge: left}
+stitching:
+  pitch: 3.0
+  seams:
+    - name: left upper
+      edges: [{piece: rear, edge: left upper}, {piece: spine, edge: left upper}]
+    - name: left lower
+      edges:
+        - {piece: rear, edge: left lower}
+        - {piece: spine, edge: left lower}
+        - {piece: front, edge: left}
+    - name: bottom left
+      edges:
+        - {piece: rear, edge: bottom left}
+        - {piece: spine, edge: bottom left}
+        - {piece: front, edge: bottom left}
+    - name: bottom mid
+      edges: [{piece: spine, edge: bottom mid}, {piece: front, edge: bottom mid}]
+    - name: bottom right
+      edges:
+        - {piece: rear, edge: bottom right}
+        - {piece: spine, edge: bottom right}
+        - {piece: front, edge: bottom right}
+    - name: right lower
+      edges:
+        - {piece: rear, edge: right lower}
+        - {piece: spine, edge: right lower}
+        - {piece: front, edge: right}
+    - name: right upper
+      edges: [{piece: rear, edge: right upper}, {piece: spine, edge: right upper}]
+pockets:
+  - name: main
+    opening: {piece: front, edge: mouth}
+    seams: [left lower, bottom left, bottom mid, bottom right, right lower]
+    contents: {type: id-1-card, count: 4}
+    reveal: 13
+  - name: quick slot
+    opening: {piece: rear, edge: mouth}
+    seams: [left upper, left lower, bottom left, bottom right, right lower, right upper]
+    contents: {type: id-1-card, count: 2}
+    reveal: 4
