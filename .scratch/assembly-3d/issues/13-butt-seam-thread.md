@@ -4,4 +4,6 @@
 
 **Blocked by:** 04 (Engine vocabulary for hats)
 
-**Status:** needs-triage
+**Status:** resolved
+
+Decided: each butt Seam is its own stitching run (stitching.stitch_runs, which the scene also threads). No source gives a baseball-stitch thread allowance, so thread = 2 x (4 offsets + 1 Pitch) per stitch, a Provisional Value (BASEBALL_THREAD).

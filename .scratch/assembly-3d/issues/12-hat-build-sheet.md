@@ -4,10 +4,12 @@
 
 **Blocked by:** 04 (Engine vocabulary for hats)
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Found by the wide-brim hat run (ticket 07)
 
-- [ ] Steps a maker needs for a hat: skive the brim's butt edges, sew the crown inside out and turn it, wet-form the brim, fit the sweatband
-- [ ] Butt Seams are not glued-then-punched like stacked Seams
-- [ ] The Build Sheet's stitching runs agree with the animation (306 holes as "one run" vs three baseball-stitch runs)
+- [x] Steps a maker needs for a hat: skive the brim's butt edges, sew the crown inside out and turn it, wet-form the brim, fit the sweatband
+- [x] Butt Seams are not glued-then-punched like stacked Seams
+- [x] The Build Sheet's stitching runs agree with the animation (306 holes as "one run" vs three baseball-stitch runs)
+
+Not done here: R12 leather-weight warnings (a Check, not a Build Sheet step), R18 lacing spacing (no Design uses lacing), the optional hat band (no Design has one).
