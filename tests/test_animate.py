@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from leatherwork.animate import AnimateError, animate_scene_file
+from leatherwork.animate import AnimateError, animate_scene_file, render_frames
 from tests.helpers import run_cli
 
 ITEMS = Path(__file__).parent.parent / "items"
@@ -82,3 +82,24 @@ def test_an_assembled_form_the_renderer_does_not_know_is_an_error(tmp_path: Path
 
     with pytest.raises(AnimateError, match="wrap"):
         animate_scene_file(scene_file, tmp_path / "a.mp4", (320, 180), frame_step=40)
+
+
+def test_the_last_key_frames_show_the_finished_item_from_above_then_from_below(
+    tmp_path: Path,
+) -> None:
+    scene_file = tmp_path / "scene.json"
+    design = ITEMS / "card-holder-fresh" / "design.yaml"
+    assert run_cli("scene", design, "-o", scene_file).code == 0
+    top = max(
+        p["assembled"]["z"] + p["thickness"] for p in json.loads(scene_file.read_text())["pieces"]
+    )
+
+    render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
+
+    keys = json.loads((tmp_path / "keys.json").read_text())
+    assert len(keys) == len(list(tmp_path.glob("key_*.png")))
+    finished, back = keys[-2], keys[-1]
+    assert "Finished" in finished["caption"]
+    assert finished["camera"][2] > top
+    assert "back" in back["caption"]
+    assert back["camera"][2] < 0

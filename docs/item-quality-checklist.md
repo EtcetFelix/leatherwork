@@ -1,6 +1,6 @@
 # Item quality checklist
 
-Score each finished Item against these six criteria, 1 (poor) to 5 (excellent), with one line of
+Score each finished Item against these seven criteria, 1 (poor) to 5 (excellent), with one line of
 evidence each. An Item passes only if **every** criterion scores 4 or more. Record the scores in
 the Item's folder (`items/<slug>/review.md`).
 
@@ -12,7 +12,8 @@ the Item's folder (`items/<slug>/review.md`).
 | 4 | Build Sheet completeness and order | Materials, Stitching, Pockets, Tools, Steps and Rules used are present; steps follow the canonical order; a maker could build from it without the Design. | A missing section, out-of-order step, or a step the maker has to guess. |
 | 5 | Proportions and weights | Outer size, pocket room and leather weights sit inside the research ranges for the Item type, with any departure justified. | Sizes or weights outside the research ranges without a reason. |
 | 6 | Provisional Values flagged | Every Provisional Value the Design uses is flagged in the Build Sheet and listed in the Item's Mock-up notes for measuring. | A Provisional Value used silently, or missing from the Mock-up notes. |
+| 7 | 3D demonstration | `assembly.mp4` is rendered from the current Design; its key-frame strip shows every phase, and the finished Item matches the Pattern (Pieces, Layer Order, stitching, Pocket contents) with the original feature visible. | The MP4 is missing or stale, a phase is missing, or the finished Item differs from the Pattern or hides its original feature. |
 
 Reviewers: read `brief.md`, `design.yaml` (including its header note), `out/build-sheet.md` and
-view `out/pattern.svg` before scoring. Score against the Item, not against the engine's limits;
+view `out/pattern.svg` and `assembly-frames.png` before scoring. Score against the Item, not against the engine's limits;
 note engine limits separately.

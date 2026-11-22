@@ -1,6 +1,6 @@
 ---
 name: design-leather-item
-description: Design an original leather Item (wallet, card holder, pouch, cover…) from a Brief and render its true-scale Pattern and Build Sheet with the leatherwork engine. Use when someone describes a leather item they want designed, asks for a leather pattern, or wants to iterate on a Design in items/.
+description: Design an original leather Item (wallet, card holder, pouch, cover…) from a Brief and render its true-scale Pattern, Build Sheet and 3D assembly animation with the leatherwork engine. Use when someone describes a leather item they want designed, asks for a leather pattern, or wants to iterate on a Design in items/.
 ---
 
 # Design a leather Item
@@ -23,8 +23,10 @@ Worked example to copy the shape of: `items/card-holder/` (brief, design with he
 
 6. **Render and look.** `uv run leatherwork render items/<slug>/design.yaml -o items/<slug>/out`. Convert the PDFs to PNG outside the repo (`pdftoppm -r 60 -png`) and view every page with the Read tool, then read `out/build-sheet.md` as the maker would. Done when nothing overlaps a cut line, proportions look right, and every Build Sheet step is unambiguous; otherwise return to step 4.
 
-7. **Write the Mock-up notes.** `items/<slug>/mockup.md`: one row for every line marked Provisional under "Rules used" in this Item's freshly rendered Build Sheet (build the list from that file, not from another Item's notes), plus any research value marked UNVERIFIED you relied on, each with how to measure it and an empty Measured column. Done when the row count matches the Provisional lines.
+7. **Animate and look.** Preview with `uv run leatherwork animate items/<slug>/design.yaml -o items/<slug>/assembly.mp4 --frame-step 10` (about 25 s), view `items/<slug>/assembly-frames.png` with the Read tool, then re-run without `--frame-step` for the hand-over MP4 (a few minutes). The strip holds one key frame per phase, ending on the finished Item from above and then turned over. A wrong-looking assembly is a Design fault: return to step 4. Done when the final full render's strip shows every phase and the finished Item matches the Design, its original feature visible on the face where it sits.
 
-8. **Review against the checklist.** Score the Item with `docs/item-quality-checklist.md` into `items/<slug>/review.md`. Done when every criterion scores 4 or more with one line of evidence each; a lower score sends you back to the step it points at.
+8. **Write the Mock-up notes.** `items/<slug>/mockup.md`: one row for every line marked Provisional under "Rules used" in this Item's freshly rendered Build Sheet (build the list from that file, not from another Item's notes), plus any research value marked UNVERIFIED you relied on, each with how to measure it and an empty Measured column. Done when the row count matches the Provisional lines.
 
-9. **Hand over.** Tell the user the one-line Brief, the original feature, the outer size, Check results, and that the cardstock Mock-up (print, verify the test squares, build, measure) comes before cutting leather.
+9. **Review against the checklist.** Score the Item with `docs/item-quality-checklist.md` into `items/<slug>/review.md`. Done when every criterion scores 4 or more with one line of evidence each; a lower score sends you back to the step it points at.
+
+10. **Hand over.** Tell the user the one-line Brief, the original feature, the outer size, Check results, the path to `items/<slug>/assembly.mp4`, and that the cardstock Mock-up (print, verify the test squares, build, measure) comes before cutting leather.

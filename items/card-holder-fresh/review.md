@@ -15,6 +15,7 @@ front pocket; either hand, so the feature is centred rather than handed.
 | 4 | Build Sheet completeness and order | 4 | All sections present in canonical order. Step 3 finishes only the two mouths; the thumb window's edges fall to step 8, after assembly, where their inside bevel faces the quick card. Finishing them in step 3 is better, but the Build Sheet cannot say so (engine limit, below). |
 | 5 | Proportions and weights | 4 | 100 mm wide sits in the 95-105 mm commercial range; 64 mm tall is 2 mm over a typical 62 mm holder, justified by covering more of the main cards; 3 oz spine / 2 oz faces in the 2-4 oz / 1.5-2.5 oz defaults, which are UNVERIFIED in the research. |
 | 6 | Provisional Values flagged | 5 | Build Sheet flags all eleven Provisional Values and both provisional steps; `mockup.md` lists each with a blank Measured column, plus the UNVERIFIED design assumptions and the window's push-out test. |
+| 7 | 3D demonstration | 4 | `assembly.mp4` is rendered from the current Design. `assembly-frames.png` shows all eight phases: rear, spine, front in Layer Order, one 65-hole run, 4 + 2 cards. The turned-over key frame shows the thumb window baring the quick card; the original feature sits on the rear face. The thread is drawn on the top face only, and the back view is framed slightly high. |
 
 ## Engine limits noticed (not scored)
 

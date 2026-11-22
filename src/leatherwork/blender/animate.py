@@ -3,9 +3,10 @@
 Usage: blender -b --factory-startup --python animate.py -- <scene.json> <out_dir> <WxH> <step>
 
 Reads only the scene JSON (`leatherwork scene --schema`); every position comes from it. Writes
-out_dir/frame_NNNN.png (every <step>th frame) and out_dir/key_NN.png (the last frame of each
-phase). Runs inside Blender's Python, so it is outside pyright's include; keep logic here to
-placing what the scene says, and compute geometry in the engine.
+out_dir/frame_NNNN.png (every <step>th frame), out_dir/key_NN.png (the last frame of each
+phase) and out_dir/keys.json (per key frame: caption, camera position in mm). Runs inside
+Blender's Python, so it is outside pyright's include; keep logic here to placing what the scene
+says, and compute geometry in the engine.
 """
 
 import json
@@ -217,6 +218,8 @@ def main():
         loaded = ", ".join(f"{pocket} {n}" for pocket, n in counts.items())
         t_contents = t.add(f"Load the {noun}: {loaded}", 8 * len(contents) + 25)
     t_finish = t.add(f"Finished: {scene_data['name']}", 60)
+    # A feature can sit on any face (a thumb window in the rear layer), so the camera ends under it.
+    t_back = t.add(f"Turned over: the back of the {scene_data['name']}", 60)
 
     scene = bpy.context.scene
     for obj in list(bpy.data.objects):
@@ -359,7 +362,10 @@ def main():
         (t_assemble + 40, ((10 * k, -17 * k, 15 * k), (0, 0, top / 2))),
         (t_stitch or t_assemble + 60, ((7 * k, -11 * k, 9 * k), (0, 0.3 * k, top / 2))),
         (t_contents or t_finish, ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))),
-        (t.end, ((-10 * k, -7 * k, 8 * k), (0, 0.5 * k, top / 2))),
+        (t_back - 1, ((-10 * k, -7 * k, 8 * k), (0, 0.5 * k, top / 2))),
+        (t_back + 25, ((-14 * k, -10 * k, top / 2), (0, 0.5 * k, top / 2))),
+        (t.end - 15, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),
+        (t.end, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),
     ]
     for frame, (location, aim) in sorted(shots, key=lambda s: s[0]):
         key(cam, "location", frame, location)
@@ -384,6 +390,8 @@ def main():
     fill.data.size = 30
     fill.location = (-15, -10, 25)
     fill.constraints.new("TRACK_TO").target = target
+    key(fill, "location", t_back, Vector((-15, -10, 25)))
+    key(fill, "location", t.end - 15, Vector((-15, -10, -25)))
     scene.world = scene.world or bpy.data.worlds.new("world")
     if hasattr(scene.world, "use_nodes"):
         scene.world.use_nodes = True
@@ -402,10 +410,18 @@ def main():
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(out_dir / "frame_")
     bpy.ops.render.render(animation=True)
-    for n, (_, last, _) in enumerate(t.phases, start=1):
+    keys = []
+    for n, (_, last, caption) in enumerate(t.phases, start=1):
         scene.frame_set(last)
         scene.render.filepath = str(out_dir / f"key_{n:02d}.png")
         bpy.ops.render.render(write_still=True)
+        keys.append(
+            {
+                "caption": caption,
+                "camera": list(cam.matrix_world.translation / S),
+            }
+        )
+    (out_dir / "keys.json").write_text(json.dumps(keys, indent=2))
 
 
 main()

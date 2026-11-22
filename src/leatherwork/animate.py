@@ -45,32 +45,43 @@ def _run(command: list[str], what: str) -> None:
         raise AnimateError(f"{what} failed (exit {done.returncode}):\n{tail}")
 
 
+def render_frames(
+    scene_file: Path, out_dir: Path, resolution: tuple[int, int], frame_step: int = 1
+) -> None:
+    """Render `scene_file` with Blender into `out_dir`: frame_NNNN.png every `frame_step` frames,
+    key_NN.png per phase and keys.json (each key frame's caption and camera position in mm,
+    the assembled Item's centre at x = y = 0, its bottom face at z = 0)."""
+    width, height = resolution
+    _run(
+        [
+            _tool("blender"),
+            "--background",
+            "--factory-startup",
+            "--python-exit-code",
+            "1",
+            "--python",
+            str(BLENDER_SCRIPT),
+            "--",
+            str(scene_file),
+            str(out_dir),
+            f"{width}x{height}",
+            str(frame_step),
+        ],
+        "Blender",
+    )
+
+
 def animate_scene_file(
     scene_file: Path, video: Path, resolution: tuple[int, int], frame_step: int = 1
 ) -> None:
     """Render `scene_file` to `video` (MP4) and its key-frame strip. `frame_step` renders every
     Nth frame and holds each for N frames, so a quick preview keeps the full duration."""
-    blender, ffmpeg = _tool("blender"), _tool("ffmpeg")
-    width, height = resolution
+    _tool("blender")
+    ffmpeg = _tool("ffmpeg")
+    width, _ = resolution
     with tempfile.TemporaryDirectory(prefix="leatherwork-animate-") as tmp:
         frames = Path(tmp)
-        _run(
-            [
-                blender,
-                "--background",
-                "--factory-startup",
-                "--python-exit-code",
-                "1",
-                "--python",
-                str(BLENDER_SCRIPT),
-                "--",
-                str(scene_file),
-                str(frames),
-                f"{width}x{height}",
-                str(frame_step),
-            ],
-            "Blender",
-        )
+        render_frames(scene_file, frames, resolution, frame_step)
         keys = sorted(frames.glob("key_*.png"))
         if not keys:
             raise AnimateError("Blender wrote no key frames")
