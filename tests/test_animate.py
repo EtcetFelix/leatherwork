@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from leatherwork.animate import AnimateError, animate_scene_file, render_frames
-from tests.helpers import run_cli
+from tests.hat import hat
+from tests.helpers import run_cli, write_design
 
 ITEMS = Path(__file__).parent.parent / "items"
 
@@ -77,10 +78,10 @@ def test_an_assembled_form_the_renderer_does_not_know_is_an_error(tmp_path: Path
     scene_file = tmp_path / "scene.json"
     assert run_cli("scene", ITEMS / "card-holder" / "design.yaml", "-o", scene_file).code == 0
     scene = json.loads(scene_file.read_text())
-    scene["pieces"][0]["assembled"] = {"form": "wrap"}
+    scene["pieces"][0]["assembled"] = {"form": "origami"}
     scene_file.write_text(json.dumps(scene))
 
-    with pytest.raises(AnimateError, match="wrap"):
+    with pytest.raises(AnimateError, match="origami"):
         animate_scene_file(scene_file, tmp_path / "a.mp4", (320, 180), frame_step=40)
 
 
@@ -103,3 +104,17 @@ def test_the_last_key_frames_show_the_finished_item_from_above_then_from_below(
     assert finished["camera"][2] > top
     assert "back" in back["caption"]
     assert back["camera"][2] < 0
+
+
+def test_a_hat_animates_its_band_bending_round_between_cutting_and_stitching(
+    tmp_path: Path,
+) -> None:
+    scene_file = tmp_path / "scene.json"
+    assert run_cli("scene", write_design(tmp_path, hat()), "-o", scene_file).code == 0
+
+    render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
+
+    captions = [k["caption"] for k in json.loads((tmp_path / "keys.json").read_text())]
+    assert "Cut out brim, band, crown" in captions[1]
+    assert "Bend band round until its ends meet; join brim, band, crown" in captions[3]
+    assert "Baseball stitch 3 runs (28, 129, 150 holes)" in captions[4]

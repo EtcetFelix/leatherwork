@@ -7,12 +7,23 @@ assembled, so a Seam's holes line up through the stack.
 """
 
 import math
+from collections.abc import Callable
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from leatherwork.design import Design, Material, Piece, Point
-from leatherwork.geometry import ArcTo, arc_angles, arc_center, outline_path
+from leatherwork.design import Design, EdgeRef, Material, Outline, Point, Seam
+from leatherwork.geometry import (
+    ArcTo,
+    arc_angles,
+    arc_center,
+    edge_path,
+    interior_side,
+    outline_path,
+    path_length,
+    point_along,
+    reversed_path,
+)
 from leatherwork.pockets import card_rest
 from leatherwork.renderers.svg import hide_layout
 from leatherwork.rules import ID1_CARD_HEIGHT, ID1_CARD_THICKNESS, ID1_CARD_WIDTH, OZ_TO_MM
@@ -23,7 +34,8 @@ from leatherwork.stitching import (
     seam_layouts,
     stitch_runs,
 )
-from leatherwork.tolerances import LENGTH_MM
+from leatherwork.tolerances import LENGTH_MM, MEET_MM
+from leatherwork.wrapping import STEP_MM, Bend, WrapError
 
 Point3 = tuple[float, float, float]
 
@@ -59,12 +71,32 @@ class Flat(_Model):
     z: float = Field(description="Height of the Piece's bottom face in mm.")
 
 
+class Wrapped(_Model):
+    """Bent round until its end edges meet, standing in the Cutout its bottom edge is joined
+    to (`leatherwork.wrapping`). The bent band is a strip of straight rulings, each running up
+    from its bottom edge; `flat` and `bent` list the same rulings, from one end edge to the
+    other, so a renderer can bend the flat strip into place."""
+
+    form: Literal["wrap"] = "wrap"
+    ends: tuple[str, str] = Field(description="The two end edges that meet, closing the band.")
+    flat: list[tuple[Point, Point]] = Field(
+        description="Each ruling's bottom and top end on the flat Piece, in the Design frame."
+    )
+    bent: list[tuple[Point3, Point3]] = Field(
+        description="The same rulings bent, in the world, on the Piece's mid-surface."
+    )
+    holes: list[Point3] = Field(
+        description="The Piece's holes bent, in the world, on its mid-surface, in `holes` order."
+    )
+
+
 class ScenePiece(_Model):
     name: str
     outline: list[Point] = Field(
         description="Closed cut outline as a polygon in the Design frame; arcs sampled, "
         "the start point not repeated."
     )
+    cutouts: list[list[Point]] = Field(description="Each Cutout as a polygon, like `outline`.")
     holes: list[Point] = Field(description="Stitch hole centres in the Design frame.")
     thickness: float
     colour: Point3 = Field(description="Linear RGB, 0-1, from the tannage and weight.")
@@ -72,7 +104,9 @@ class ScenePiece(_Model):
         description="Where the Pattern draws the Piece on the hide: Design point (x, y) is at "
         "(x + dx, y + dy) on the Pattern SVG page."
     )
-    assembled: Flat = Field(description="The Piece's pose in the finished Item, by `form`.")
+    assembled: Flat | Wrapped = Field(
+        discriminator="form", description="The Piece's pose in the finished Item, by `form`."
+    )
 
 
 class SceneRun(_Model):
@@ -80,6 +114,10 @@ class SceneRun(_Model):
 
     name: str
     seams: list[str]
+    stitch: Literal["saddle", "baseball"] = Field(
+        description="saddle: through stacked layers. baseball: across a butt Seam's join, "
+        "alternating sides, so `front` zigzags over it."
+    )
     front: list[Point3] = Field(description="Thread on the top face of each hole's top layer.")
     back: list[Point3] = Field(description="Thread on the bottom face of each hole's bottom layer.")
 
@@ -128,8 +166,8 @@ def _world(point: Point, z: float) -> Point3:
     return _p3(point[0], -point[1], z)
 
 
-def _sampled_outline(piece: Piece) -> list[Point]:
-    path = outline_path(piece.outline)
+def _sampled(outline: Outline) -> list[Point]:
+    path = outline_path(outline)
     points, current = [path.start], path.start
     for op in path.ops:
         if isinstance(op, ArcTo):
@@ -147,7 +185,7 @@ def _sampled_outline(piece: Piece) -> list[Point]:
         current = op.to
     if math.dist(points[0], points[-1]) <= LENGTH_MM:
         points.pop()
-    return [_p(p) for p in points]
+    return points
 
 
 def _colour(material: Material) -> Point3:
@@ -169,18 +207,118 @@ def _materials(design: Design) -> dict[str, Material]:
 def _layer_order(design: Design) -> list[str]:
     if design.layer_order is None:
         raise SceneError("the Design has no layer_order; list every Piece, back to front")
-    for piece in design.pieces:
-        if piece.cutouts:
-            raise SceneError(
-                f"Piece '{piece.name}' has cutouts; the scene stacks only whole Pieces"
-            )
     for seam in design.seams:
         if seam.kind == "butt":
             raise SceneError(
-                f"Seam '{seam.name}' is a butt Seam; the scene only stacks Pieces, so it can't "
-                "lay edges side by side"
+                f"Seam '{seam.name}' butt-joins flat Pieces; the scene lays butt Seams only "
+                "round a wrapped Piece (one a Seam joins to itself), and stacks the rest"
             )
     return design.layer_order
+
+
+def _wrapped_assembly(
+    design: Design, wraps: dict[str, Seam], thickness: dict[str, float]
+) -> tuple[dict[str, float], dict[str, Bend]]:
+    """Each flat Piece's bottom-face height and each wrapped Piece's Bend. A wrapped Piece
+    stands in the one Cutout it is butt-joined to (that Piece lies at z = 0, the band's bottom
+    edge at its mid-thickness); a flat Piece joined to another of its edges lies on that edge
+    once it is bent."""
+    if design.pockets:
+        raise SceneError("the scene places Pockets only between stacked layers, not on a wrap")
+    for seam in design.seams:
+        if seam.kind != "butt":
+            raise SceneError(
+                f"Seam '{seam.name}' is stacked; on an Item with a wrapped Piece the scene lays "
+                "only butt Seams (set kind: butt)"
+            )
+    z: dict[str, float] = {}
+    bends: dict[str, Bend] = {}
+    for name, ends in wraps.items():
+        band = design.piece(name)
+        bases: list[tuple[EdgeRef, EdgeRef]] = []
+        carried: list[tuple[EdgeRef, EdgeRef]] = []
+        for seam in design.seams:
+            if seam is ends or all(ref.piece != name for ref in seam.edges):
+                continue
+            others = [ref for ref in seam.edges if ref.piece != name]
+            if len(seam.edges) != 2 or len(others) != 1 or others[0].piece in wraps:
+                raise SceneError(
+                    f"Seam '{seam.name}' joins wrapped Piece '{name}' to more than one flat "
+                    "Piece; join each of its edges to one flat Piece"
+                )
+            own = next(ref for ref in seam.edges if ref.piece == name)
+            other = design.piece(others[0].piece)
+            on_cutout = other.loop_of(others[0].edge) is not other.outline
+            (bases if on_cutout else carried).append((own, others[0]))
+        if len(bases) != 1 or not design.piece(bases[0][1].piece).loop_of(
+            bases[0][1].edge
+        ).edge_closed(bases[0][1].edge):
+            raise SceneError(
+                f"wrapped Piece '{name}' must stand in one Cutout: butt-join one of its edges to "
+                "a Cutout's Closed Edge (a brim's head opening)"
+            )
+        own, ref = bases[0]
+        base = design.piece(ref.piece)
+        side = interior_side(band, own.edge)
+        base_path = edge_path(base.loop_of(ref.edge), ref.edge)
+        if -interior_side(base, ref.edge) != side:
+            base_path = reversed_path(base_path)
+        bend = Bend(
+            edge_path(band.loop_of(own.edge), own.edge), side, base_path, thickness[ref.piece] / 2
+        )
+        try:
+            bend.check()
+        except WrapError as exc:
+            raise SceneError(f"wrapped Piece '{name}' can't stand up: {exc}") from exc
+        z[ref.piece] = 0.0
+        bends[name] = bend
+        for own, ref in carried:
+            path = edge_path(band.loop_of(own.edge), own.edge)
+            n = max(2, math.ceil(path_length(path) / STEP_MM))
+            along = [point_along(path, path_length(path) * k / n) for k in range(n + 1)]
+            heights = [point[2] for point, _ in bend.place(along)]
+            if max(heights) - min(heights) > MEET_MM:
+                raise SceneError(
+                    f"edge '{own.edge}' of wrapped Piece '{name}' is not level once bent, so "
+                    f"Piece '{ref.piece}' can't lie flat on it"
+                )
+            z[ref.piece] = sum(heights) / len(heights) - thickness[ref.piece] / 2
+    for piece in design.pieces:
+        if piece.name not in z and piece.name not in bends:
+            raise SceneError(
+                f"Piece '{piece.name}' is not joined to a wrapped Piece, so the scene can't "
+                "place it; butt-join it to one"
+            )
+    return z, bends
+
+
+Faces = list[tuple[Point3, Point3]]
+"""Per stitch hole: where the thread passes it on the Piece's outer face, and its inner face."""
+
+
+def _baseball(layout: SeamLayout, faces: dict[str, Callable[[list[Point]], Faces]]) -> SceneRun:
+    """A butt Seam's thread: across the join from each hole on one side to its partner on the
+    other, then on to the next hole. Partners are the closest pairing in hole order."""
+    a, b = layout.lines
+    on_a, on_b = faces[a.piece](list(a.holes)), faces[b.piece](list(b.holes))
+    n = len(on_b)
+    pairings = [
+        [order[(k + shift) % n] for k in range(n)]
+        for order in (on_b, on_b[::-1])
+        for shift in (range(n) if a.closed or b.closed else [0])
+    ]
+    partners = min(
+        pairings,
+        key=lambda pairs: sum(math.dist(p[0], q[0]) for p, q in zip(on_a, pairs, strict=True)),
+    )
+    hops = [hole for pair in zip(on_a, partners, strict=True) for hole in pair]
+    return SceneRun(
+        name=layout.seam.name,
+        seams=[layout.seam.name],
+        stitch="baseball",
+        front=[_p3(*f) for f, _ in hops],
+        back=[_p3(*k) for _, k in hops],
+    )
 
 
 def _pocket_gaps(design: Design, order: list[str]) -> list[tuple[int, int]]:
@@ -243,15 +381,16 @@ def _thread(
     return front, back
 
 
-def build_scene(design: Design) -> Scene:
-    materials = _materials(design)
+def _stacked_assembly(
+    design: Design, layouts: list[SeamLayout], thickness: dict[str, float]
+) -> tuple[dict[str, float], list[SceneRun], list[SceneContent]]:
+    """Every Piece flat in its Layer Order: bottom-face heights, saddle-stitch runs, cards."""
     order = _layer_order(design)
     gaps = _pocket_gaps(design, order)
     card = ID1_CARD_THICKNESS.value
     gap_after: dict[int, float] = {}
     for pocket, (below, _) in zip(design.pockets, gaps, strict=True):
         gap_after[below] = gap_after.get(below, 0.0) + pocket.contents.count * card
-    thickness = {name: m.weight_oz * OZ_TO_MM.value for name, m in materials.items()}
     z: dict[str, float] = {}
     height = 0.0
     for i, name in enumerate(order):
@@ -259,28 +398,6 @@ def build_scene(design: Design) -> Scene:
         height += thickness[name] + gap_after.get(i, 0.0)
     top = {name: z[name] + thickness[name] for name in order}
     rank = {name: i for i, name in enumerate(order)}
-
-    layouts = seam_layouts(design)
-    for layout in layouts:
-        if not layout.stitchable:
-            raise SceneError(
-                f"Seam '{layout.seam.name}' is too short to stitch; `leatherwork check` says why"
-            )
-    holes = holes_by_piece(design)
-
-    hide = hide_layout(design)
-    pieces = [
-        ScenePiece(
-            name=piece.name,
-            outline=_sampled_outline(piece),
-            holes=[_p(h) for h in holes.get(piece.name, [])],
-            thickness=_r(thickness[piece.name]),
-            colour=_colour(materials[piece.name]),
-            hide_offset=_p(hide.offsets[piece.name]),
-            assembled=Flat(z=_r(z[piece.name])),
-        )
-        for piece in design.pieces
-    ]
     runs: list[SceneRun] = []
     for run in stitch_runs(layouts):
         front, back = _thread(run.layouts, rank, z, top)
@@ -288,6 +405,7 @@ def build_scene(design: Design) -> Scene:
             SceneRun(
                 name=run.name,
                 seams=[lay.seam.name for lay in run.layouts],
+                stitch="saddle",
                 front=front,
                 back=back,
             )
@@ -308,6 +426,88 @@ def build_scene(design: Design) -> Scene:
             )
             for k in range(pocket.contents.count)
         ]
+    return z, runs, contents
+
+
+def build_scene(design: Design) -> Scene:
+    materials = _materials(design)
+    thickness = {name: m.weight_oz * OZ_TO_MM.value for name, m in materials.items()}
+    layouts = seam_layouts(design)
+    for layout in layouts:
+        if not layout.stitchable:
+            raise SceneError(
+                f"Seam '{layout.seam.name}' is too short to stitch; `leatherwork check` says why"
+            )
+    holes = holes_by_piece(design)
+    outlines = {piece.name: _sampled(piece.outline) for piece in design.pieces}
+
+    wraps = {p.name: seam for p in design.pieces if (seam := design.wrap_seam(p.name))}
+    bends: dict[str, Bend] = {}
+    if wraps:
+        z, bends = _wrapped_assembly(design, wraps, thickness)
+
+        def flat_faces(name: str) -> Callable[[list[Point]], Faces]:
+            return lambda points: [
+                (_world(h, z[name] + thickness[name]), _world(h, z[name])) for h in points
+            ]
+
+        def bent_faces(name: str) -> Callable[[list[Point]], Faces]:
+            half = thickness[name] / 2
+
+            def faces(points: list[Point]) -> Faces:
+                placed = bends[name].place(points)
+                return [
+                    (
+                        (x + nx * half, y + ny * half, h + nz * half),
+                        (x - nx * half, y - ny * half, h - nz * half),
+                    )
+                    for (x, y, h), (nx, ny, nz) in placed
+                ]
+
+            return faces
+
+        faces = {
+            p.name: bent_faces(p.name) if p.name in bends else flat_faces(p.name)
+            for p in design.pieces
+        }
+        runs = [_baseball(layout, faces) for layout in layouts]
+        contents: list[SceneContent] = []
+    else:
+        z, runs, contents = _stacked_assembly(design, layouts, thickness)
+
+    def assembled(name: str) -> Flat | Wrapped:
+        if name not in bends:
+            return Flat(z=_r(z[name]))
+        bend = bends[name]
+        rulings = bend.rulings(outlines[name])
+        flat: list[tuple[Point, Point]] = []
+        bent: list[tuple[Point3, Point3]] = []
+        for u, length in rulings:
+            (fx, fy), (rx, ry) = bend.frame(u)
+            flat.append((_p((fx, fy)), _p((fx + rx * length, fy + ry * length))))
+            bent.append((_p3(*bend.at(u, 0)[0]), _p3(*bend.at(u, length)[0])))
+        first, second = (ref.edge for ref in wraps[name].edges)
+        return Wrapped(
+            ends=(first, second),
+            flat=flat,
+            bent=bent,
+            holes=[_p3(*point) for point, _ in bend.place(holes.get(name, []))],
+        )
+
+    hide = hide_layout(design)
+    pieces = [
+        ScenePiece(
+            name=piece.name,
+            outline=[_p(q) for q in outlines[piece.name]],
+            cutouts=[[_p(q) for q in _sampled(cutout)] for cutout in piece.cutouts],
+            holes=[_p(h) for h in holes.get(piece.name, [])],
+            thickness=_r(thickness[piece.name]),
+            colour=_colour(materials[piece.name]),
+            hide_offset=_p(hide.offsets[piece.name]),
+            assembled=assembled(piece.name),
+        )
+        for piece in design.pieces
+    ]
     return Scene(
         name=design.name,
         pitch=design.stitching.pitch if design.stitching else None,

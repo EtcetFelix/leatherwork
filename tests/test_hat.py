@@ -211,13 +211,15 @@ def test_the_build_sheet_butts_glues_punches_and_stitches_each_side_on_its_own(
     )
 
 
-def test_the_stacked_scene_refuses_a_hat_rather_than_drop_its_cutout(tmp_path: Path) -> None:
-    text = hat() + "layer_order: [brim, band, crown]\n"
+def test_the_scene_refuses_a_butt_seam_between_flat_pieces_rather_than_stack_them(
+    tmp_path: Path,
+) -> None:
+    text = opening_to_disc(REGULAR_OVAL, 30, 3.85) + "layer_order: [brim, disc]\n"
 
     result = run_cli("scene", write_design(tmp_path, text), "-o", tmp_path / "scene.json")
 
     assert result.code == 2
-    assert "Piece 'brim' has cutouts; the scene stacks only whole Pieces" in result.err
+    assert "Seam 'round' butt-joins flat Pieces" in result.err
     assert not (tmp_path / "scene.json").exists()
 
 

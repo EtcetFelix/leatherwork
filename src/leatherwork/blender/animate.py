@@ -37,7 +37,13 @@ def flat_pose(piece):
     return Vector((0.0, 0.0, piece["assembled"]["z"] * S)), (0.0, 0.0, 0.0)
 
 
-POSES = {"flat": flat_pose}
+def wrap_pose(piece):
+    """A wrapped Piece's mesh is bent into its world place by its "bent" shape key (`strip`),
+    so the object itself comes to rest at the Item's centre, unturned."""
+    return Vector((0.0, 0.0, 0.0)), (0.0, 0.0, 0.0)
+
+
+POSES = {"flat": flat_pose, "wrap": wrap_pose}
 """Assembled form -> pose. A form not listed here is an error, never skipped."""
 
 
@@ -97,13 +103,23 @@ def shown_between(obj, first, last):
         key(obj, "hide_render", frame, hidden)
 
 
-def slab(name, polygon, thickness_mm, mat):
-    """Extrude a polygon (Blender units, z=0) up by `thickness_mm`."""
+def slab(name, polygons, thickness_mm, mat):
+    """Extrude polygons (Blender units, z=0: an outline, then any cutouts) up by
+    `thickness_mm`."""
     bm = bmesh.new()
-    face = bm.faces.new([bm.verts.new((x, y, 0.0)) for x, y in polygon])
-    if face.normal.z < 0:
-        face.normal_flip()
-    top = bmesh.ops.extrude_face_region(bm, geom=[face])
+    if len(polygons) == 1:
+        faces = [bm.faces.new([bm.verts.new((x, y, 0.0)) for x, y in polygons[0]])]
+    else:
+        edges = []
+        for polygon in polygons:
+            verts = [bm.verts.new((x, y, 0.0)) for x, y in polygon]
+            edges += [bm.edges.new((v, verts[i - 1])) for i, v in enumerate(verts)]
+        faces = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges)
+        faces = [f for f in faces["geom"] if isinstance(f, bmesh.types.BMFace)]
+    for face in faces:
+        if face.normal.z < 0:
+            face.normal_flip()
+    top = bmesh.ops.extrude_face_region(bm, geom=faces)
     lifted = [v for v in top["geom"] if isinstance(v, bmesh.types.BMVert)]
     bmesh.ops.translate(bm, verts=lifted, vec=(0, 0, thickness_mm * S))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -113,6 +129,25 @@ def slab(name, polygon, thickness_mm, mat):
     obj = link(bpy.data.objects.new(name, mesh))
     obj.data.materials.append(mat)
     return obj
+
+
+def strip(name, flat, bent, thickness_mm, mat):
+    """A wrapped Piece: quads between its rulings, built flat (Blender units, mid-surface at
+    half its thickness) with a "bent" shape key holding the same rulings in their world place."""
+    mesh = bpy.data.meshes.new(name)
+    verts = [co for ruling in flat for co in ruling]
+    faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(flat) - 1)]
+    mesh.from_pydata(verts, [], faces)
+    obj = link(bpy.data.objects.new(name, mesh))
+    obj.data.materials.append(mat)
+    solid = obj.modifiers.new("thickness", "SOLIDIFY")
+    solid.thickness = thickness_mm * S
+    solid.offset = 0.0
+    obj.shape_key_add(name="flat")
+    shape = obj.shape_key_add(name="bent", from_mix=False)
+    for point, co in zip(shape.data, [co for ruling in bent for co in ruling], strict=True):
+        point.co = co
+    return obj, shape
 
 
 def polyline(name, points, bevel_mm, mat, cyclic=False):
@@ -163,8 +198,17 @@ def main():
     n_holes = sum(len(p["holes"]) for p in pieces)
 
     # Frames: the assembled Item's centre is the world origin; the hide is centred under it.
-    xs = [x for p in pieces for x, _ in p["outline"]]
-    ys = [y for p in pieces for _, y in p["outline"]]
+    assembled = [
+        xy
+        for p in pieces
+        for xy in (
+            [(x, -y) for ruling in p["assembled"]["bent"] for x, y, _ in ruling]
+            if p["assembled"]["form"] == "wrap"
+            else p["outline"]
+        )
+    ]
+    xs = [x for x, _ in assembled]
+    ys = [y for _, y in assembled]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     size = max(max(xs) - min(xs), max(ys) - min(ys)) * S
     hide_w, hide_h = scene_data["hide"]["width"], scene_data["hide"]["height"]
@@ -199,15 +243,24 @@ def main():
         return POSES[piece["assembled"]["form"]](piece)
 
     order = sorted(pieces, key=lambda p: pose(p)[0].z)
-    t_assemble = t.add(
-        f"Assemble in Layer Order: {', '.join(p['name'] for p in order)}", 15 * len(pieces) + 40
+    wrapped = [p["name"] for p in pieces if p["assembled"]["form"] == "wrap"]
+    assembly = (
+        f"Bend {', '.join(wrapped)} round until its ends meet; join"
+        if wrapped
+        else "Assemble in Layer Order:"
     )
+    t_assemble = t.add(f"{assembly} {', '.join(p['name'] for p in order)}", 15 * len(pieces) + 40)
     t_stitch = None
     if runs:
-        run_holes = ", ".join(str(len(r["front"])) for r in runs)
+        run_holes = ", ".join(
+            str(len(r["front"]) // (2 if r["stitch"] == "baseball" else 1)) for r in runs
+        )
         label = "one" if len(runs) == 1 else str(len(runs))
+        stitches = sorted({r["stitch"] for r in runs})
         t_stitch = t.add(
-            f"Saddle stitch {label} {'run' if len(runs) == 1 else 'runs'} ({run_holes} holes)", 50
+            f"{' and '.join(stitches).capitalize()} stitch {label} "
+            f"{'run' if len(runs) == 1 else 'runs'} ({run_holes} holes)",
+            50,
         )
     t_contents = None
     if contents:
@@ -238,7 +291,7 @@ def main():
     corners += [(hide_w + margin * 1.1, hide_h + margin * 0.7), (-margin * 1.2, hide_h + margin)]
     hide = slab(
         "hide",
-        [tuple(design(u - page_cx + cx, v - page_cy + cy).xy) for u, v in corners],
+        [[tuple(design(u - page_cx + cx, v - page_cy + cy).xy) for u, v in corners]],
         1.6,
         material("hide", (0.30, 0.15, 0.06)),
     )
@@ -259,32 +312,46 @@ def main():
 
     for i, piece in enumerate(pieces):
         thick = piece["thickness"]
-        outline = piece["outline"]
-        obj = slab(
-            piece["name"],
-            [tuple(design(x, y).xy) for x, y in outline],
-            thick,
-            material(piece["name"], tuple(piece["colour"])),
-        )
+        loops = [piece["outline"], *piece["cutouts"]]
+        leather = material(piece["name"], tuple(piece["colour"]))
+        wrap = piece["assembled"] if piece["assembled"]["form"] == "wrap" else None
+        shape = None
+        if wrap:
+            obj, shape = strip(
+                piece["name"],
+                [[tuple(design(x, y, thick / 2)) for x, y in ruling] for ruling in wrap["flat"]],
+                [[tuple(world(p)) for p in ruling] for ruling in wrap["bent"]],
+                thick,
+                leather,
+            )
+        else:
+            obj = slab(
+                piece["name"],
+                [[tuple(design(x, y).xy) for x, y in loop] for loop in loops],
+                thick,
+                leather,
+            )
         layout = on_hide(piece)
 
-        # Pattern line drawn on the leather, gone once the Piece is cut.
-        line = polyline(
-            f"{piece['name']} line",
-            [tuple(design(x, y, thick + 0.08)) for x, y in outline],
-            0.35,
-            chalk,
-            cyclic=True,
-        )
-        line.parent = obj
-        draw_on(line, t_layout + 4 * i, t_layout + 25 + 4 * i)
-        shown_between(line, 0, t_cut + cut_each * (i + 1))
+        # Pattern lines drawn on the leather, gone once the Piece is cut.
+        for loop in loops:
+            line = polyline(
+                f"{piece['name']} line",
+                [tuple(design(x, y, thick + 0.08)) for x, y in loop],
+                0.35,
+                chalk,
+                cyclic=True,
+            )
+            line.parent = obj
+            draw_on(line, t_layout + 4 * i, t_layout + 25 + 4 * i)
+            shown_between(line, 0, t_cut + cut_each * (i + 1))
 
+        # The knife goes round the outline, then round each cutout.
         f0 = t_cut + cut_each * i
-        loop = [*outline, outline[0]]
-        for k, (x, y) in enumerate(loop):
+        path = [p for loop in loops for p in [*loop, loop[0]]]
+        for k, (x, y) in enumerate(path):
             knife.location = design(x, y, thick + 8) + layout
-            knife.keyframe_insert("location", frame=f0 + (cut_each - 1) * k / (len(loop) - 1))
+            knife.keyframe_insert("location", frame=f0 + (cut_each - 1) * k / (len(path) - 1))
 
         for j, (x, y) in enumerate(piece["holes"]):
             bpy.ops.mesh.primitive_cylinder_add(
@@ -300,6 +367,10 @@ def main():
             f = t_punch + int(30 * j / len(piece["holes"])) + 4 * i
             key(hole, "scale", f - 1, (0, 0, 0))
             key(hole, "scale", f + 2, (1, 1, 1))
+            if wrap:
+                bend_start = t_assemble + 15 * order.index(piece)
+                hole.keyframe_insert("location", frame=bend_start)
+                key(hole, "location", bend_start + 38, world(wrap["holes"][j]))
 
         # On the hide, lifted when cut, then into its assembled pose.
         location, rotation = pose(piece)
@@ -314,6 +385,9 @@ def main():
         key(obj, "rotation_euler", a0, (0, 0, 0))
         key(obj, "rotation_euler", a0 + 20, (0.25, -0.15, 0.2 * (rank - 1)))
         key(obj, "rotation_euler", a0 + 38, rotation)
+        if shape:
+            key(shape, "value", a0, 0.0)
+            key(shape, "value", a0 + 38, 1.0)
 
     for r, run in enumerate(runs):
         thread = polyline(

@@ -7,13 +7,20 @@ Pattern is rendered once; Checks on the printed sheets read its PDFs back.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from leatherwork.geometry import distance_to_path, is_closed, outline_path, path_bounds
+from leatherwork.geometry import (
+    distance_to_path,
+    edge_path,
+    is_closed,
+    outline_path,
+    path_bounds,
+    path_length,
+)
 from leatherwork.pockets import pocket_fits
 from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
 from leatherwork.rules import STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
 from leatherwork.stitching import seam_layouts
-from leatherwork.tolerances import LENGTH_MM, PRINTED_SQUARE_MM
+from leatherwork.tolerances import LENGTH_MM, MEET_MM, PRINTED_SQUARE_MM
 
 
 @dataclass(frozen=True)
@@ -107,6 +114,28 @@ def stitch_line_offset(pattern: Pattern) -> list[CheckResult]:
             f"(allowed {low:g} to {high:.1f} mm for {stack} stack)"
         )
         results.append(CheckResult("stitch-line-offset", True, passed, message))
+    return results
+
+
+def wrap_ends(pattern: Pattern) -> list[CheckResult]:
+    """A Wrapped Piece's two end edges are the same length, so they meet when it is bent round."""
+    design = pattern.design
+    results: list[CheckResult] = []
+    for piece in design.pieces:
+        seam = design.wrap_seam(piece.name)
+        if seam is None:
+            continue
+        lengths = [path_length(edge_path(piece.loop_of(r.edge), r.edge)) for r in seam.edges]
+        names = " and ".join(r.edge for r in seam.edges)
+        measured = " and ".join(f"{length:.2f}" for length in lengths)
+        passed = abs(lengths[0] - lengths[1]) <= MEET_MM
+        message = f"Piece '{piece.name}' wraps round Seam '{seam.name}': its end edges {names} "
+        message += (
+            f"meet ({measured} mm)"
+            if passed
+            else f"are {measured} mm long, so they can't meet; make them the same length"
+        )
+        results.append(CheckResult("wrap-ends", True, passed, message))
     return results
 
 
@@ -209,6 +238,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     closed_outline,
     seam_hole_count,
     stitch_line_offset,
+    wrap_ends,
     pocket_fit_check,
     mockup_sheet,
     test_square,

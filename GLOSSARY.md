@@ -32,6 +32,10 @@ _Avoid_: Side (the side of a Seam is the edge it stitches), segment (an edge may
 An Edge that runs all the way round its outline or Cutout, so it has no ends.
 _Avoid_: Loop, ring
 
+**Wrapped Piece**:
+A Piece bent round until a Seam joins two of its own edges, its ends, closing it into a band (a hat's crown side band). It stands in the Cutout one of its other edges is butt-joined to, and a Piece joined to its far edge closes it.
+_Avoid_: Wrap form, rolled piece, tube
+
 **Seam**:
 Two or more Piece edges joined by stitching.
 _Avoid_: Join, stitch line (a Seam has a stitch line; it is not one)

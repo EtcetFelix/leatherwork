@@ -351,6 +351,18 @@ class Design(_Model):
     def seams(self) -> list[Seam]:
         return self.stitching.seams if self.stitching else []
 
+    def wrap_seam(self, piece: str) -> Seam | None:
+        """The Seam joining two of the Piece's own edges, closing it round into a band: the
+        Piece is a Wrapped Piece and those edges are its ends."""
+        return next(
+            (
+                s
+                for s in self.seams
+                if len(s.edges) == 2 and all(ref.piece == piece for ref in s.edges)
+            ),
+            None,
+        )
+
     @model_validator(mode="after")
     def _check_seams_resolve(self) -> Self:
         pieces: dict[str, Piece] = {}

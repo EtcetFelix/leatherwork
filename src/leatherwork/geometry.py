@@ -198,6 +198,16 @@ def sub_path(path: Path, begin: float, end: float) -> Path:
     return Path(start, ops)
 
 
+def reversed_path(path: Path) -> Path:
+    """The same path travelled from its end back to its start."""
+    starts = [path.start, *(op.to for op in path.ops[:-1])]
+    ops: list[PathOp] = [
+        LineTo(start) if isinstance(op, LineTo) else ArcTo(start, op.radius, not op.clockwise)
+        for start, op in zip(reversed(starts), reversed(path.ops), strict=True)
+    ]
+    return Path(path.ops[-1].to, ops)
+
+
 def path_bounds(path: Path) -> tuple[float, float, float, float]:
     """(min_x, min_y, max_x, max_y), including how far arcs bulge."""
     points = [path.start]
