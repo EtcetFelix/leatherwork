@@ -4,8 +4,8 @@
 
 **Blocked by:** 04, 05, 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] All blocking Checks pass; replay test covers the hat
-- [ ] assembly.mp4 shows flat Pieces becoming the hat
-- [ ] Self-review against the checklist ≥ 4 on every criterion
+- [x] All blocking Checks pass; replay test covers the hat
+- [x] assembly.mp4 shows flat Pieces becoming the hat
+- [x] Self-review against the checklist ≥ 4 on every criterion
