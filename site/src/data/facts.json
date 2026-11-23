@@ -1,0 +1,250 @@
+{
+  "commands": [
+    {
+      "name": "check",
+      "help": "run every Check on a Design"
+    },
+    {
+      "name": "render",
+      "help": "render a Design's Pattern and Build Sheet"
+    },
+    {
+      "name": "scene",
+      "help": "write a Design's 3D assembly as JSON (pieces, poses, threads, contents)"
+    },
+    {
+      "name": "animate",
+      "help": "render a Design's assembly with Blender into an MP4 and a key-frame strip"
+    },
+    {
+      "name": "schema",
+      "help": "print the Design JSON Schema"
+    }
+  ],
+  "items": {
+    "card-holder": {
+      "name": "shouldered card holder",
+      "brief": "Minimalist card holder, 4–6 cards, carried in a front trouser pocket, one quick-access slot.",
+      "difficulty": "Intermediate",
+      "time": "2 h 10 min",
+      "head": null,
+      "leather": [
+        {
+          "oz": "3",
+          "pieces": "back"
+        },
+        {
+          "oz": "2",
+          "pieces": "middle, quick"
+        }
+      ],
+      "leatherCm2": "168",
+      "leatherFt2": "0.18",
+      "pitch": "3",
+      "holeSize": "0.9-1.2",
+      "threadSize": "0.6-0.8",
+      "runs": 1,
+      "holes": "59",
+      "threadMm": 892,
+      "pieces": [
+        {
+          "name": "back",
+          "width": "100.0",
+          "height": "62.0"
+        },
+        {
+          "name": "middle",
+          "width": "100.0",
+          "height": "47.2"
+        },
+        {
+          "name": "quick",
+          "width": "100.0",
+          "height": "41.2"
+        }
+      ],
+      "pockets": [
+        {
+          "name": "main",
+          "cards": "4"
+        },
+        {
+          "name": "quick slot",
+          "cards": "2"
+        }
+      ],
+      "checks": {
+        "closed-outline": [
+          "3 outlines closed"
+        ],
+        "seam-hole-count": [
+          "5 Seams, holes 3.00 mm apart",
+          "3 mm Pitch, within 3%"
+        ],
+        "stitch-line-offset": [
+          "3.20 mm in",
+          "3.2 to 4.8 mm allowed"
+        ],
+        "pocket-fit": [
+          "main: 93.60 x 44.00 mm, needs 91.64 x 42.98",
+          "quick slot: 93.60 x 32.00 mm, needs 90.12 x 30.98"
+        ],
+        "mockup-sheet": [
+          "3 whole on A4"
+        ],
+        "test-square": [
+          "A4: 1 of 1",
+          "Letter: 1 of 1"
+        ]
+      }
+    },
+    "card-holder-fresh": {
+      "name": "push-out card holder",
+      "brief": "Minimalist card holder, 4–6 cards, carried in a front trouser pocket, one quick-access slot.",
+      "difficulty": "Intermediate",
+      "time": "2 h 30 min",
+      "head": null,
+      "leather": [
+        {
+          "oz": "2",
+          "pieces": "rear, front"
+        },
+        {
+          "oz": "3",
+          "pieces": "spine"
+        }
+      ],
+      "leatherCm2": "186",
+      "leatherFt2": "0.20",
+      "pitch": "3",
+      "holeSize": "0.9-1.2",
+      "threadSize": "0.6-0.8",
+      "runs": 1,
+      "holes": "65",
+      "threadMm": 963,
+      "pieces": [
+        {
+          "name": "rear",
+          "width": "100.0",
+          "height": "56.0"
+        },
+        {
+          "name": "spine",
+          "width": "100.0",
+          "height": "64.0"
+        },
+        {
+          "name": "front",
+          "width": "100.0",
+          "height": "47.0"
+        }
+      ],
+      "pockets": [
+        {
+          "name": "main",
+          "cards": "4"
+        },
+        {
+          "name": "quick slot",
+          "cards": "2"
+        }
+      ],
+      "checks": {
+        "closed-outline": [
+          "3 outlines closed"
+        ],
+        "seam-hole-count": [
+          "7 Seams, holes 2.98 to 3.00 mm apart",
+          "3 mm Pitch, within 3%"
+        ],
+        "stitch-line-offset": [
+          "3.20 mm in",
+          "3.2 to 4.8 mm allowed"
+        ],
+        "pocket-fit": [
+          "main: 93.60 x 43.80 mm, needs 91.64 x 42.98",
+          "quick slot: 93.60 x 52.80 mm, needs 90.12 x 51.98"
+        ],
+        "mockup-sheet": [
+          "3 whole on A4"
+        ],
+        "test-square": [
+          "A4: 1 of 1",
+          "Letter: 1 of 1"
+        ]
+      }
+    },
+    "wide-brim-hat": {
+      "name": "neck-shade wide-brim hat",
+      "brief": "An original wide-brim leather hat for my 57 cm head. Something I'd actually wear outdoors.",
+      "difficulty": "Beginner",
+      "time": "10 h 10 min",
+      "head": {
+        "cm": "57.0",
+        "usSize": "7 1/8"
+      },
+      "leather": [
+        {
+          "oz": "5",
+          "pieces": "brim"
+        },
+        {
+          "oz": "3.5",
+          "pieces": "band, crown"
+        }
+      ],
+      "leatherCm2": "1722",
+      "leatherFt2": "1.85",
+      "pitch": "3.85",
+      "holeSize": "0.6-0.9",
+      "threadSize": "0.4-0.6",
+      "runs": 3,
+      "holes": "612",
+      "threadMm": 10856,
+      "pieces": [
+        {
+          "name": "brim",
+          "width": "372.6",
+          "height": "337.0"
+        },
+        {
+          "name": "band",
+          "width": "534.3",
+          "height": "279.0"
+        },
+        {
+          "name": "crown",
+          "width": "178.6",
+          "height": "143.0"
+        }
+      ],
+      "pockets": [],
+      "checks": {
+        "closed-outline": [
+          "4 outlines closed"
+        ],
+        "seam-hole-count": [
+          "3 Seams, holes 3.77 to 3.96 mm apart",
+          "3.85 mm Pitch, within 5%"
+        ],
+        "stitch-line-offset": [
+          "3.20 mm in",
+          "3.2 to 4.8 mm allowed"
+        ],
+        "wrap-ends": [
+          "Ends 105.68 and 105.68 mm"
+        ],
+        "wrap-assembles": [
+          "Closes into a ring"
+        ],
+        "mockup-sheet": [
+          "1 whole on A4, 2 tiled with marks"
+        ],
+        "test-square": [
+          "A4: 13 of 13",
+          "Letter: 11 of 11"
+        ]
+      }
+    }
+  }
+}
