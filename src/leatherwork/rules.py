@@ -5,6 +5,7 @@ docs/research or `source=None`, which marks it a Provisional Value. Whatever app
 records it (see `renderers.build_sheet`), so the Build Sheet can cite or flag it.
 """
 
+import math
 from dataclasses import dataclass
 
 
@@ -106,6 +107,33 @@ HAT_SIZE = Rule(
 )
 
 FIT_EASE = Rule("ease between the head and the sweatband", 0, "mm", None)
+
+HEAD_OPENING_PER_INSET = Rule(
+    # docs/research/05 R2: the opening is the head's outline moved out to the middle of the
+    # band's thickness, and a loop moved out by e is 2 pi e longer.
+    "head opening perimeter per mm from the head out to the middle of the band (2 pi)",
+    2 * math.pi,
+    "mm/mm",
+    None,
+)
+
+HEAD_OPENING_TOLERANCE = Rule(
+    "head opening allowed off the perimeter, length and width the head needs", 1, "mm", None
+)
+
+REGULAR_OVAL = Rule(
+    # docs/research/05 R3, from secondhand hatters' grades: the head shape when none is stated.
+    "head length over width for a regular oval",
+    35,
+    "mm",
+    None,
+)
+
+# docs/research/05 R14, from secondhand retail listings: outside these a Check warns.
+CROWN_HEIGHT_MIN = Rule("crown height, least usual", 95, "mm", None)
+CROWN_HEIGHT_MAX = Rule("crown height, most usual", 127, "mm", None)
+BRIM_WIDTH_MIN = Rule("brim width, least usual", 64, "mm", None)
+BRIM_WIDTH_MAX = Rule("brim width, most usual", 100, "mm", None)
 
 BRIM_CURL = Rule("brim rim lift when wet-formed (0: formed flat)", 0, "mm", None)
 
