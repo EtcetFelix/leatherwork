@@ -241,7 +241,7 @@ def test_every_seam_side_gets_matching_holes_on_its_stitch_line(
     with tempfile.TemporaryDirectory() as tmp:
         path = write_design(Path(tmp), json.dumps(design))
         report = json.loads(run_cli("check", path, "--json").out)
-        failed = {r["check"] for r in report["results"] if not r["passed"]}
+        failed = {r["check"] for r in report["results"] if r["blocking"] and not r["passed"]}
         assert not failed - {"seam-hole-count"}, report
         # Whether the edge is a whole number of Pitches long is up to the generated sizes.
         assume("seam-hole-count" not in failed)

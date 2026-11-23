@@ -203,14 +203,20 @@ def _materials(design: Design) -> dict[str, Material]:
     for piece in design.pieces:
         material = design.material_for(piece)
         if material is None:
-            raise SceneError(f"Piece '{piece.name}' has no material; set its weight to stack it")
+            raise SceneError(
+                f"Piece '{piece.name}' has no material; set its material (or the Item's) so "
+                "the scene knows how thick it is"
+            )
         materials[piece.name] = material
     return materials
 
 
 def _layer_order(design: Design) -> list[str]:
     if design.layer_order is None:
-        raise SceneError("the Design has no layer_order; list every Piece, back to front")
+        raise SceneError(
+            "the Design has no layer_order; add layer_order listing every Piece once, from "
+            "the back layer to the front one"
+        )
     for seam in design.seams:
         if seam.kind == "butt":
             raise SceneError(
@@ -627,7 +633,7 @@ def _orientation(design: Design, wraps: dict[str, Seam]) -> dict[str, Marks]:
 def orientation(design: Design) -> dict[str, Marks]:
     """What the Pattern marks on each Piece of an Item built round a wrapped Piece, from the
     same assembly `build_scene` lays out, so Pattern and scene can't disagree. Empty for an
-    Item with no wrapped Piece, and for one that has no assembly (Check `wrap-assembles` says
+    Item with no wrapped Piece, and for one that has no assembly (Check `assembly` says
     why, and blocks the Pattern)."""
     wraps = {p.name: seam for p in design.pieces if (seam := design.wrap_seam(p.name))}
     if not wraps:

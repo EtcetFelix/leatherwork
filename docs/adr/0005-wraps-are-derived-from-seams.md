@@ -2,7 +2,7 @@
 
 A hat's band must be bent round in 3D (ticket 05). The spec suggested a Piece field `form: wrap` naming its two end edges. The Seams already say it: a Seam joining two edges of one Piece can only be closed by bending that Piece round, and its other butt Seams say what the band stands in and what closes it. So the Design gains no field:
 
-- A Piece is **wrapped** when a Seam joins two of its own edges; those are its ends. Check `wrap-ends` fails when the two ends differ in length or either strays more than MEET_MM off square to the edge the band stands on (the end edges are the first and last rulings). Check `wrap-assembles` builds the scene, so every condition the scene refuses a wrap for blocks `check` too.
+- A Piece is **wrapped** when a Seam joins two of its own edges; those are its ends. Check `wrap-ends` fails when the two ends differ in length or either strays more than MEET_MM off square to the edge the band stands on (the end edges are the first and last rulings). Check `assembly` builds the scene, so every condition the scene refuses a wrap for blocks `check` too (on a stacked Item, whose Pattern needs nothing from the scene, the same Check only warns).
 - It **stands in** the one Cutout one of its edges is butt-joined to (the brim's head opening, a Closed Edge); that Piece lies at z = 0 and the band's bottom edge runs round the Cutout's edge at its mid-thickness, grain side out, its ends meeting at the Cutout's start point.
 - A flat Piece butt-joined to another of its edges lies on that edge once bent (the crown top).
 - The bent shape is the constant-slope surface over the Cutout's edge: the slope comes from the band alone (its bottom edge turns 2π sin a on the flat Piece), and the bend keeps every length.
