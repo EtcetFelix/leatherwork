@@ -22,7 +22,7 @@ from leatherwork.rules import (
     POCKET_STACK_WIDTH,
     Rule,
 )
-from leatherwork.stitching import seam_layouts
+from leatherwork.stitching import SeamLayout, seam_layouts
 from leatherwork.tolerances import LENGTH_MM
 
 RULES: tuple[Rule, ...] = (
@@ -141,3 +141,79 @@ def measure_pocket(design: Design, pocket: Pocket) -> PocketFit:
 
 def pocket_fits(design: Design) -> list[PocketFit]:
     return [measure_pocket(design, pocket) for pocket in design.pockets]
+
+
+@dataclass(frozen=True)
+class Break:
+    """A stretch of a Pocket's boundary, besides its opening, that its Seams leave unstitched:
+    two neighbouring Stitch Lines on the opening's Piece stop more than a stitch apart."""
+
+    before: str
+    after: str
+    """The Seams either side, in the order the Piece's outline runs."""
+    start: Point
+    end: Point
+    """Where their Stitch Lines stop, in the Piece's outline coordinates."""
+    gaps: tuple[str, ...]
+    """The Pocket's declared Gap edges lying in it; none makes it an accident."""
+
+    @property
+    def length(self) -> float:
+        return math.dist(self.start, self.end)
+
+
+@dataclass(frozen=True)
+class Closure:
+    pocket: Pocket
+    breaks: tuple[Break, ...]
+    stray_gaps: tuple[str, ...]
+    """Declared Gap edges that lie in no break: the Pocket is stitched shut there."""
+
+    @property
+    def closed(self) -> bool:
+        return not self.stray_gaps and all(found.gaps for found in self.breaks)
+
+
+def _closure(design: Design, pocket: Pocket, layouts: list[SeamLayout]) -> Closure:
+    piece = design.piece(pocket.opening.piece)
+    loop = piece.loop_of(pocket.opening.edge)
+    first, _ = loop.edge_span(pocket.opening.edge) or (0, 0)
+
+    def place(edge: str) -> int | None:
+        """How many segments past the opening's start the edge starts, round its loop."""
+        span = loop.edge_span(edge)
+        return (span[0] - first) % len(loop.segments) if span else None
+
+    sides = sorted(
+        (
+            (at, layout, line.path)
+            for layout in layouts
+            if layout.seam.name in pocket.seams
+            for line in layout.lines
+            if line.piece == piece.name and line.path is not None
+            for at in [place(line.edge)]
+            if at is not None
+        ),
+        key=lambda side: side[0],
+    )
+    gaps = {gap: place(gap) for gap in pocket.gaps}
+    breaks = tuple(
+        Break(
+            a.seam.name,
+            b.seam.name,
+            a_path.ops[-1].to,
+            b_path.start,
+            tuple(gap for gap, at in gaps.items() if at is not None and i < at < j),
+        )
+        for (i, a, a_path), (j, b, b_path) in itertools.pairwise(sides)
+        if math.dist(a_path.ops[-1].to, b_path.start) > a.reach
+    )
+    declared = {gap for found in breaks for gap in found.gaps}
+    return Closure(pocket, breaks, tuple(gap for gap in pocket.gaps if gap not in declared))
+
+
+def pocket_closures(design: Design) -> list[Closure]:
+    """Each Pocket's Stitch Lines walked round its opening's Piece, from the opening back to
+    it: where neighbours stop short of each other the Pocket is open."""
+    layouts = seam_layouts(design)
+    return [_closure(design, pocket, layouts) for pocket in design.pockets]

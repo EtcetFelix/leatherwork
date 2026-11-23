@@ -15,7 +15,7 @@ from leatherwork.design import Design, Material
 from leatherwork.estimate import estimate
 from leatherwork.geometry import piece_area_mm2
 from leatherwork.pockets import RULES as POCKET_RULES
-from leatherwork.pockets import pocket_fits
+from leatherwork.pockets import pocket_closures, pocket_fits
 from leatherwork.renderers.numbers import number
 from leatherwork.rules import (
     CUTTING_WASTE,
@@ -216,6 +216,17 @@ def _pockets_section(design: Design) -> _Section | None:
             f"| {', '.join(pocket.seams)} | {number(fit.width, 1)} x {number(fit.depth, 1)} mm "
             f"| {number(fit.needed_width, 1)} x {number(fit.needed_depth, 1)} mm |"
         )
+    for closure in pocket_closures(design):
+        piece = closure.pocket.opening.piece
+        for found in closure.breaks:
+            if found.gaps:
+                gaps = ", ".join(f"{piece}:{gap}" for gap in found.gaps)
+                lines += [
+                    "",
+                    f"Pocket '{closure.pocket.name}' is left open at its Gap {gaps} as well as "
+                    f"its opening: {number(found.length, 1)} mm unstitched between Seams "
+                    f"'{found.before}' and '{found.after}'.",
+                ]
     return _Section(lines, POCKET_RULES)
 
 

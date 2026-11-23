@@ -16,7 +16,7 @@ from leatherwork.geometry import (
     path_bounds,
     path_length,
 )
-from leatherwork.pockets import pocket_fits
+from leatherwork.pockets import Break, pocket_closures, pocket_fits
 from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
 from leatherwork.rules import STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
@@ -210,6 +210,43 @@ def pocket_fit_check(pattern: Pattern) -> list[CheckResult]:
     return results
 
 
+def _between(found: Break) -> str:
+    return f"between Seams '{found.before}' and '{found.after}'"
+
+
+def pocket_closed(pattern: Pattern) -> list[CheckResult]:
+    """Each Pocket's Seams close every side but its opening; a Gap left on purpose is declared."""
+    results: list[CheckResult] = []
+    for closure in pocket_closures(pattern.design):
+        pocket = closure.pocket
+        piece = pocket.opening.piece
+        problems = [
+            f"{found.length:.2f} mm gap {_between(found)}, from "
+            f"({found.start[0]:.2f}, {found.start[1]:.2f}) to "
+            f"({found.end[0]:.2f}, {found.end[1]:.2f}) on {piece}; stitch it shut and list the "
+            "Seam, or name the unstitched edge there and list it under the Pocket's gaps"
+            for found in closure.breaks
+            if not found.gaps
+        ] + [
+            f"{piece}:{gap} is listed under gaps, but the Pocket's Seams do not stop short of "
+            "each other either side of it; take it off the list"
+            for gap in closure.stray_gaps
+        ]
+        if problems:
+            message = f"Pocket '{pocket.name}' is not closed: {'; '.join(problems)}"
+        else:
+            message = (
+                f"Pocket '{pocket.name}' is closed by its Seams apart from its opening "
+                f"{piece}:{pocket.opening.edge}"
+            ) + "".join(
+                f" and its Gap {', '.join(f'{piece}:{gap}' for gap in found.gaps)} "
+                f"({found.length:.2f} mm {_between(found)})"
+                for found in closure.breaks
+            )
+        results.append(CheckResult("pocket-closed", True, closure.closed, message))
+    return results
+
+
 def _where(paper: Paper, sheets: list[Sheet], index: int, fits: bool) -> tuple[bool, str]:
     """Whether the Piece at `index` is printed usably on `paper`, and how."""
     shown = [(n, s.pieces[index]) for n, s in enumerate(sheets, start=1) if index in s.pieces]
@@ -287,6 +324,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     wrap_ends,
     wrap_assembles,
     pocket_fit_check,
+    pocket_closed,
     mockup_sheet,
     test_square,
 )

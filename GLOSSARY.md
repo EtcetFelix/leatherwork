@@ -68,6 +68,10 @@ _Avoid_: Stitch length, spacing, SPI (SPI is a derived unit, not the term)
 Space between Pieces, closed by Seams and entered through one open edge, sized for what it holds.
 _Avoid_: Slot, sleeve (a quick-access slot is a Pocket)
 
+**Gap**:
+An unstitched edge between a Pocket's Seams, left open on purpose besides its opening, such as a thumb window. A Design declares it; any other unstitched stretch fails a Check.
+_Avoid_: Window, notch (shapes a Gap may take), Cutout (a closed hole inside a Piece)
+
 **Layer Order**:
 The order an Item's Pieces lie in, from the back layer to the front one.
 

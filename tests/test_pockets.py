@@ -1,3 +1,4 @@
+import itertools
 import math
 import re
 import tempfile
@@ -266,3 +267,162 @@ def test_a_tapered_pocket_narrower_than_the_cards_fails_check_5(
     line = next(line for line in out.splitlines() if "pocket-fit" in line)
     assert line.startswith("FAIL [blocking] pocket-fit: Pocket 'quick slot'"), line
     assert "too narrow" in line or "too shallow" in line, line
+
+
+def closure(out: str) -> str:
+    return next(line for line in out.splitlines() if "pocket-closed" in line)
+
+
+def test_pocket_stitched_on_every_side_but_its_opening_is_closed(tmp_path: Path) -> None:
+    assert closure(check(tmp_path, card_slot())) == (
+        "PASS [blocking] pocket-closed: Pocket 'quick slot' is closed by its Seams apart from "
+        "its opening front:top"
+    )
+
+
+def test_pocket_whose_seams_leave_a_side_open_fails_naming_the_gap(tmp_path: Path) -> None:
+    open_bottom = (
+        "  - name: quick slot\n"
+        "    opening: {piece: front, edge: top}\n"
+        "    seams: [left, right]\n"
+        "    contents: {type: id-1-card, count: 2}\n"
+    )
+    result = run_cli("check", write_design(tmp_path, card_slot(pocket=open_bottom)))
+
+    # The side Stitch Lines sit 3.2 mm in and stop 3.2 mm above the bottom edge of the
+    # 100 x 60 mm front, so the bottom is open for 100 - 2 x 3.2 = 93.6 mm.
+    assert result.code == 1
+    assert closure(result.out) == (
+        "FAIL [blocking] pocket-closed: Pocket 'quick slot' is not closed: 93.60 mm gap between "
+        "Seams 'right' and 'left', from (96.80, 56.80) to (3.20, 56.80) on front; stitch it "
+        "shut and list the Seam, or name the unstitched edge there and list it under the "
+        "Pocket's gaps"
+    )
+
+
+def split_bottom_slot(cuts: list[float], stitched: list[bool], gaps: str = "") -> str:
+    """A card slot whose 100 mm bottom edge is cut at `cuts` (x, ascending) into edges b0, b1,
+    ... running right to left as the outline does; `stitched[i]` gives edge bi a Seam, listed
+    in the Pocket. The sides are always stitched."""
+    ends = [*reversed(cuts), 0]
+    bottom = "".join(
+        f"        - {{type: line, to: [{x}, 60], edge: b{i}}}\n" for i, x in enumerate(ends)
+    )
+    panels = "".join(
+        f"  - name: {name}\n    outline:\n      start: [0, 0]\n      segments:\n"
+        "        - {type: line, to: [100, 0], edge: top}\n"
+        "        - {type: line, to: [100, 60], edge: right}\n"
+        f"{bottom}"
+        "        - {type: line, to: [0, 0], edge: left}\n"
+        for name in ("front", "back")
+    )
+    names = ["right", *(f"b{i}" for i, sewn in enumerate(stitched) if sewn), "left"]
+    seams = "".join(
+        f"    - name: {name}\n"
+        f"      edges: [{{piece: front, edge: {name}}}, {{piece: back, edge: {name}}}]\n"
+        for name in names
+    )
+    return (
+        "name: split slot\n"
+        "material: {tannage: vegetable, weight_oz: 3, temper: firm}\n"
+        f"pieces:\n{panels}stitching:\n  pitch: 3.38\n  seams:\n{seams}pockets:\n"
+        "  - name: quick slot\n"
+        "    opening: {piece: front, edge: top}\n"
+        f"    seams: [{', '.join(names)}]\n"
+        "    contents: {type: id-1-card, count: 2}\n"
+        f"{gaps}"
+    )
+
+
+def test_a_declared_gap_passes_and_the_build_sheet_mentions_it(tmp_path: Path) -> None:
+    # The bottom is stitched a whole number of 3.38 mm Pitches in from each corner's hole, to
+    # x = 59.62 and x = 33.62; the 26 mm between is left open on purpose.
+    text = split_bottom_slot([33.62, 59.62], [True, False, True], "    gaps: [b1]\n")
+    out_dir = tmp_path / "out"
+
+    result = run_cli("render", write_design(tmp_path, text), "-o", out_dir)
+
+    assert result.code == 0, result.err
+    assert closure(check(tmp_path, text)) == (
+        "PASS [blocking] pocket-closed: Pocket 'quick slot' is closed by its Seams apart from "
+        "its opening front:top and its Gap front:b1 (26.00 mm between Seams 'b0' and 'b2')"
+    )
+    pockets = (out_dir / "build-sheet.md").read_text().split("## Pockets", 1)[1]
+    assert (
+        "Pocket 'quick slot' is left open at its Gap front:b1 as well as its opening: 26.0 mm "
+        "unstitched between Seams 'b0' and 'b2'." in pockets.split("\n## ", 1)[0]
+    )
+
+
+def test_a_gap_declared_where_stitching_carries_on_fails(tmp_path: Path) -> None:
+    # The 2 mm between x = 35 and 37 is less than a stitch, so the Seams either side meet.
+    text = split_bottom_slot([35, 37], [True, False, True], "    gaps: [b1]\n")
+
+    assert closure(check(tmp_path, text)) == (
+        "FAIL [blocking] pocket-closed: Pocket 'quick slot' is not closed: front:b1 is listed "
+        "under gaps, but the Pocket's Seams do not stop short of each other either side of "
+        "it; take it off the list"
+    )
+
+
+@pytest.mark.parametrize(
+    ("gaps", "reason"),
+    [
+        ("[b9]", "pockets.0.gaps.0: Piece 'front' has no edge named 'b9'"),
+        (
+            "[b1, b0]",
+            "pockets.0.gaps.1: Seam 'b0' stitches front:b0; a Gap is an unstitched edge",
+        ),
+    ],
+)
+def test_a_gap_that_is_not_an_unstitched_edge_is_an_invalid_design(
+    tmp_path: Path, gaps: str, reason: str
+) -> None:
+    text = split_bottom_slot([35, 60], [True, False, True], f"    gaps: {gaps}\n")
+
+    result = run_cli("check", write_design(tmp_path, text))
+
+    assert result.code == 2
+    assert reason in result.err
+
+
+REACH_MM = 3.38 * 1.03
+"""Stitch Lines whose ends are within a stitch of each other are stitched as one run."""
+
+
+@settings(max_examples=40)
+@given(data=st.data())
+def test_every_unstitched_stretch_of_a_pockets_boundary_is_reported_until_declared(
+    data: st.DataObject,
+) -> None:
+    cuts = sorted(
+        data.draw(st.lists(st.integers(2, 18).map(lambda n: n * 5.0), max_size=5, unique=True))
+    )
+    stitched = data.draw(st.lists(st.booleans(), min_size=len(cuts) + 1, max_size=len(cuts) + 1))
+    # Edge bi runs from ends[i] down to ends[i + 1]. Side Stitch Lines stop at x = 96.8 and
+    # 3.2, 3.2 mm above the bottom, and a stitched bottom edge reaches no further than them.
+    ends = [100.0, *reversed(cuts), 0.0]
+    sewn = [(96.8, 96.8)] + [
+        (min(ends[i], 96.8), max(ends[i + 1], 3.2)) for i, s in enumerate(stitched) if s
+    ]
+    sewn.append((3.2, 3.2))
+    expected = sorted(
+        round(a_end - b_start, 2)
+        for (_, a_end), (b_start, _) in itertools.pairwise(sewn)
+        if a_end - b_start > REACH_MM
+    )
+    open_edges = [f"b{i}" for i, s in enumerate(stitched) if not s]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        undeclared = closure(check(Path(tmp), split_bottom_slot(cuts, stitched)))
+        declared = closure(
+            check(
+                Path(tmp),
+                split_bottom_slot(cuts, stitched, f"    gaps: [{', '.join(open_edges)}]\n"),
+            )
+        )
+
+    reported = sorted(float(mm) for mm in re.findall(r"([\d.]+) mm gap between", undeclared))
+    assert reported == expected
+    assert undeclared.startswith("PASS" if not expected else "FAIL"), undeclared
+    assert declared.startswith("PASS"), declared

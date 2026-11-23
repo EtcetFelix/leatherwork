@@ -325,6 +325,12 @@ class Pocket(_Model):
         min_length=1, description="Names of the Seams that close the Pocket's other sides."
     )
     contents: Contents
+    gaps: list[str] = Field(
+        default_factory=list[str],
+        description="Gaps: names of unstitched edges of the opening's Piece, between the "
+        "Pocket's Seams, left open on purpose besides the opening (a thumb window). Any other "
+        "stretch the Seams leave unstitched fails the pocket-closed Check.",
+    )
     reveal: float = Field(
         default=0,
         ge=0,
@@ -436,6 +442,17 @@ class Design(_Model):
                     f"in the Pocket; keep it under {pocket.contents.short_side:g} mm, "
                     "the cards' short side"
                 )
+            for j, gap in enumerate(pocket.gaps):
+                if gap not in pieces[opening.piece].edge_names():
+                    raise ValueError(
+                        f"{where}.gaps.{j}: Piece '{opening.piece}' has no edge named '{gap}'"
+                    )
+                for seam in self.seams:
+                    if EdgeRef(piece=opening.piece, edge=gap) in seam.edges:
+                        raise ValueError(
+                            f"{where}.gaps.{j}: Seam '{seam.name}' stitches "
+                            f"{opening.piece}:{gap}; a Gap is an unstitched edge"
+                        )
             for j, name in enumerate(pocket.seams):
                 seam = next((s for s in self.seams if s.name == name), None)
                 if seam is None:

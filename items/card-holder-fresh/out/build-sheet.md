@@ -42,6 +42,8 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 | main | 4 ID-1 cards | 3.04 mm | front:mouth | left lower, bottom left, bottom mid, bottom right, right lower | 93.6 x 43.8 mm | 91.6 x 43.0 mm |
 | quick slot | 2 ID-1 cards | 1.52 mm | rear:mouth | left upper, left lower, bottom left, bottom right, right lower, right upper | 93.6 x 52.8 mm | 90.1 x 52.0 mm |
 
+Pocket 'quick slot' is left open at its Gap rear:window as well as its opening: 30.0 mm unstitched between Seams 'bottom right' and 'bottom left'.
+
 ## Tools
 
 - Printer
