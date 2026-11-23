@@ -88,25 +88,28 @@ def view(design: Design, back: bool) -> str:
 
 def pieces(design: Design) -> str:
     holes = holes_by_piece(design)
+    boxes = [path_bounds(outline_path(piece.outline)) for piece in design.pieces]
+    height = max(by1 - by0 for _, by0, _, by1 in boxes)
+    gap, num = GAP * height / 62, max(12.0, height / 8)
     parts: list[str] = []
-    x, height = 0.0, 0.0
-    for n, piece in enumerate(design.pieces, 1):
-        path = outline_path(piece.outline)
-        bx0, by0, bx1, by1 = path_bounds(path)
+    x = 0.0
+    for n, (piece, (bx0, by0, bx1, by1)) in enumerate(zip(design.pieces, boxes, strict=True), 1):
         dx, dy = x - bx0, -by0
-        parts.append(f'<path class="piece" d="{path_d(polyline(path), dx, dy)}"/>')
+        loops = [outline_path(loop) for loop in piece.loops]
+        d = " ".join(path_d(polyline(loop, gap / 10), dx, dy) for loop in loops)
+        parts.append(f'<path class="piece" fill-rule="evenodd" d="{d}"/>')
         parts += [
-            f'<circle class="hole" cx="{hx + dx:.2f}" cy="{hy + dy:.2f}" r="0.5"/>'
+            f'<circle class="hole" cx="{hx + dx:.2f}" cy="{hy + dy:.2f}" r="{gap / 16:.2f}"/>'
             for hx, hy in holes.get(piece.name, [])
         ]
-        label_x, label_y = x + (bx1 - bx0) / 2, (by1 - by0) / 2 + 6
+        label_x, label_y = x + (bx1 - bx0) / 2, (by1 - by0) / 2 + num / 2
         parts.append(
-            f'<text class="num" x="{label_x:.2f}" y="{label_y:.2f}" text-anchor="middle">{n}</text>'
+            f'<text class="num" x="{label_x:.2f}" y="{label_y:.2f}" font-size="{num:.0f}" '
+            f'text-anchor="middle">{n}</text>'
         )
-        x += bx1 - bx0 + GAP
-        height = max(height, by1 - by0)
+        x += bx1 - bx0 + gap
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 {x - GAP + 4:.2f} '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 {x - gap + 4:.2f} '
         f'{height + 4:.2f}" aria-hidden="true">' + "".join(parts) + "</svg>"
     )
 
