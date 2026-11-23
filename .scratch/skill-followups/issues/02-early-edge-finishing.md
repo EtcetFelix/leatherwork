@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Check that a Pocket's Seams actually close it), if the window is declared there
 
-**Status:** needs-triage
+**Status:** resolved
 
-- [ ] Edges enclosed by a later-glued layer are finished before gluing
-- [ ] items/card-holder-fresh's window edges move to the early step; replay test green
+- [x] Edges enclosed by a later-glued layer are finished before gluing
+- [x] items/card-holder-fresh's window edges move to the early step; replay test green

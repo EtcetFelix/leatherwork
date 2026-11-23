@@ -24,3 +24,7 @@ front pocket; either hand, so the feature is centred rather than handed.
 - Pocket-fit does not check that a Pocket's listed Seams and opening actually close it: the quick
   slot has a 23.6 mm unstitched gap (the window) and the engine does not see it. Here the gap is
   intended and narrower than the card, but a real gap would pass unnoticed too.
+
+Both limits are since lifted (skill-followups 01 and 02): the window is the quick slot's declared
+Gap, an undeclared one fails the pocket-closed Check, and the Build Sheet now finishes
+`rear:window` in step 3, before gluing.

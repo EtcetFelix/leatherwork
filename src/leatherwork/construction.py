@@ -1,7 +1,7 @@
 """Construction: the ordered steps and tool kit for making an Item, derived from its Design.
 
-Steps follow the research's canonical order (docs/research/01 §3): cut, finish the edges a
-Pocket hides, glue, mark, punch, stitch, finish the edges. A step appears only when the Design
+Steps follow the research's canonical order (docs/research/01 §3): cut, finish the edges
+assembly hides, glue, mark, punch, stitch, finish the edges. A step appears only when the Design
 needs it, and its tools are the tool kit.
 """
 
@@ -9,7 +9,7 @@ import math
 from dataclasses import dataclass
 
 from leatherwork.design import Design, Piece, Pocket, Tannage
-from leatherwork.geometry import edge_path, path_length
+from leatherwork.geometry import covers, edge_path, path_length, point_along
 from leatherwork.rules import (
     BACKING_STRIP_WIDTH,
     BASEBALL_THREAD,
@@ -179,21 +179,80 @@ def _opening_edges(design: Design, pocket: Pocket) -> list[str]:
     return list(dict.fromkeys(f"{piece.name}:{names[i]}" for i in sorted(run)))
 
 
-def _pocket_openings_step(design: Design) -> Step | None:
-    if not design.pockets:
+def _covered_edges(design: Design) -> dict[tuple[str, str], list[str]]:
+    """The named, unstitched edges a neighbouring layer lies over once the stack is glued, by
+    (Piece, that neighbour). Pieces lie as drawn, in the Layer Order; without one the stack is
+    unknown and nothing is found. An edge flush with its neighbour's is not covered."""
+    order = design.layer_order or []
+    stitched = {(ref.piece, ref.edge) for seam in design.seams for ref in seam.edges}
+    found: dict[tuple[str, str], list[str]] = {}
+    for rank, name in enumerate(order):
+        piece = design.piece(name)
+        beside = [r for r in (rank - 1, rank + 1) if 0 <= r < len(order)]
+        neighbours = [design.piece(order[r]) for r in beside]
+        edges = dict.fromkeys(s.edge for loop in piece.loops for s in loop.segments if s.edge)
+        for edge in edges:
+            if (name, edge) in stitched:
+                continue
+            path = edge_path(piece.loop_of(edge), edge)
+            length = path_length(path)
+            steps = max(1, math.ceil(length))
+            points = [point_along(path, length * k / steps) for k in range(steps + 1)]
+            cover = next((n for n in neighbours if any(covers(n, p) for p in points)), None)
+            if cover:
+                found.setdefault((name, cover.name), []).append(f"{name}:{edge}")
+    return found
+
+
+@dataclass(frozen=True)
+class _HiddenEdges:
+    """Edges to finish before gluing: assembly leaves them hard to reach."""
+
+    piece: str
+    edges: tuple[str, ...]
+    """As the Build Sheet names them, `piece:edge`."""
+    why: str
+    after: str
+    """When they become hard to reach."""
+
+
+def _hidden_edges(design: Design) -> list[_HiddenEdges]:
+    """Each Pocket's opening, then whatever else a neighbouring layer covers."""
+    hidden = [
+        _HiddenEdges(
+            pocket.opening.piece,
+            tuple(_opening_edges(design, pocket)),
+            f"opening of Pocket '{pocket.name}'",
+            "its Seams are stitched",
+        )
+        for pocket in design.pockets
+    ]
+    listed = {edge for found in hidden for edge in found.edges}
+    for (piece, cover), edges in _covered_edges(design).items():
+        rest = tuple(edge for edge in edges if edge not in listed)
+        if rest:
+            hidden.append(
+                _HiddenEdges(piece, rest, f"covered by {cover} once the layers are glued", "glued")
+            )
+    return hidden
+
+
+def _hidden_edges_step(design: Design) -> Step | None:
+    hidden = _hidden_edges(design)
+    if not hidden:
         return None
     actions: list[str] = []
     tools: list[str] = []
-    for pocket in design.pockets:
-        finish = _edge_finish(design, design.piece(pocket.opening.piece))
-        edges = _opening_edges(design, pocket)
+    for found in hidden:
+        finish = _edge_finish(design, design.piece(found.piece))
+        many = len(found.edges) > 1
         actions.append(
-            f"{', '.join(edges)} (opening of Pocket '{pocket.name}'): {finish.how} "
-            f"{'them' if len(edges) > 1 else 'it'} now; once its Seams are stitched "
-            f"{'they are' if len(edges) > 1 else 'it is'} hard to reach."
+            f"{', '.join(found.edges)} ({found.why}): {finish.how} "
+            f"{'them' if many else 'it'} now; once {found.after} "
+            f"{'they are' if many else 'it is'} hard to reach."
         )
         tools += finish.tools
-    return Step("Finish the Pocket openings", (), tuple(actions), tuple(tools))
+    return Step("Finish the hidden edges", (), tuple(actions), tuple(tools))
 
 
 def shared_holes_note(layouts: list[SeamLayout]) -> str | None:
@@ -444,7 +503,7 @@ def _wrapped_edges_step(design: Design, wraps: list[_Wrap]) -> Step:
 def _edges_step(design: Design, wraps: list[_Wrap]) -> Step:
     if wraps:
         return _wrapped_edges_step(design, wraps)
-    done = [edge for pocket in design.pockets for edge in _opening_edges(design, pocket)]
+    done = [edge for found in _hidden_edges(design) for edge in found.edges]
     finishes: dict[_EdgeFinish, list[str]] = {}
     for piece in design.pieces:
         finishes.setdefault(_edge_finish(design, piece), []).append(piece.name)
@@ -826,13 +885,13 @@ def supplies(design: Design) -> tuple[list[str], tuple[Rule, ...]]:
 
 def construction_steps(design: Design) -> list[Step]:
     """The ordered steps for this Design."""
-    openings = _pocket_openings_step(design)
+    hidden = _hidden_edges_step(design)
     layouts = seam_layouts(design)
     wraps = _wraps(design, layouts)
     return [
         _print_step(),
         _cut_step(design),
-        *([openings] if openings else []),
+        *([hidden] if hidden else []),
         *_seam_steps(design, layouts),
         *_forming_steps(wraps),
         _edges_step(design, wraps),

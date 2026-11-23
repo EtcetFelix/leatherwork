@@ -1,4 +1,8 @@
+import tempfile
 from pathlib import Path
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from tests.helpers import (
     card_slot,
@@ -40,7 +44,7 @@ def test_steps_follow_the_canonical_order_and_glue_before_punching(tmp_path: Pat
     assert titles == [
         "Print the Pattern",
         "Cut",
-        "Finish the Pocket openings",
+        "Finish the hidden edges",
         "Glue the Seams",
         "Mark the Stitch Lines",
         "Punch the stitch holes",
@@ -72,7 +76,7 @@ def test_a_pocket_opening_is_finished_before_gluing_and_skipped_at_the_end(
 
     assert (
         "front:top (opening of Pocket 'quick slot'): bevel, sand and burnish it now"
-        in (blocks["Finish the Pocket openings"])
+        in (blocks["Finish the hidden edges"])
     )
     assert "Already finished: front:top." in blocks["Finish the edges"]
 
@@ -97,7 +101,7 @@ def test_unstitched_edges_running_on_from_a_stepped_opening_are_finished_with_it
     assert (
         "front:shoulder, front:step, front:top (opening of Pocket 'quick slot'): "
         "bevel, sand and burnish them now"
-    ) in blocks["Finish the Pocket openings"]
+    ) in blocks["Finish the hidden edges"]
     assert "Already finished: front:shoulder, front:step, front:top." in blocks["Finish the edges"]
 
 
@@ -117,7 +121,7 @@ def test_steps_cite_their_source_or_are_flagged_provisional(tmp_path: Path) -> N
     for title, text in blocks:
         heading = text.splitlines()[0]
         assert "(https://" in heading or "(**Provisional**: order not sourced" in heading, title
-    assert "(**Provisional**" in dict(blocks)["Finish the Pocket openings"]
+    assert "(**Provisional**" in dict(blocks)["Finish the hidden edges"]
 
 
 def test_thread_and_needles_are_sized_by_the_stitched_thickness(tmp_path: Path) -> None:
@@ -212,3 +216,87 @@ def test_without_a_material_the_hole_size_is_given_relative_to_the_thread(
         "Holes are 1.5x the thread's diameter."
         in (dict(step_blocks(sheet))["Punch the stitch holes"])
     )
+
+
+def notched_slot(depth: float, back_depth: float = 0) -> str:
+    """A front over a back, back to front in the Layer Order, with a notch `depth` deep cut up
+    into the front's bottom edge between x = 36.82 and 59.8, declared as the Pocket's Gap. The
+    back's bottom is straight, or notched in the same place `back_depth` deep. Each bottom Seam
+    stops 3.2 mm short of the notch, a whole number of 3.38 mm Pitches from its corner hole."""
+
+    def bottom(notch: float, named: bool) -> str:
+        if not notch:
+            return (
+                "        - {type: line, to: [63, 60], edge: b0}\n"
+                "        - {type: line, to: [33.62, 60]}\n"
+            )
+        names = [f", edge: n{i}" if named else "" for i in range(3)]
+        return (
+            "        - {type: line, to: [59.8, 60], edge: b0}\n"
+            f"        - {{type: line, to: [59.8, {60 - notch}]{names[0]}}}\n"
+            f"        - {{type: line, to: [36.82, {60 - notch}]{names[1]}}}\n"
+            f"        - {{type: line, to: [36.82, 60]{names[2]}}}\n"
+        )
+
+    panels = "".join(
+        f"  - name: {name}\n    outline:\n      start: [0, 0]\n      segments:\n"
+        "        - {type: line, to: [100, 0], edge: top}\n"
+        "        - {type: line, to: [100, 60], edge: right}\n"
+        f"{bottom(notch, named)}"
+        "        - {type: line, to: [0, 60], edge: b2}\n"
+        "        - {type: line, to: [0, 0], edge: left}\n"
+        for name, notch, named in (("front", depth, True), ("back", back_depth, False))
+    )
+    seams = "".join(
+        f"    - name: {side}\n"
+        f"      edges: [{{piece: front, edge: {side}}}, {{piece: back, edge: {side}}}]\n"
+        for side in ("right", "b0", "b2", "left")
+    )
+    return (
+        "name: notched slot\n"
+        "material: {tannage: vegetable, weight_oz: 3, temper: firm}\n"
+        "layer_order: [back, front]\n"
+        f"pieces:\n{panels}stitching:\n  pitch: 3.38\n  seams:\n{seams}pockets:\n"
+        "  - name: quick slot\n"
+        "    opening: {piece: front, edge: top}\n"
+        "    seams: [right, b0, b2, left]\n"
+        "    contents: {type: id-1-card, count: 2}\n"
+        "    gaps: [n1]\n"
+    )
+
+
+def test_an_unstitched_edge_a_neighbouring_layer_covers_is_finished_before_gluing(
+    tmp_path: Path,
+) -> None:
+    blocks = dict(step_blocks(render_build_sheet(tmp_path, notched_slot(depth=12))))
+
+    # The notch is cut into the front only, so its three edges lie on the back's face.
+    assert (
+        "front:n0, front:n1, front:n2 (covered by back once the layers are glued): bevel, sand "
+        "and burnish them now; once glued they are hard to reach."
+        in blocks["Finish the hidden edges"]
+    )
+    assert (
+        "Already finished: front:top, front:n0, front:n1, front:n2." in blocks["Finish the edges"]
+    )
+
+
+@settings(max_examples=20, deadline=None)
+@given(data=st.data())
+def test_an_unstitched_edge_is_finished_early_only_where_a_layer_covers_it(
+    data: st.DataObject,
+) -> None:
+    depth = data.draw(st.integers(500, 3000).map(lambda n: n / 100))
+    # The back's notch is as deep as the front's (their edges flush, finished together at the
+    # end) or at least 1 mm shallower (the back's face lies behind the front's notch).
+    shallower = data.draw(
+        st.one_of(st.just(0.0), st.integers(100, int(depth * 100) - 100).map(lambda n: n / 100))
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        sheet = render_build_sheet(Path(tmp), notched_slot(depth, round(depth - shallower, 2)))
+    blocks = dict(step_blocks(sheet))
+
+    notch = "front:n0, front:n1, front:n2"
+    early = f"{notch} (covered by back" in blocks["Finish the hidden edges"]
+    assert early == (shallower > 0)
+    assert (notch in blocks["Finish the edges"]) == early

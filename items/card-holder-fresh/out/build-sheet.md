@@ -76,9 +76,10 @@ Pocket 'quick slot' is left open at its Gap rear:window as well as its opening: 
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: rear x1, spine x1, front x1.
-3. **Finish the Pocket openings** (**Provisional**: order not sourced; verify on a Mock-up)
+3. **Finish the hidden edges** (**Provisional**: order not sourced; verify on a Mock-up)
    - front:mouth (opening of Pocket 'main'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
    - rear:mouth (opening of Pocket 'quick slot'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
+   - rear:window (covered by spine once the layers are glued): bevel, sand and burnish it now; once glued it is hard to reach.
 4. **Glue the Seams** (https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
    - Rough up any grain to be glued. Spread a thin coat of contact cement on both surfaces, only between the edge and the Stitch Line; wait until tacky, then press together.
    - Seam 'left upper' (rear:left upper, spine:left upper): glue 3.20 mm in from the edge; it closes Pocket 'quick slot', so keep glue out of it.
@@ -105,7 +106,7 @@ Pocket 'quick slot' is left open at its Gap rear:window as well as its opening: 
    - Seams left upper, left lower, bottom left, bottom mid, bottom right, right lower, right upper: 963 mm of thread for one run.
 8. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
    - rear, spine, front: trim the edges flush, then bevel, sand and burnish them.
-   - Already finished: front:mouth, rear:mouth.
+   - Already finished: front:mouth, rear:mouth, rear:window.
 
 ## Rules used
 

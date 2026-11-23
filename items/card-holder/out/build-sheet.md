@@ -72,7 +72,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: back x1, middle x1, quick x1.
-3. **Finish the Pocket openings** (**Provisional**: order not sourced; verify on a Mock-up)
+3. **Finish the hidden edges** (**Provisional**: order not sourced; verify on a Mock-up)
    - middle:mouth (opening of Pocket 'main'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
    - quick:shoulder, quick:step, quick:mouth (opening of Pocket 'quick slot'): bevel, sand and burnish them now; once its Seams are stitched they are hard to reach.
 4. **Glue the Seams** (https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
