@@ -1,4 +1,4 @@
-"""Build Sheet renderer: deterministic Markdown for the maker."""
+"""Build Sheet and Mock-up Checklist renderers: deterministic Markdown for the maker."""
 
 import math
 from dataclasses import dataclass
@@ -10,6 +10,7 @@ from leatherwork.construction import (
     shared_holes_note,
     supplies,
     sweatbands,
+    unsourced_methods,
 )
 from leatherwork.design import Design, Material
 from leatherwork.estimate import estimate
@@ -244,17 +245,22 @@ def _steps_section(steps: list[Step]) -> _Section:
     return _Section(lines, tuple(rule for step in steps for rule in step.rules))
 
 
+def _rules_used(sections: list[_Section]) -> list[Rule]:
+    return list(dict.fromkeys(rule for section in sections for rule in section.rules))
+
+
 def _rules_section(sections: list[_Section]) -> _Section:
     lines = ["## Rules used", ""]
-    for rule in dict.fromkeys(rule for section in sections for rule in section.rules):
+    for rule in _rules_used(sections):
         where = "**Provisional Value**: verify on a Mock-up" if rule.provisional else rule.source
         lines.append(f"- {rule.name}: {number(rule.value)} {rule.unit} ({where})")
     return _Section(lines)
 
 
-def render_build_sheet(design: Design) -> str:
+def _sections(design: Design) -> tuple[list[Step], list[_Section]]:
+    """The steps, and every section that applies rules."""
     steps = construction_steps(design)
-    sections = [
+    return steps, [
         _Section([f"# Build Sheet: {design.name}"]),
         _estimate_section(design),
         *(s for s in (_fit_section(design),) if s),
@@ -263,5 +269,48 @@ def render_build_sheet(design: Design) -> str:
         _tools_section(steps),
         _steps_section(steps),
     ]
+
+
+def render_build_sheet(design: Design) -> str:
+    _, sections = _sections(design)
     sections.append(_rules_section(sections))
     return "\n\n".join("\n".join(section.lines) for section in sections) + "\n"
+
+
+def render_mockup_checklist(design: Design) -> str:
+    """Everything the Build Sheet flags as Provisional, each with how to confirm it."""
+    steps, sections = _sections(design)
+    lines = [
+        f"# Mock-up Checklist: {design.name}",
+        "",
+        "Generated from the Design by `leatherwork render`, which overwrites it: everything "
+        "build-sheet.md flags as Provisional. Build the Pattern in cardstock, then the first "
+        "Item in leather, and record what you find in the Item's own Mock-up notes.",
+        "",
+        "## Provisional Values",
+        "",
+        "| Provisional Value | Value used | How to measure | Measured |",
+        "|---|---|---|---|",
+        *(
+            f"| {rule.name} | {number(rule.value)} {rule.unit} | {how} | |"
+            for rule in _rules_used(sections)
+            if (how := rule.measure) is not None
+        ),
+        "",
+        "## Provisional steps",
+        "",
+        "| Step | Not sourced | What to check | Result |",
+        "|---|---|---|---|",
+    ]
+    for n, step in enumerate(steps, 1):
+        if not step.sources:
+            lines.append(
+                f"| {n}. {step.title} | Its place in the order | Could it be done at this "
+                "point, and did anything need doing first? | |"
+            )
+        lines += [
+            f"| {n}. {step.title} | {method} | Did the method work as written? Note what you "
+            "changed. | |"
+            for method in unsourced_methods(step)
+        ]
+    return "\n".join(lines) + "\n"

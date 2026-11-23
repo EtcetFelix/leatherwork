@@ -295,8 +295,8 @@ def test_pocket_whose_seams_leave_a_side_open_fails_naming_the_gap(tmp_path: Pat
     assert closure(result.out) == (
         "FAIL [blocking] pocket-closed: Pocket 'quick slot' is not closed: 93.60 mm gap between "
         "Seams 'right' and 'left', from (96.80, 56.80) to (3.20, 56.80) on front; stitch it "
-        "shut and list the Seam, or name the unstitched edge there and list it under the "
-        "Pocket's gaps"
+        "shut and list the Seam (round a rounded corner, draw the corner as an arc in one "
+        "Seam's edge), or name the unstitched edge there and list it under the Pocket's gaps"
     )
 
 

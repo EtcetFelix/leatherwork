@@ -224,7 +224,8 @@ def pocket_closed(pattern: Pattern) -> list[CheckResult]:
             f"{found.length:.2f} mm gap {_between(found)}, from "
             f"({found.start[0]:.2f}, {found.start[1]:.2f}) to "
             f"({found.end[0]:.2f}, {found.end[1]:.2f}) on {piece}; stitch it shut and list the "
-            "Seam, or name the unstitched edge there and list it under the Pocket's gaps"
+            "Seam (round a rounded corner, draw the corner as an arc in one Seam's edge), or "
+            "name the unstitched edge there and list it under the Pocket's gaps"
             for found in closure.breaks
             if not found.gaps
         ] + [

@@ -15,7 +15,7 @@ from pathlib import Path
 from leatherwork.animate import AnimateError, animate_scene_file, strip_path
 from leatherwork.checks import CheckResult, blocking_failures, run_checks
 from leatherwork.design import DesignError, design_json_schema, load_design
-from leatherwork.renderers.build_sheet import render_build_sheet
+from leatherwork.renderers.build_sheet import render_build_sheet, render_mockup_checklist
 from leatherwork.renderers.pattern import render_pattern
 from leatherwork.scene import SceneError, build_scene, scene_json_schema
 
@@ -64,7 +64,9 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("design", type=Path)
     check.add_argument("--json", action="store_true", help="machine-readable report")
 
-    render = commands.add_parser("render", help="render a Design's Pattern and Build Sheet")
+    render = commands.add_parser(
+        "render", help="render a Design's Pattern, Build Sheet and Mock-up Checklist"
+    )
     render.add_argument("design", type=Path)
     render.add_argument("-o", "--output", type=Path, required=True, help="output directory")
 
@@ -162,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     for paper, pdf in pattern.pdfs.items():
         (output / f"pattern-{paper.name.lower()}.pdf").write_bytes(pdf.data)
     (output / "build-sheet.md").write_text(render_build_sheet(design))
+    (output / "mockup-checklist.md").write_text(render_mockup_checklist(design))
     return 0
 
 

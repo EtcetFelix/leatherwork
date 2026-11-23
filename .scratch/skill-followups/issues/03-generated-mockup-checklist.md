@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** needs-triage
+**Status:** resolved
 
-- [ ] `render` writes a mock-up checklist covering every Provisional Value the Design uses
-- [ ] Each Rule that is provisional carries a one-line "how to measure"
-- [ ] The design-leather-item skill's step 7 points at the generated file instead of hand-copying
+- [x] `render` writes a mock-up checklist covering every Provisional Value the Design uses
+- [x] Each Rule that is provisional carries a one-line "how to measure"
+- [x] The design-leather-item skill's step 7 points at the generated file instead of hand-copying

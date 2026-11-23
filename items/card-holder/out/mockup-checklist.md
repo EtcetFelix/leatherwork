@@ -1,0 +1,29 @@
+# Mock-up Checklist: shouldered card holder
+
+Generated from the Design by `leatherwork render`, which overwrites it: everything build-sheet.md flags as Provisional. Build the Pattern in cardstock, then the first Item in leather, and record what you find in the Item's own Mock-up notes.
+
+## Provisional Values
+
+| Provisional Value | Value used | How to measure | Measured |
+|---|---|---|---|
+| cutting time per Piece | 10 min | Time cutting every Piece and divide by how many there are. | |
+| edge finishing time per mm of edge | 0.05 min/mm | On the leather build, time every edge-finishing step and divide by the edge length. | |
+| gluing time per Seam | 5 min | On the leather build, time the gluing and divide by the number of Seams. | |
+| punching time per stitch hole | 0.1 min | On the leather build, time the punching and divide by the holes punched. | |
+| stitching time per stitch hole | 0.5 min | On the leather build, time the stitching and divide by the holes stitched. | |
+| fitting time per Pocket (finish its opening, try its contents) | 5 min | Time finishing each Pocket's opening and trying its contents in it. | |
+| most layers in one Seam for a Beginner | 2 layers | After the leather build, note the most layers one Seam stitched and whether a first build could have punched and stitched it. | |
+| most layers in one Seam for an Intermediate | 3 layers | After the leather build, note the most layers one Seam stitched and whether it took more than a few builds' practice. | |
+| leather cutting waste allowance on net Piece area | 15 % | On the first leather build, measure the leather used against the Pieces' net area under Materials. | |
+| stitch hole spacing allowed off the Pitch, and between the sides of a Seam | 3 % | Punch each stacked Seam through all its layers: do the holes line up, and does the spacing look even where the Build Sheet's Stitching table is off the Pitch? | |
+| thread tail allowance per stitching run | 200 mm | On the leather build, measure the thread left over at the end of each run. | |
+| Pocket Clearance across the opening | 3 mm | Load each Pocket fully and measure the gaps between the stack's sides and the Stitch Lines, left plus right. | |
+| Pocket Clearance below the contents | 2 mm | Load each Pocket and measure from the contents' bottom edge to the bottom Stitch Line. | |
+| Pocket width taken up per mm of content stack thickness | 1 mm/mm | Measure each Pocket's inside width at the Stitch Lines empty and fully loaded; divide the difference by the stack's thickness. | |
+
+## Provisional steps
+
+| Step | Not sourced | What to check | Result |
+|---|---|---|---|
+| 1. Print the Pattern | Its place in the order | Could it be done at this point, and did anything need doing first? | |
+| 3. Finish the hidden edges | Its place in the order | Could it be done at this point, and did anything need doing first? | |

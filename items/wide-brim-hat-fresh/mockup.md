@@ -3,50 +3,30 @@
 Print `out/pattern-a4.pdf` (10 pages) or `out/pattern-letter.pdf` at 100%, check the 25.00 mm and
 1 in test squares on every sheet, and tape the tiled brim (4 sheets) and band (4 sheets) at the
 blue crosses. Build in thin card (about 300 gsm) so the band bends round, following
-`out/build-sheet.md` with tape in place of glue and stitching. Fill the Measured column, then
-record the date and outcome below.
+`out/build-sheet.md` with tape in place of glue and stitching. Print `out/mockup-checklist.md` as well. Fill in its columns and the Measured and Found columns here, then record the date and outcome below.
 
 Date: ____  Cardstock weight: ____  Head circumference measured today: ____ cm
 
-## Provisional Values used by this Design
+## Provisional Values, steps and methods
 
-Every line marked Provisional under "Rules used" in `out/build-sheet.md` (18), plus the three
-provisional steps (21 rows); the six provisional methods follow in their own table:
+`out/mockup-checklist.md` lists every one this Design uses, with a general way to measure or
+check it. `leatherwork render` writes it from the Design, so it is never edited here: print it
+and fill it in. Checks specific to this Item for its rows:
 
-| Provisional Value | Value used | How to measure on the Mock-up | Measured |
-|---|---|---|---|
-| Cutting time per Piece | 10 min | Time cutting the brim (rim and opening), band and crown | |
-| Edge finishing time per mm of edge | 0.05 min/mm | Not measurable in card; time it on the leather build (the 1121 mm rim dominates) | |
-| Gluing time per Seam | 5 min | Not measurable in card; time each butt Seam with its backing strip on the leather build | |
-| Punching time per stitch hole | 0.1 min | Not measurable in card; time every hole the Build Sheet lists (both sides of each Seam) on the leather build | |
-| Stitching time per stitch hole | 0.5 min | Not measurable in card; time the baseball stitch on the leather build | |
-| Most layers in one Seam for a Beginner | 2 layers | Not exercised in card; every Seam here is one layer each side of a butt join | |
-| Most layers in one Seam for an Intermediate | 3 layers | Not exercised, as above | n/a |
-| Leather cutting waste on net Piece area | 15 % | Not measurable in card; the brim's centre offcut is large (crown can be cut from it), record real waste on the leather build | |
-| Stitch hole spacing off the Pitch, and between sides (stacked) | 3 % | Not exercised: no stacked Seams. The back Seam is straight, 3.85 mm both sides | n/a |
-| Stitch hole spacing off the Pitch on each side of a butt Seam | 5 % | Crown Seam 3.93 band / 3.78 crown, brim Seam 3.77 band / 3.93 brim: pin hole pairs across each join; does it lie flat or ripple? | |
-| Thread tail allowance per stitching run | 200 mm | Not measurable in card; record leftover thread on the leather build | |
-| Baseball-stitch thread per stitch | 2 x (4 offsets + 1 Pitch) | Not measurable in card; on the leather build, record the thread left from each butt Seam's run | |
-| Sweatband leather weight | 3 oz (1.2 mm) | Not measurable in card; record the weight and thickness of the sweatband fitted | |
-| Sweatband width | 44 mm | Tape a 44 mm card strip inside the crown at the brim join: does it sit comfortably on the forehead? | |
-| Ease between the head and the sweatband | 0 mm | Wear the card crown with a 1.2 mm strip taped inside at head level: does a 570 mm head (US 7 1/8, the Build Sheet's Fit) sit snug without pressure? | |
-| Sweatband extra length, trimmed off at fitting | 20 mm | Not measurable in card; on the leather build, record the length trimmed off when the ends butt on the back Seam | |
-| Brim rim lift when wet-formed | 0 mm (flat) | Not measurable in card; on the leather build, lay a steel rule across the dried brim: does the rim sit flat on the board all round? | |
-| Brim drying time after wet-forming | 3 days | Not measurable in card; on the leather build, record the days until the brim is dry and firm through | |
-| Step order: print the Pattern first | (order) | Did anything need doing before printing? | |
-| Step order: transfer the Pattern's marks after cutting | (order) | Were the BACK and FRONT ticks and the ringed holes still findable on every Piece when each join was made? | |
-| Step order: finish band:top and crown:edge flat, before the band is closed | (order) | Not testable in card; on the leather build, did the burnish survive dampening and turning? | |
-
-## Provisional methods (steps the research gives no source for)
-
-| Method | What the Build Sheet says | How to check on the Mock-up | Result |
-|---|---|---|---|
-| Orientation marks | BACK where the band's ends land, FRONT half-way round; tick meets tick, stitching starts at the two ringed holes | Tape the card hat tick to tick: do the crown and brim sit square, and do the ringed holes face each other across each join? | |
-| Backing strip pierced as it is stitched | Open each hole through the strip with the scratch awl | Not testable in card; on the leather build, does the awl find every pre-punched hole through the suede? | |
-| Brim formed flat under weights | Board, cloth, weights all round | Not testable in card; on the leather build, do the weights mark the grain? | |
-| Glued butt edges left raw | band ends, band bottom, brim opening unburnished | Not testable in card; on the leather build, do the cemented butt joins hold while stitching? | |
-| Sweatband ends butt on the back Seam, unjoined | Trim to butt, no overlap | Tape a 44 mm card strip inside the crown, ends butted at the back: does the join press on the head? | |
-| Sweatband saddle-stitched through the band's bottom row | Scratch awl through each hole, backing strip and sweatband | Not testable in card; on the leather build, do two threads fit each hole, and does the row show cleanly outside? | |
+| Checklist row | Specific to this Item | Found |
+|---|---|---|
+| leather cutting waste allowance on net Piece area | The brim's centre offcut is large (the crown can be cut from it); record the real waste on the leather build | |
+| stitch hole spacing allowed off the Pitch, and between the sides of a Seam | Not exercised: no stacked Seams. The back Seam is straight, the same spacing both sides | |
+| stitch hole spacing allowed off the Pitch on each side of a butt Seam | The crown and brim Seams space their two sides differently (the Build Sheet's Stitching section explains why): pin hole pairs across each join; does the join stay flat or ripple? | |
+| most layers in one Seam for a Beginner | Not exercised: every Seam here is one layer each side of a butt join | |
+| ease between the head and the sweatband | Wear the card crown with a 1.2 mm strip taped inside at head level: does a 570 mm head (US 7 1/8, the Build Sheet's Fit) sit snug without pressure? | |
+| Step: Transfer the Pattern's marks | Were the BACK and FRONT ticks and the ringed holes still findable on every Piece when each join was made? Tape the card hat tick to tick: do the crown and brim sit square, and do the ringed holes face each other across each join? | |
+| Step: Finish band:top and crown:edge | Not testable in card; on the leather build, did the burnish survive dampening and turning? | |
+| Steps: Close band into a ring, Join band to brim (backing strip pierced as it is stitched) | Not testable in card; on the leather build, does the awl find every pre-punched hole through the suede? | |
+| Step: Wet-form brim (formed flat under weights) | Not testable in card; on the leather build, do the weights mark the grain? | |
+| Step: Finish the edges (glued butt edges left raw) | Not testable in card; on the leather build, do the cemented butt joins hold while stitching? | |
+| Step: Fit the sweatband (ends butt on the back Seam, unjoined) | Tape a 44 mm card strip inside the crown, ends butted at the back: does the join press on the head? | |
+| Step: Fit the sweatband (saddle-stitched through the band's bottom row) | Not testable in card; on the leather build, do two threads fit each hole, and does the row show cleanly outside? | |
 
 ## Design assumptions from UNVERIFIED or secondhand research notes
 

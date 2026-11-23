@@ -95,6 +95,10 @@ _Avoid_: Default, assumption
 A paper or cardstock build of a Pattern, used to confirm fit before cutting leather.
 _Avoid_: Prototype (reserved for throwaway code), test build
 
+**Mock-up Checklist**:
+The list, rendered with the Build Sheet, of every Provisional Value and unsourced step or method a Design relies on, each with how to confirm it on a Mock-up or first build.
+_Avoid_: Mock-up notes (the maker's own record of what a Mock-up found)
+
 **Build Sheet**:
 The materials, tools and ordered steps for making an Item from its Pattern.
 _Avoid_: Instructions, recipe, BOM

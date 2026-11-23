@@ -608,6 +608,11 @@ _UNSOURCED = " (**Provisional**: method not sourced; verify on a Mock-up)"
 """Flags one action the research gives no source for, inside a step that is otherwise cited."""
 
 
+def unsourced_methods(step: Step) -> list[str]:
+    """The step's actions flagged as having no source, without the flag."""
+    return [a.removesuffix(_UNSOURCED) for a in step.actions if a.endswith(_UNSOURCED)]
+
+
 def _baseball(run: StitchRun) -> str:
     [layout] = run.layouts
     a, b = layout.lines

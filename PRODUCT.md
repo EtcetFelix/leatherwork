@@ -30,7 +30,7 @@ Claude does the designing; an engine checks the design against leather rules bef
 
 ## Capabilities and Constraints
 
-- Outputs per Item: `pattern.svg` (CUT/SCORE/ENGRAVE/GUIDE layers, mm), `pattern-a4.pdf` and `pattern-letter.pdf` (assembly diagram page, then 1:1 sheets with 25 mm and 1 in test squares), `build-sheet.md` (materials in cm² and ft², thread per stitching run, hole size, tools, ordered steps, difficulty and time), `mockup.md`.
+- Outputs per Item: `pattern.svg` (CUT/SCORE/ENGRAVE/GUIDE layers, mm), `pattern-a4.pdf` and `pattern-letter.pdf` (assembly diagram page, then 1:1 sheets with 25 mm and 1 in test squares), `build-sheet.md` (materials in cm² and ft², thread per stitching run, hole size, tools, ordered steps, difficulty and time), `mockup-checklist.md` (every Provisional Value and unsourced step, with how to measure it), `mockup.md`.
 - Seven blocking Checks: closed outlines, matching holes across a Seam, stitch line offset 3.2–4.8 mm, one Pitch within 3%, Pocket fit, Pieces whole on a sheet, test squares.
 - Shapes are lines, arcs and rounded corners. No graded sizes and no curved 3D goods (hats) yet.
 - Leather weights, clearances, cutting waste, thread tails and all time rates are Provisional Values until a Mock-up or real build confirms them.

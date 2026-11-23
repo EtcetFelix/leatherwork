@@ -50,5 +50,11 @@ def test_rendering_the_same_design_twice_is_byte_identical(width: float, height:
         assert run_cli("render", design, "-o", first).code == 0
         assert run_cli("render", design, "-o", second).code == 0
 
-        for name in ("pattern.svg", "pattern-a4.pdf", "pattern-letter.pdf", "build-sheet.md"):
+        for name in (
+            "pattern.svg",
+            "pattern-a4.pdf",
+            "pattern-letter.pdf",
+            "build-sheet.md",
+            "mockup-checklist.md",
+        ):
             assert (first / name).read_bytes() == (second / name).read_bytes()
