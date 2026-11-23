@@ -1,11 +1,29 @@
 ---
 import Layout from "../components/Layout.astro";
+import facts from "../data/facts.json";
+
+const links = {
+  claude: "https://code.claude.com/docs/en/setup",
+  git: "https://git-scm.com/downloads",
+  uv: "https://docs.astral.sh/uv/getting-started/installation/",
+  blender: "https://www.blender.org/download/",
+  ffmpeg: "https://ffmpeg.org/download.html",
+};
+const terminals = [
+  ["Mac", "press Cmd and Space, type Terminal, press Return."],
+  ["Windows", "open the Start menu, type PowerShell, press Enter."],
+  ["Linux", "press Ctrl, Alt and T, or find Terminal in your apps."],
+];
 
 const steps = [
   {
     id: "get",
     title: "Get the project",
-    body: ["Open a terminal, then copy these four lines in one at a time. They download Leatherwork, install what it needs, and switch on the checks that run before every save."],
+    body: [
+      "Copy these lines into the terminal one at a time, pressing Enter after each. They download Leatherwork, install what it needs, and switch on the checks that run before every save.",
+      "Windows has no make of its own. If the last line fails there, carry on: it only matters when you change Leatherwork's own code.",
+    ],
+    terminal: true,
     code: "git clone https://github.com/EtcetFelix/leatherwork.git\ncd leatherwork\nuv sync\nmake hooks",
   },
   {
@@ -20,14 +38,14 @@ const steps = [
     id: "answer",
     title: "Answer up to three questions",
     body: [
-      "Claude only asks about things that change the shape, like how many cards or which hand you'll use. Then it writes the design, runs the seven checks, and fixes anything that fails before it draws a thing.",
+      "Claude only asks about things that change the shape, like how many cards or which hand you'll use. Then it writes the design, runs every check, and fixes anything that fails before it draws a thing.",
     ],
   },
   {
     id: "open",
     title: "Open your files",
     body: [
-      "Everything lands in one folder, items/ followed by your item's name. Inside out/ you'll find the pattern for laser or knife cutting, the A4 and Letter PDFs, and the build sheet. Next to it are the brief, the design, and the mock-up notes.",
+      "Everything lands in one folder, items/ followed by your item's name. Inside out/ you'll find the pattern for laser or knife cutting, the A4 and Letter PDFs, and the build sheet. Next to it are the brief, the design, the mock-up notes, and assembly.mp4, a short 3D animation of your item being cut, punched and stitched together.",
     ],
   },
   {
@@ -58,20 +76,34 @@ const steps = [
 const trouble = [
   ["A check says FAIL", "The message names the seam, pocket or piece and how far off it is. Ask Claude to fix the design and check again; the rules themselves don't bend for one item."],
   ["The squares measure wrong", "Your printer is scaling the page. Turn off “fit to page” or “shrink to fit” and choose 100% or actual size."],
-  ["Claude can't describe your item", "Shapes today are straight lines, curves and rounded corners, in flat layers. Things that need sizing or 3D shaping, like hats, aren't supported yet; Claude will say so rather than guess."],
-  ["You'd rather not use Claude", "You can write or edit a design file by hand and run the engine yourself with the three commands below."],
+  ["Claude can't describe your item", "Shapes today are straight lines, arcs and rounded corners. Flat layered goods like card holders work, and so do goods shaped by a piece that bends round into a ring, like a hat's band. If your item needs something else, Claude says what's missing rather than guess."],
+  ["You'd rather not use Claude", "You can write or edit a design file by hand and run the engine yourself with the commands below."],
 ];
+
+// One example line per command the engine has; the list and its key come from `leatherwork --help`.
+const design = "items/card-holder/design.yaml";
+const examples: Record<string, string> = {
+  check: design,
+  render: `${design} -o items/card-holder/out`,
+  scene: `${design} -o scene.json`,
+  animate: `${design} -o items/card-holder/assembly.mp4`,
+  schema: "",
+};
+const commandLines = facts.commands.map((c) => `uv run leatherwork ${c.name} ${examples[c.name] ?? "--help"}`.trim());
 ---
 
 <Layout
   title="Leatherwork guide"
-  description="Seven steps from describing a leather item to cutting it: set up, describe, print at 100%, check the test squares, mock up in card, then make it."
+  description="Step by step from describing a leather item to cutting it: set up, describe, print at 100%, check the test squares, mock up in card, then make it."
   current="guide"
 >
   <header class="sheet-head">
     <div class="wrap head-grid">
       <h1>Instructions</h1>
-      <p>From an idea to a leather item in seven steps. You need a computer with Claude Code, git and <a href="https://docs.astral.sh/uv/getting-started/installation/" rel="noopener">uv</a>, a printer, some cardstock, and your usual leather tools.</p>
+      <div class="needs">
+        <p>From an idea to a leather item in {steps.length} steps. You need a computer with <a href={links.claude} rel="noopener">Claude Code</a>, <a href={links.git} rel="noopener">git</a> and <a href={links.uv} rel="noopener">uv</a> installed, a printer, some cardstock, and your usual leather tools.</p>
+        <p class="aside">The 3D animation also needs <a href={links.blender} rel="noopener">Blender</a> and <a href={links.ffmpeg} rel="noopener">ffmpeg</a>. The pattern and build sheet don't.</p>
+      </div>
     </div>
   </header>
 
@@ -90,8 +122,14 @@ const trouble = [
             <span class="step-no" aria-hidden="true">{i + 1}</span>
             <div class="step-body">
               <h2>{s.title}</h2>
+              {s.terminal && (
+                <>
+                  <p>First open a terminal, the window you type commands into.</p>
+                  <ul class="terminals">{terminals.map(([os, how]) => <li><b>{os}</b> {how}</li>)}</ul>
+                </>
+              )}
               {s.body.map((para) => <p>{para}</p>)}
-              {s.code && <pre><code>{s.code}</code></pre>}
+              {s.code && <pre>{s.code.split("\n").map((line) => <code>{line}</code>)}</pre>}
               {s.say && (
                 <p class="say"><span class="say-label">You say</span>{s.say}</p>
               )}
@@ -109,10 +147,8 @@ const trouble = [
             <div><dt>{q}</dt><dd>{a}</dd></div>
           ))}
         </dl>
-        <pre><code>uv run leatherwork schema
-uv run leatherwork check  items/card-holder/design.yaml
-uv run leatherwork render items/card-holder/design.yaml -o items/card-holder/out</code></pre>
-        <p class="cmd-key"><b>schema</b> prints the design format. <b>check</b> runs the seven checks. <b>render</b> draws the pattern and writes the build sheet.</p>
+        <pre>{commandLines.map((line) => <code>{line}</code>)}</pre>
+        <ul class="cmd-key">{facts.commands.map((c) => <li><b>{c.name}</b> {c.help}</li>)}</ul>
       </section>
     </div>
   </div>
@@ -122,7 +158,9 @@ uv run leatherwork render items/card-holder/design.yaml -o items/card-holder/out
   .sheet-head { border-bottom: 3px solid var(--rule); padding-block: 48px 32px; }
   .head-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px 56px; align-items: end; }
   h1 { font: 900 clamp(3.4rem, 9vw, 6rem)/0.85 var(--brand); text-transform: uppercase; color: var(--band); }
+  .needs { display: grid; gap: 10px; }
   .sheet-head p { font-size: 1.15rem; }
+  .sheet-head .aside { font-size: 1rem; color: var(--ink-soft); }
 
   .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; padding-block: 40px 64px; }
   .toc ol { position: sticky; top: 24px; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: toc; }
@@ -138,7 +176,11 @@ uv run leatherwork render items/card-holder/design.yaml -o items/card-holder/out
   .step-no { font: 900 4.2rem/0.8 var(--brand); color: var(--band); }
   .step-body { display: grid; gap: 12px; min-width: 0; }
   .step-body h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
-  pre { margin: 4px 0 0; padding: 14px 16px; background: var(--ink); color: #fff; border-radius: 2px; overflow-x: auto; font: 500 0.95rem/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; max-width: 100%; }
+  /* a command per line; a long one wraps under itself with a hanging indent, so nothing is cut off */
+  pre { margin: 4px 0 0; padding: 12px 16px; border: 2px solid var(--rule); border-radius: 2px; white-space: normal; max-width: 100%; }
+  pre code { display: block; padding: 3px 0 3px 2ch; text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 0.95rem/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+  .terminals { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; list-style: disc; }
+  .terminals li::marker, .cmd-key li::marker { color: var(--band); }
   .say { display: grid; gap: 6px; background: var(--band-soft); padding: 14px 16px; font-size: 1.1rem; font-weight: 600; border-radius: 2px; }
   .say-label { font: 800 0.95rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.08em; color: var(--band); }
 
@@ -146,7 +188,8 @@ uv run leatherwork render items/card-holder/design.yaml -o items/card-holder/out
   dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px 32px; }
   dt { font-weight: 700; }
   dd { margin: 4px 0 0; color: var(--ink-soft); }
-  .cmd-key { color: var(--ink-soft); }
+  .cmd-key { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; color: var(--ink-soft); }
+  .cmd-key b { color: var(--ink); }
 
   @media (max-width: 860px) {
     .head-grid { grid-template-columns: minmax(0, 1fr); }

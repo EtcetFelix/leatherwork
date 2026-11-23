@@ -101,16 +101,16 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
             return [f"{name}: {w} x {h} mm, needs {nw} x {nh}" for name, w, h, nw, nh in fits]
         if kind == "wrap-ends":
             ends = one(r"\(([\d.]+) and ([\d.]+) mm\)", text)
-            return [f"ends {ends[1]} and {ends[2]} mm"]
+            return [f"Ends {ends[1]} and {ends[2]} mm"]
         if kind == "wrap-assembles":
-            return ["closes into a ring"]
+            return ["Closes into a ring"]
         if kind == "mockup-sheet":
             whole = len(re.findall(r"is whole on A4", text))
             tiled = len(messages) - whole
             return [f"{whole} whole on A4" + (f", {tiled} tiled with marks" if tiled else "")]
         if kind == "test-square":
             sheets = re.findall(r"(A4|Letter) PDF: (\d+) of (\d+) sheets", text)
-            return [f"{paper}: {good} of {total} sheets" for paper, good, total in sheets]
+            return [f"{paper}: {good} of {total}" for paper, good, total in sheets]
         raise ValueError(f"site_facts.py has no chart cell for Check '{kind}'; add one")
 
     cells = {kind: cell(kind, messages) for kind, messages in by_kind.items()}
@@ -121,7 +121,7 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
 
 
 def item_facts(slug: str) -> dict[str, object]:
-    """One Item's figures, from its committed Build Sheet and a fresh run of its Checks."""
+    """One Item's Brief and figures, from its committed files and a fresh run of its Checks."""
     folder = REPO / "items" / slug
     sheet = (folder / "out/build-sheet.md").read_text()
     results = run_checks(render_pattern(load_design(folder / "design.yaml")))
@@ -144,6 +144,7 @@ def item_facts(slug: str) -> dict[str, object]:
     )
     return {
         "name": one(r"^# Build Sheet: (.+)$", sheet)[1],
+        "brief": one(r"\A# Brief\n\n(.+)$", (folder / "brief.md").read_text())[1],
         "difficulty": one(r"^Difficulty: (\w+)", sheet)[1],
         "time": one(r"^Estimated build time: about (.+?), from", sheet)[1],
         "head": {"cm": head[1], "usSize": head[2]} if head else None,

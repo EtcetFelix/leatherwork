@@ -8,6 +8,7 @@ Usage: uv run python site/scripts/envelope_art.py view|pieces <design.yaml> <out
 
 import argparse
 import math
+from itertools import pairwise
 from pathlib import Path
 
 from leatherwork.design import Design, Point, load_design
@@ -86,25 +87,39 @@ def view(design: Design, back: bool) -> str:
     return "\n".join(out)
 
 
+def inside(pts: list[Point]) -> Point:
+    """A point inside the outline: half-way between its top two crossings of its mid-width."""
+    x = (min(px for px, _ in pts) + max(px for px, _ in pts)) / 2
+    ys = sorted(
+        ay + (by - ay) * (x - ax) / (bx - ax)
+        for (ax, ay), (bx, by) in pairwise([*pts, pts[0]])
+        if (ax <= x) != (bx <= x)
+    )
+    return x, (ys[0] + ys[1]) / 2
+
+
 def pieces(design: Design) -> str:
     holes = holes_by_piece(design)
     boxes = [path_bounds(outline_path(piece.outline)) for piece in design.pieces]
     height = max(by1 - by0 for _, by0, _, by1 in boxes)
     gap, num = GAP * height / 62, max(12.0, height / 8)
+    # a hole never wider than half the Pitch, so neighbours stay apart at any scale
+    hole = min(gap / 16, design.stitching.pitch / 4) if design.stitching else gap / 16
     parts: list[str] = []
     x = 0.0
-    for n, (piece, (bx0, by0, bx1, by1)) in enumerate(zip(design.pieces, boxes, strict=True), 1):
+    for n, (piece, (bx0, by0, bx1, _)) in enumerate(zip(design.pieces, boxes, strict=True), 1):
         dx, dy = x - bx0, -by0
-        loops = [outline_path(loop) for loop in piece.loops]
-        d = " ".join(path_d(polyline(loop, gap / 10), dx, dy) for loop in loops)
+        loops = [polyline(outline_path(loop), gap / 10) for loop in piece.loops]
+        d = " ".join(path_d(loop, dx, dy) for loop in loops)
         parts.append(f'<path class="piece" fill-rule="evenodd" d="{d}"/>')
         parts += [
-            f'<circle class="hole" cx="{hx + dx:.2f}" cy="{hy + dy:.2f}" r="{gap / 16:.2f}"/>'
+            f'<circle class="hole" cx="{hx + dx:.2f}" cy="{hy + dy:.2f}" r="{hole:.2f}"/>'
             for hx, hy in holes.get(piece.name, [])
         ]
-        label_x, label_y = x + (bx1 - bx0) / 2, (by1 - by0) / 2 + num / 2
+        label_x, label_y = inside(loops[0])
         parts.append(
-            f'<text class="num" x="{label_x:.2f}" y="{label_y:.2f}" font-size="{num:.0f}" '
+            f'<text class="num" x="{label_x + dx:.2f}" y="{label_y + dy + num * 0.36:.2f}" '
+            f'font-size="{num:.0f}" '
             f'text-anchor="middle">{n}</text>'
         )
         x += bx1 - bx0 + gap

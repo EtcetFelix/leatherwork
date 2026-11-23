@@ -50,10 +50,16 @@ const { title, description, current } = Astro.props;
   .skip { position: absolute; left: -9999px; }
   .skip:focus { left: 16px; top: 16px; z-index: 20; background: var(--saffron); padding: 8px 12px; }
   .masthead { background: var(--band); color: #fff; }
-  .masthead-row { display: flex; align-items: center; gap: 24px; padding-block: 14px; flex-wrap: wrap; }
+  .masthead-row { display: flex; align-items: center; gap: 24px; padding-block: 14px; }
   .wordmark { font: 900 1.5rem/1 var(--brand); letter-spacing: 0.04em; text-decoration: none; color: #fff; }
-  nav { display: flex; gap: 22px; margin-left: auto; flex-wrap: wrap; }
-  nav a { color: #fff; text-decoration: none; font-weight: 600; font-size: 0.95rem; padding-block: 4px; border-bottom: 2px solid transparent; }
+  nav { display: flex; gap: 22px; margin-left: auto; }
+  nav a { color: #fff; text-decoration: none; font-weight: 600; font-size: 0.95rem; padding-block: 4px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  @media (max-width: 480px) {
+    .masthead-row { gap: 12px; padding-block: 10px; }
+    .wordmark { font-size: 1.3rem; }
+    nav { gap: 14px; }
+    nav a { font-size: 0.9rem; }
+  }
   nav a:hover, nav a[aria-current="page"] { border-bottom-color: var(--saffron); }
   .foot { margin-top: 0; padding-block: 0 40px; color: var(--ink-soft); font-size: 0.9rem; }
   .foot-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 24px; }

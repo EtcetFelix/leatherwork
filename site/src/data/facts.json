@@ -24,6 +24,7 @@
   "items": {
     "card-holder": {
       "name": "shouldered card holder",
+      "brief": "Minimalist card holder, 4–6 cards, carried in a front trouser pocket, one quick-access slot.",
       "difficulty": "Intermediate",
       "time": "2 h 10 min",
       "head": null,
@@ -92,13 +93,14 @@
           "3 whole on A4"
         ],
         "test-square": [
-          "A4: 1 of 1 sheets",
-          "Letter: 1 of 1 sheets"
+          "A4: 1 of 1",
+          "Letter: 1 of 1"
         ]
       }
     },
     "card-holder-fresh": {
       "name": "push-out card holder",
+      "brief": "Minimalist card holder, 4–6 cards, carried in a front trouser pocket, one quick-access slot.",
       "difficulty": "Intermediate",
       "time": "2 h 30 min",
       "head": null,
@@ -167,13 +169,14 @@
           "3 whole on A4"
         ],
         "test-square": [
-          "A4: 1 of 1 sheets",
-          "Letter: 1 of 1 sheets"
+          "A4: 1 of 1",
+          "Letter: 1 of 1"
         ]
       }
     },
     "wide-brim-hat": {
       "name": "neck-shade wide-brim hat",
+      "brief": "An original wide-brim leather hat for my 57 cm head. Something I'd actually wear outdoors.",
       "difficulty": "Beginner",
       "time": "10 h 10 min",
       "head": {
@@ -229,17 +232,17 @@
           "3.2 to 4.8 mm allowed"
         ],
         "wrap-ends": [
-          "ends 105.68 and 105.68 mm"
+          "Ends 105.68 and 105.68 mm"
         ],
         "wrap-assembles": [
-          "closes into a ring"
+          "Closes into a ring"
         ],
         "mockup-sheet": [
           "1 whole on A4, 2 tiled with marks"
         ],
         "test-square": [
-          "A4: 13 of 13 sheets",
-          "Letter: 11 of 11 sheets"
+          "A4: 13 of 13",
+          "Letter: 11 of 11"
         ]
       }
     }
