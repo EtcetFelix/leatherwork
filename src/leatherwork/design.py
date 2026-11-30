@@ -377,9 +377,20 @@ class Design(_Model):
         "(a hat's head opening).",
     )
     material: Material | None = None
+    sweatband: Material | None = Field(
+        default=None,
+        description="The leather of the sweatband sewn inside a hat; its weight sets how far "
+        "in the head sits. Unset: vegetable, 3 oz (a Provisional Value).",
+    )
     pieces: list[Piece] = Field(min_length=1)
     stitching: Stitching | None = None
     pockets: list[Pocket] = Field(default_factory=list[Pocket])
+    finish: list[Literal["oil", "topcoat"]] = Field(
+        default_factory=list[Literal["oil", "topcoat"]],
+        description="What goes on the leather once the Item is assembled, in this order: "
+        "'oil' (neatsfoot oil), 'topcoat' (Resolene, flexible and water resistant: for an "
+        "Item worn in rain). Empty: the leather is left natural, and the Build Sheet says so.",
+    )
     layer_order: list[str] | None = Field(
         default=None,
         description="The Layer Order: every Piece's name once, from the back layer to the "

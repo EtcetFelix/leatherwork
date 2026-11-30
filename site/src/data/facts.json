@@ -192,7 +192,7 @@
       "name": "neck-shade wide-brim hat",
       "brief": "An original wide-brim leather hat for my 57 cm head. Something I'd actually wear outdoors.",
       "difficulty": "Beginner",
-      "time": "10 h 10 min",
+      "time": "10 h 15 min",
       "head": {
         "cm": "57.0",
         "usSize": "7 1/8"
@@ -207,29 +207,29 @@
           "pieces": "band, crown"
         }
       ],
-      "leatherCm2": "1722",
-      "leatherFt2": "1.85",
+      "leatherCm2": "1737",
+      "leatherFt2": "1.87",
       "pitch": "3.85",
       "holeSize": "0.6-0.9",
       "threadSize": "0.4-0.6",
       "runs": 3,
-      "holes": "612",
-      "threadMm": 10856,
+      "holes": "618",
+      "threadMm": 10956,
       "pieces": [
         {
           "name": "brim",
-          "width": "372.6",
-          "height": "337.0"
+          "width": "374.2",
+          "height": "338.6"
         },
         {
           "name": "band",
-          "width": "534.3",
-          "height": "279.0"
+          "width": "538.9",
+          "height": "280.7"
         },
         {
           "name": "crown",
-          "width": "178.6",
-          "height": "143.0"
+          "width": "180.2",
+          "height": "144.6"
         }
       ],
       "pockets": [],
@@ -238,7 +238,7 @@
           "4 outlines closed"
         ],
         "seam-hole-count": [
-          "3 Seams, holes 3.77 to 3.96 mm apart",
+          "3 Seams, holes 3.78 to 3.94 mm apart",
           "3.85 mm Pitch, within 5%"
         ],
         "stitch-line-offset": [
@@ -252,20 +252,20 @@
           "Goes together in 3D"
         ],
         "head-opening": [
-          "581.94 mm round",
-          "570 mm head needs 581.94"
+          "586.96 mm round",
+          "570 mm head needs 586.96"
         ],
         "head-oval": [
-          "202.63 x 166.98 mm",
-          "needs 202.31 x 167.31"
+          "204.23 x 168.58 mm",
+          "needs 203.91 x 168.91"
         ],
         "wrap-edges": [
-          "brim: 581.94 and 581.94 mm",
-          "crown: 506.54 and 506.54 mm"
+          "brim: 586.96 and 586.96 mm",
+          "crown: 511.57 and 511.57 mm"
         ],
         "crown-inset": [
           "12.00 mm in",
-          "end arcs 72.87 mm"
+          "end arcs 73.67 mm"
         ],
         "crown-height": [
           "105.0 mm high",

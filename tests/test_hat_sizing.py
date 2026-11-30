@@ -26,15 +26,16 @@ def checked(text: str) -> tuple[int, dict[str, list[dict[str, Any]]]]:
 
 
 def test_the_research_worked_example_fits_the_head_it_was_sized_for() -> None:
-    # docs/research/05 §7.1: a 570.0 mm oval, 558.1 mm once a 1.2 mm sweatband and half the
-    # 1.4 mm band are taken off all round (2 pi x 1.9 = 11.9 mm).
-    code, results = checked(hat(REGULAR_OVAL, head="{circumference: 558}"))
+    # docs/research/05 §7.1: a 570.0 mm oval, 553.0 mm once a 1.2 mm sweatband, the 0.8 mm
+    # backing strip under it and half the 1.4 mm band are taken off all round
+    # (2 pi x 2.7 = 17.0 mm).
+    code, results = checked(hat(REGULAR_OVAL, head="{circumference: 553}"))
 
     assert code == 0
     (opening,) = results["head-opening"]
     assert opening["passed"] and opening["blocking"]
     assert "brim:opening is 570.0" in opening["message"]
-    assert "a 558 mm head needs 569.94 mm" in opening["message"]
+    assert "a 553 mm head needs 569.96 mm" in opening["message"]
 
 
 heads = st.floats(min_value=500, max_value=650)
@@ -81,35 +82,36 @@ def oval_results(opening: Oval, head: str) -> tuple[dict[str, Any], dict[str, An
 
 def test_the_research_head_oval_moved_out_to_the_band_is_the_regular_oval() -> None:
     # docs/research/05 §7.1: a 570 mm regular-oval head is 198.5 x 163.6 mm, a quadrarc with
-    # end arcs of 71.38 mm. Moved out 1.9 mm to the middle of the band it is 202.3 x 167.4 mm.
+    # end arcs of 71.38 mm. Moved out 2.7 mm to the middle of the band it is 203.9 x 169.0 mm.
     round_, oval = oval_results(REGULAR_OVAL.offset(HEAD_TO_BAND), "{circumference: 570}")
 
     assert round_["passed"]
     assert oval["passed"] and oval["blocking"]
-    assert "brim:opening is a four-arc oval 202.28 x 167.36 mm" in oval["message"]
-    assert "end arcs 73.28 mm radius" in oval["message"]
+    assert "brim:opening is a four-arc oval 203.88 x 168.96 mm" in oval["message"]
+    assert "end arcs 74.08 mm radius" in oval["message"]
     assert "the regular oval for a 570 mm head (35 mm longer than wide)" in oval["message"]
 
 
 def test_an_oval_the_right_length_round_but_not_the_regular_oval_fails() -> None:
-    # The ear-shade hat as first designed: 581.94 mm round, right for a 570 mm head, but
-    # 204.28 x 169.28 mm with 60.94 mm end arcs, where the regular oval is 202.3 x 167.3 mm.
-    round_, oval = oval_results(Oval(102.14, 84.64, 60.941), "{circumference: 570}")
+    # The ear-shade hat as first designed, moved out 0.8 mm for the backing strip: 586.97 mm
+    # round, right for a 570 mm head, but 205.88 x 170.88 mm with 61.74 mm end arcs, where the
+    # regular oval is 203.9 x 168.9 mm.
+    round_, oval = oval_results(Oval(102.94, 85.44, 61.741), "{circumference: 570}")
 
     assert round_["passed"]
     assert not oval["passed"] and oval["blocking"]
-    assert "end arcs 60.94 mm radius" in oval["message"]
+    assert "end arcs 61.74 mm radius" in oval["message"]
     assert "1.97 mm too long and 1.97 mm too wide" in oval["message"]
     assert "state the head's length and width" in oval["message"]
 
 
 def test_stating_the_heads_length_and_width_sizes_the_oval_to_them() -> None:
     head = "{circumference: 570, length: 200.48, width: 165.48}"
-    round_, oval = oval_results(Oval(102.14, 84.64, 60.941), head)
+    round_, oval = oval_results(Oval(102.94, 85.44, 61.741), head)
 
     assert round_["passed"]
     assert oval["passed"]
-    assert "a head 200.48 x 165.48 mm needs 204.28 x 169.28 mm" in oval["message"]
+    assert "a head 200.48 x 165.48 mm needs 205.88 x 170.88 mm" in oval["message"]
 
 
 @settings(max_examples=10, deadline=None)
@@ -142,7 +144,7 @@ def test_an_oval_longer_or_wider_than_the_regular_oval_by_over_1_mm_fails_naming
 
 def round_opening(radius: float) -> str:
     """`hat()` with its brim's head opening redrawn as a circle."""
-    before, cutout, after = hat(head="{circumference: 558}").partition("    cutouts:\n")
+    before, cutout, after = hat(head="{circumference: 553}").partition("    cutouts:\n")
     _, band, rest = after.partition("  - name: band\n")
     points = [(0.0, radius), (-radius, 0.0), (0.0, -radius), (radius, 0.0)]
     arcs = "".join(
@@ -154,7 +156,7 @@ def round_opening(radius: float) -> str:
 
 
 def test_a_round_head_opening_is_not_a_four_arc_oval() -> None:
-    # 2 pi x 90.7 = 569.9 mm round, right for the 558 mm head, but a head is not round.
+    # 2 pi x 90.7 = 569.9 mm round, right for the 553 mm head, but a head is not round.
     _, results = checked(round_opening(90.7))
 
     assert all(found["passed"] for found in results["head-opening"])
@@ -246,12 +248,13 @@ def test_the_build_sheets_fit_prints_the_stated_head_and_what_the_hat_measures(
     sheet = render_build_sheet(tmp_path, text)
     fit = section(sheet, "Fit")
 
-    # docs/research/05 §3.1: a 57 cm head is US size 7 1/8; §7.1: its opening is 581.9 mm round.
+    # docs/research/05 §3.1: a 57 cm head is US size 7 1/8; §7.1 with the backing strip: its
+    # opening is 570 + 2 pi x 2.7 = 587.0 mm round.
     assert "Head circumference: 570 mm (57.0 cm), US hat size 7 1/8 (" in fit
-    assert "brim:opening is 582.0 mm round" in fit
-    assert "a 570 mm head needs 581.9 mm" in fit
-    assert "an oval 202.3 x 167.4 mm, with end arcs of 73.3 mm radius" in fit
-    assert "a regular oval, 35 mm longer than wide, which needs 202.3 x 167.3 mm" in fit
+    assert "brim:opening is 587.0 mm round" in fit
+    assert "a 570 mm head needs 587.0 mm" in fit
+    assert "an oval 203.9 x 169.0 mm, with end arcs of 74.1 mm radius" in fit
+    assert "a regular oval, 35 mm longer than wide, which needs 203.9 x 168.9 mm" in fit
     assert "band stands 110 mm high (usually 95 to 127 mm)" in fit
     assert "its top 10 mm in from brim:opening" in fit
     assert "brim is 90 to 90 mm wide (usually 64 to 100 mm)" in fit
@@ -273,12 +276,12 @@ def test_a_stated_head_length_and_width_replace_the_regular_oval_on_the_build_sh
     tmp_path: Path,
 ) -> None:
     head = "{circumference: 570, length: 200.48, width: 165.48}"
-    sheet = render_build_sheet(tmp_path, hat(Oval(102.14, 84.64, 60.941), head=head))
+    sheet = render_build_sheet(tmp_path, hat(Oval(102.94, 85.44, 61.741), head=head))
     fit = section(sheet, "Fit")
 
     assert "Head length and width: 200.48 x 165.48 mm." in fit
-    assert "an oval 204.3 x 169.3 mm, with end arcs of 60.9 mm radius" in fit
-    assert "The stated head needs 204.3 x 169.3 mm" in fit
+    assert "an oval 205.9 x 170.9 mm, with end arcs of 61.7 mm radius" in fit
+    assert "The stated head needs 205.9 x 170.9 mm" in fit
     assert "regular oval" not in sheet
 
 

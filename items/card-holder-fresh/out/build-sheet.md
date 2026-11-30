@@ -13,6 +13,8 @@ Estimated build time: about 2 h 30 min, from the Pieces cut, the edges finished,
 | vegetable | 2 oz (0.80 mm) | medium | rear, front | 98.2 cm² (0.11 ft²) | 112.9 cm² (0.12 ft²) |
 | vegetable | 3 oz (1.20 mm) | firm | spine | 63.7 cm² (0.07 ft²) | 73.3 cm² (0.08 ft²) |
 
+- Finish: none stated in the Design; the leather is left natural (no dye, oil or topcoat).
+
 ## Stitching
 
 Pitch: 3 mm (one stitching iron for the Item).

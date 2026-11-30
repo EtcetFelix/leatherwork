@@ -229,7 +229,7 @@ def test_hat_steps_derive_from_the_seams_and_cite_the_hat_research(tmp_path: Pat
 def test_the_hat_materials_list_backing_strips_and_a_sweatband(tmp_path: Path) -> None:
     materials = section(render_build_sheet(tmp_path, hat()), "Materials")
 
-    assert "- Backing strip, suede, 12.7 mm wide: back " in materials
+    assert "- Backing strip, suede, 0.8 mm thick, 12.7 mm wide: back " in materials
     assert ", brim " in materials
     assert "- Sweatband, vegetable 3 oz, 44 mm wide" in materials
 

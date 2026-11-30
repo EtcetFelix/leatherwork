@@ -3,12 +3,12 @@
 Usage: blender -b --factory-startup --python animate.py -- <scene.json> <out_dir> <WxH> <step>
 
 Reads only the scene JSON (`leatherwork scene --schema`); every position comes from it. After
-cutting and punching, each of the scene's steps (a Build Sheet step that adds or moves leather)
-is one phase, captioned with the Build Sheet's number and title. Writes out_dir/frame_NNNN.png
-(every <step>th frame), out_dir/key_NN.png (the last frame of each phase) and out_dir/keys.json
-(per key frame: caption, camera position in mm). Runs inside Blender's Python, so it is outside
-pyright's include; keep logic here to placing what the scene says, and compute geometry in the
-engine.
+cutting, each of the scene's steps (a Build Sheet step that adds, moves or punches leather) is
+one phase, in the Build Sheet's order, captioned with its number and title. Writes
+out_dir/frame_NNNN.png (every <step>th frame), out_dir/key_NN.png (the last frame of each
+phase) and out_dir/keys.json (per key frame: caption, camera position in mm). Runs inside
+Blender's Python, so it is outside pyright's include; keep logic here to placing what the scene
+says, and compute geometry in the engine.
 """
 
 import json
@@ -283,21 +283,24 @@ def main():
     t_layout = t.add(f"Pattern laid out on the hide: {plural(len(pieces), 'Piece', 'Pieces')}", 45)
     cut_each = 20
     t_cut = t.add(f"Cut out {names}", cut_each * len(pieces) + 30)
+    # The holes are punched in the phase of the Build Sheet step that punches them.
     t_punch = None
-    if n_holes:
-        t_punch = t.add(
-            f"Punch {plural(n_holes, 'stitch hole', 'stitch holes')}"
-            f" ({scene_data['pitch']:g} mm Pitch)",
-            50,
-        )
     seen = {kind: set() for kind in TRACKS}
     plans = []
     for shown in steps:
         planned = plan(shown, seen, wrapped)
         note = f"\n{shown['note']}" if shown["note"] else ""
+        if shown["punches"]:
+            note = (
+                f"\n{plural(n_holes, 'stitch hole', 'stitch holes')}"
+                f" ({scene_data['pitch']:g} mm Pitch)"
+            )
+            planned["frames"] = max(planned["frames"], 50)
         planned["start"] = t.add(
             f"Build Sheet step {shown['number']}: {shown['title']}{note}", planned["frames"]
         )
+        if shown["punches"]:
+            t_punch = planned["start"]
         plans.append(planned)
     t_contents = None
     if contents:

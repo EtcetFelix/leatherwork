@@ -32,7 +32,7 @@ and fill it in. Checks specific to this Item for its rows:
 
 | Assumption | Value used | How to measure | Measured |
 |---|---|---|---|
-| Opening = head + 2 pi (sweatband 1.2 + half band 0.7), no ease (R2) | 581.9 mm round | Wear the card crown with a 1.2 mm strip taped inside at head level: snug, loose or tight? | |
+| Opening = head + 2 pi (sweatband 1.2 + backing strip 0.8 + half band 0.7), no ease (R2) | 587.0 mm round | Wear the card crown with a 1.2 mm strip taped inside at head level: snug, loose or tight? | |
 | Regular oval, L - W 35 mm (R3, 2nd) | 204.3 x 169.3 mm opening | Does the opening press at the temples (head rounder) or front and back (head longer)? | |
 | Oval band by per-arc frustums (§7.2, UNVERIFIED) | band 574.5 x 147.1 mm, slant 110.45 mm | Tape the band's ends: does it stand in the opening without buckling and meet the crown edge to edge all round? | |
 | Crown height and inset (§4 defaults) | 110 mm, 10 mm | Crown clears the top of the head by a finger with the sweatband strip in? | |

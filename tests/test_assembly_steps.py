@@ -12,15 +12,15 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from tests.hat import hat
-from tests.helpers import render_build_sheet, step_blocks
+from tests.helpers import render_build_sheet, section, step_blocks
 from tests.test_wrap import distance_to_loop, hat_scene, hats, length, pieces, to_world
 
 ITEMS = Path(__file__).parent.parent / "items"
 
-TOOLS_ONLY = ("Print", "Cut", "Transfer", "Skive", "Mark", "Punch", "Finish")
+TOOLS_ONLY = ("Print", "Cut", "Transfer", "Skive", "Mark", "Punch", "Finish", "Oil", "Topcoat")
 """How the titles of Build Sheet steps start that add no leather and move none into place:
-they mark, cut, punch or finish Pieces where they lie (the animation's cutting and punching
-phases show those)."""
+they mark, cut, punch, finish or oil Pieces where they lie (the animation's cutting and
+punching phases show those)."""
 
 
 def steps_named(data: dict[str, Any], title: str) -> list[dict[str, Any]]:
@@ -239,3 +239,20 @@ def test_the_band_rolls_round_from_its_flat_cut_shape_until_its_ends_meet(text: 
     assert math.dist(moments[-1][0][-1], moments[-1][-1][-1]) < 0.01
     holes = track(roll, "bends", "band")["holes"]
     assert [len(at) for at in holes] == [len(band["holes"])] * len(moments)
+
+
+def test_the_sweatband_is_drawn_in_the_colour_of_its_own_leather(tmp_path: Path) -> None:
+    # As heavy as the default, so the test hat's head opening still fits.
+    sweatband = "{tannage: chrome, weight_oz: 3, temper: soft}"
+    crown = "  - name: crown\n    outline:"
+    text = hat().replace(crown, f"  - name: crown\n    material: {sweatband}\n    outline:")
+    text += f"sweatband: {sweatband}\n"
+    data = hat_scene(text)
+
+    colours = {s["name"]: s["colour"] for s in data["supplies"]}
+    by_piece = {p["name"]: p["colour"] for p in data["pieces"]}
+    assert colours["band sweatband"] == by_piece["crown"]
+    assert colours["band sweatband"] != by_piece["band"]
+    sheet = render_build_sheet(tmp_path, text)
+    assert "- Sweatband, chrome 3 oz, 44 mm wide" in sheet
+    assert "sweatband leather weight" not in section(sheet, "Rules used")

@@ -1,4 +1,5 @@
 import json
+import re
 import struct
 import subprocess
 from pathlib import Path
@@ -7,7 +8,7 @@ import pytest
 
 from leatherwork.animate import AnimateError, animate_scene_file, render_frames
 from tests.hat import hat
-from tests.helpers import run_cli, write_design
+from tests.helpers import render_build_sheet, run_cli, step_blocks, write_design
 
 ITEMS = Path(__file__).parent.parent / "items"
 
@@ -116,8 +117,9 @@ def test_a_hat_animates_the_build_sheets_steps_in_its_order_under_its_numbers(
 
     keys = json.loads((tmp_path / "keys.json").read_text())
     captions = [k["caption"] for k in keys]
+    in_build_sheet_order(captions, render_build_sheet(tmp_path, hat()))
     assert "Cut out brim, band, crown" in captions[1]
-    assert "Punch 610 stitch holes" in captions[2]
+    assert captions[2].endswith("\n610 stitch holes (3.85 mm Pitch)")
     assert captions[3:-2] == [
         "Build Sheet step 8: Close band into a ring",
         "Build Sheet step 8: Close band into a ring\n"
@@ -142,7 +144,21 @@ def test_a_hat_animates_the_build_sheets_steps_in_its_order_under_its_numbers(
         assert (z < 0) == ("sweatband" in key["caption"])
 
 
-def test_a_card_holder_animates_gluing_then_stitching(tmp_path: Path) -> None:
+def in_build_sheet_order(captions: list[str], sheet: str) -> None:
+    """Every phase that names a Build Sheet step names it rightly, in the Build Sheet's order,
+    and the stitch holes are punched in the phase of the step that punches them."""
+    titles = [title for title, _ in step_blocks(sheet)]
+    named = [re.match(r"Build Sheet step (\d+): ([^\n]+)", c) for c in captions]
+    numbers = [int(m[1]) for m in named if m]
+    assert numbers == sorted(numbers), captions
+    for m in filter(None, named):
+        assert titles[int(m[1]) - 1] == m[2]
+    punch = titles.index("Punch the stitch holes") + 1
+    [punching] = [c for c in captions if "stitch holes" in c]
+    assert punching.startswith(f"Build Sheet step {punch}: Punch the stitch holes\n")
+
+
+def test_a_card_holder_animates_gluing_then_punching_then_stitching(tmp_path: Path) -> None:
     scene_file = tmp_path / "scene.json"
     design = ITEMS / "card-holder" / "design.yaml"
     assert run_cli("scene", design, "-o", scene_file).code == 0
@@ -150,8 +166,10 @@ def test_a_card_holder_animates_gluing_then_stitching(tmp_path: Path) -> None:
     render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
 
     captions = [k["caption"] for k in json.loads((tmp_path / "keys.json").read_text())]
-    assert captions[3:5] == [
+    in_build_sheet_order(captions, render_build_sheet(tmp_path, design.read_text()))
+    assert captions[2:5] == [
         "Build Sheet step 4: Glue the Seams",
+        "Build Sheet step 6: Punch the stitch holes\n171 stitch holes (3 mm Pitch)",
         "Build Sheet step 7: Saddle stitch",
     ]
     assert "Load the cards" in captions[5]

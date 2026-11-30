@@ -107,6 +107,18 @@ _Avoid_: Prototype (reserved for throwaway code), test build
 The list, rendered with the Build Sheet, of every Provisional Value and unsourced step or method a Design relies on, each with how to confirm it on a Mock-up or first build.
 _Avoid_: Mock-up notes (the maker's own record of what a Mock-up found)
 
+**Backing Strip**:
+A strip of suede glued behind a Butt Seam's join and stitched through with it; behind a curved join it goes on in short lengths laid end to end.
+_Avoid_: Liner, tape, reinforcement
+
+**Sweatband**:
+The leather strip sewn inside a hat's Wrapped Piece at the head opening, the face the head meets. It is a supply, not a Piece, and its leather is the Design's to state.
+_Avoid_: Liner, headband, hat band (the decorative band outside the crown)
+
+**Finish**:
+What goes on an Item's leather once it is assembled (oil, a topcoat), as the Design states it; a Design stating none leaves the leather natural, and the Build Sheet says so.
+_Avoid_: Edge finish (burnishing or painting an edge), coating
+
 **Build Sheet**:
 The materials, tools and ordered steps for making an Item from its Pattern.
 _Avoid_: Instructions, recipe, BOM

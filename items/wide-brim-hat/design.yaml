@@ -12,78 +12,86 @@
 #
 # Layout (mm, y grows downwards; brim and crown share one frame centred on the head opening,
 # +x = back of the hat):
-#   brim   372.6 x 337.0  5 oz firm veg-tan, single layer, wet-formed. Rim: oval offset 85 mm,
-#                         shifted +15 in x. Cutout 'opening': head oval 202.6 x 167.0.
-#   band   534.3 x 279.0  3.5 oz medium veg-tan, the crown side band, developed flat. Edges
+#   brim   374.2 x 338.6  5 oz firm veg-tan, single layer, wet-formed. Rim: oval offset 85 mm,
+#                         shifted +15 in x. Cutout 'opening': head oval 204.2 x 168.6.
+#   band   538.9 x 280.7  3.5 oz medium veg-tan, the crown side band, developed flat. Edges
 #                         'bottom' (to the brim), 'top' (to the crown), 'left'/'right' (back seam).
-#   crown  178.6 x 143.0  3.5 oz medium veg-tan, the crown top: the opening oval inset 12 mm.
+#   crown  180.2 x 144.6  3.5 oz medium veg-tan, the crown top: the opening oval inset 12 mm.
 # Seams in build order: back (band ends), crown (band top to crown), brim (band bottom to brim);
 # all butt Seams, baseball-stitched; back and brim over 12.7 mm backing strips, crown sewn inside out.
 #
 # Geometric reasoning (research 05 §3, §7):
-# - Head 570 mm. Opening C_open = 570 + 2 pi (1.2 sweatband + 0.7 half band) = 581.94 mm. The
+# - Head 570 mm. Opening C_open = 570 + 2 pi (1.2 sweatband + 0.8 backing strip + 0.7 half band)
+#   = 586.96 mm: the brim Seam's backing strip lies under the sweatband's lower edge. The
 #   opening is Rosin's quadrarc (regular oval, L - W 35 mm) scaled from the research's worked
-#   example by C_open / 570: a 101.32, b 83.49, end arcs r1 72.87, side arcs r2 116.28.
+#   example by 581.94 / 570 (the opening before the strip counted), then moved out 0.8 mm for
+#   the strip: a 102.12, b 84.29, end arcs r1 73.67, side arcs r2 117.08.
 # - Crown 105 mm high (inside the 95-127 mm range, a touch above the common 102 mm so the crown
 #   clears the head with the sweatband in), crown inset d = 12 mm all round. Slant
 #   s = sqrt(105^2 + 12^2) = 105.68 mm. The band is developed arc by arc as frustum pieces:
 #   bottom radii s rho / d, top radii s (rho - d) / d, each turning sweep d / s; its ends meet
-#   (wrap-ends Check). Crown top perimeter = 581.94 - 2 pi 12 = 506.54 mm = band top edge.
+#   (wrap-ends Check). Crown top perimeter = 586.96 - 2 pi 12 = 511.57 mm = band top edge.
 # - Butt Seams round closed curves: the opening's Stitch Line lies outside it (+2 pi e) and the
 #   crown's inside its edge (-2 pi e), so each side spaces its holes off the Pitch: crown Seam
-#   3.96 / 3.80 mm, brim Seam 3.77 / 3.93 mm, all inside the 5 % butt allowance. Back Seam 3.82 mm.
+#   3.93 / 3.78 mm, brim Seam 3.78 / 3.94 mm, all inside the 5 % butt allowance. Back Seam 3.82 mm.
 # - Brim 85 +/- 15 mm keeps every width inside the research's 64-100 mm range.
 # - Weights: band and crown 3.5 oz (research 05 §5 default 3-4 oz); brim one 5 oz layer, the
 #   wet-formed single brim of research 05 [H5]. Skive the brim's inner edge to half thickness for
 #   12.7 mm before butting it to the band (research 05 R13).
+# Sweatband: soft chrome-tanned 3 oz, which shrugs off sweat better than veg-tan (research 01
+# §1.1: chrome is more water and stain resistant); 3 oz is the research's 1.2 mm.
+# Finish: the Brief's light rain. Neatsfoot oil once assembled, then Resolene, a flexible,
+# water resistant topcoat (research 01 §3, [S27]).
 name: neck-shade wide-brim hat
 head: {circumference: 570}
 material: {tannage: vegetable, weight_oz: 3.5, temper: medium}
+sweatband: {tannage: chrome, weight_oz: 3, temper: soft}
+finish: [oil, topcoat]
 pieces:
   - name: brim
     material: {tannage: vegetable, weight_oz: 5, temper: firm}
     outline:
-      start: [201.3159963713111, 0]
+      start: [202.1159963713111, 7.2011488771323e-17]
       segments:
-        - {type: arc, to: [146.89358224809104, 119.25553060449029], radius: 157.8731944879503, clockwise: true, edge: rim}
-        - {type: arc, to: [-116.89358224809104, 119.25553060449029], radius: 201.27891823099677, clockwise: true, edge: rim}
-        - {type: arc, to: [-116.89358224809104, -119.25553060449029], radius: 157.8731944879503, clockwise: true, edge: rim}
-        - {type: arc, to: [146.89358224809104, -119.25553060449029], radius: 201.27891823099677, clockwise: true, edge: rim}
-        - {type: arc, to: [201.3159963713111, 0.0], radius: 157.8731944879503, clockwise: true, edge: rim}
+        - {type: arc, to: [147.41780439080637, 119.8598410752642], radius: 158.6731944879503, clockwise: true, edge: rim}
+        - {type: arc, to: [-117.41780439080634, 119.85984107526419], radius: 202.07891823099678, clockwise: true, edge: rim}
+        - {type: arc, to: [-117.41780439080637, -119.8598410752642], radius: 158.6731944879503, clockwise: true, edge: rim}
+        - {type: arc, to: [147.41780439080634, -119.85984107526419], radius: 202.07891823099678, clockwise: true, edge: rim}
+        - {type: arc, to: [202.1159963713111, -7.2011488771323e-17], radius: 158.6731944879503, clockwise: true, edge: rim}
     cutouts:
-      - start: [101.3159963713111, 0]
+      - start: [102.1159963713111, -7.80031934378932e-17]
         segments:
-          - {type: arc, to: [76.19497958458933, 55.04754308476376], radius: 72.87319448795029, clockwise: true, edge: opening}
-          - {type: arc, to: [-76.19497958458933, 55.04754308476376], radius: 116.27891823099681, clockwise: true, edge: opening}
-          - {type: arc, to: [-76.19497958458933, -55.04754308476376], radius: 72.87319448795029, clockwise: true, edge: opening}
-          - {type: arc, to: [76.19497958458933, -55.04754308476376], radius: 116.27891823099681, clockwise: true, edge: opening}
-          - {type: arc, to: [101.3159963713111, 0.0], radius: 72.87319448795029, clockwise: true, edge: opening}
+          - {type: arc, to: [76.71920172730464, 55.651853555537656], radius: 73.67319448795028, clockwise: true, edge: opening}
+          - {type: arc, to: [-76.71920172730465, 55.651853555537656], radius: 117.0789182309968, clockwise: true, edge: opening}
+          - {type: arc, to: [-76.71920172730464, -55.651853555537656], radius: 73.67319448795028, clockwise: true, edge: opening}
+          - {type: arc, to: [76.71920172730465, -55.651853555537656], radius: 117.0789182309968, clockwise: true, edge: opening}
+          - {type: arc, to: [102.1159963713111, 7.80031934378932e-17], radius: 73.67319448795028, clockwise: true, edge: opening}
   - name: band
     grain: horizontal
     outline:
       start: [0.0, 0.0]
       segments:
-        - {type: arc, to: [52.04036397633217, -2.531776452952272], radius: 536.1076353387014, clockwise: false, edge: top}
-        - {type: arc, to: [198.54044583360317, -28.94196877876925], radius: 918.3799985979663, clockwise: false, edge: top}
-        - {type: arc, to: [296.06910946772126, -65.28695056304826], radius: 536.1076353387014, clockwise: false, edge: top}
-        - {type: arc, to: [424.124317276116, -141.19239171203685], radius: 918.3799985979663, clockwise: false, edge: top}
-        - {type: arc, to: [465.12989801435793, -173.3350693092189], radius: 536.1076353387014, clockwise: false, edge: top}
-        - {type: line, to: [534.292803270014, -93.42579239722852], edge: right}
-        - {type: arc, to: [485.20374715319133, -54.94679329744281], radius: 641.7911250615526, clockwise: true, edge: bottom}
-        - {type: arc, to: [342.4124592265051, 29.693541818993253], radius: 1024.0634883208174, clockwise: true, edge: bottom}
-        - {type: arc, to: [225.65786251208695, 73.2032499673154], radius: 641.7911250615526, clockwise: true, edge: bottom}
-        - {type: arc, to: [62.299138350980805, 102.65262138403716], radius: 1024.0634883208174, clockwise: true, edge: bottom}
-        - {type: arc, to: [0.0, 105.68348972285122], radius: 641.7911250615526, clockwise: true, edge: bottom}
+        - {type: arc, to: [52.72428226797542, -2.5650492453430616], radius: 543.1532013202248, clockwise: false, edge: top}
+        - {type: arc, to: [200.34827361216875, -29.177853510553632], radius: 925.4255645794897, clockwise: false, edge: top}
+        - {type: arc, to: [299.1586661183069, -66.00048371910236], radius: 543.1532013202248, clockwise: false, edge: top}
+        - {type: arc, to: [428.19627926792106, -142.4882511325876], radius: 925.4255645794897, clockwise: false, edge: top}
+        - {type: arc, to: [469.7407583647349, -175.05335016327655], radius: 543.1532013202248, clockwise: false, edge: top}
+        - {type: line, to: [538.903663620391, -95.14407325128616], edge: right}
+        - {type: arc, to: [489.27570914499626, -56.24265271799345], radius: 648.836691043076, clockwise: true, edge: bottom}
+        - {type: arc, to: [345.5020158770907, 28.9800086629391], radius: 1031.1090543023408, clockwise: true, edge: bottom}
+        - {type: arc, to: [227.46569029065253, 72.9673652355309], radius: 648.836691043076, clockwise: true, edge: bottom}
+        - {type: arc, to: [62.98305664262404, 102.61934859164637], radius: 1031.1090543023408, clockwise: true, edge: bottom}
+        - {type: arc, to: [0.0, 105.68348972285122], radius: 648.836691043076, clockwise: true, edge: bottom}
         - {type: line, to: [0.0, 0.0], edge: left}
   - name: crown
     outline:
-      start: [89.3159963713111, 0]
+      start: [90.1159963713111, 0.0]
       segments:
-        - {type: arc, to: [68.33164744385968, 45.9828860231553], radius: 60.873194487950286, clockwise: true, edge: edge}
-        - {type: arc, to: [-68.33164744385968, 45.9828860231553], radius: 104.27891823099681, clockwise: true, edge: edge}
-        - {type: arc, to: [-68.33164744385968, -45.9828860231553], radius: 60.873194487950286, clockwise: true, edge: edge}
-        - {type: arc, to: [68.33164744385968, -45.9828860231553], radius: 104.27891823099681, clockwise: true, edge: edge}
-        - {type: arc, to: [89.3159963713111, 0.0], radius: 60.873194487950286, clockwise: true, edge: edge}
+        - {type: arc, to: [68.85586958657498, 46.5871964939292], radius: 61.67319448795028, clockwise: true, edge: edge}
+        - {type: arc, to: [-68.85586958657498, 46.5871964939292], radius: 105.0789182309968, clockwise: true, edge: edge}
+        - {type: arc, to: [-68.85586958657498, -46.5871964939292], radius: 61.67319448795028, clockwise: true, edge: edge}
+        - {type: arc, to: [68.85586958657498, -46.5871964939292], radius: 105.0789182309968, clockwise: true, edge: edge}
+        - {type: arc, to: [90.1159963713111, 0.0], radius: 61.67319448795028, clockwise: true, edge: edge}
 stitching:
   pitch: 3.85
   seams:

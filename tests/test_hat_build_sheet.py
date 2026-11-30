@@ -2,6 +2,7 @@
 edges are finished when, the brim's shape, the hat size, and one hole count."""
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -91,10 +92,10 @@ def test_the_sweatband_step_gives_its_size_ends_holes_stitch_and_how_it_goes_in(
     step = dict(step_blocks(sheet))["Fit the sweatband"]
 
     # The test hat's opening is the research's 570.0 mm oval, at the middle of its 1.40 mm
-    # band; a 3 oz (1.20 mm) sweatband's middle runs 0.70 + 0.60 mm inside it: 2 pi x 1.3 =
-    # 8.2 mm shorter, 562 mm, cut 20 mm long to trim.
-    assert "44 mm wide and 582 mm long" in step
-    assert "562 mm round the inside of band" in step
+    # band; a 3 oz (1.20 mm) sweatband's middle runs 0.70 + 0.80 (backing strip) + 0.60 mm
+    # inside it: 2 pi x 2.1 = 13.2 mm shorter, 557 mm, cut 20 mm long to trim.
+    assert "44 mm wide and 577 mm long" in step
+    assert "557 mm round the inside of band" in step
     assert "plus 20 mm to trim" in step
     assert "the two ends butt on Seam 'back'" in step
     assert "grain side towards the head" in step
@@ -110,7 +111,7 @@ def test_the_sweatband_step_gives_its_size_ends_holes_stitch_and_how_it_goes_in(
     rules = section(sheet, "Rules used")
     assert "sweatband extra length, trimmed off at fitting: 20 mm (**Provisional Value**" in rules
     materials = section(sheet, "Materials")
-    assert "- Sweatband, vegetable 3 oz, 44 mm wide, 582 mm long" in materials
+    assert "- Sweatband, vegetable 3 oz, 44 mm wide, 577 mm long" in materials
 
 
 def test_every_named_edge_is_finished_before_assembly_after_it_or_left_raw(
@@ -160,11 +161,12 @@ def test_the_build_sheet_prints_the_head_it_fits_and_its_hat_size(tmp_path: Path
     fit = section(sheet, "Fit")
 
     # The test hat's opening is 570.0 mm round at the middle of its 1.40 mm band. The head
-    # meets the inner face of the 1.20 mm sweatband: 2 pi x (0.70 + 1.20) = 11.9 mm less,
-    # 558.1 mm. Research 05 R1: US size = cm / 8 = 6.98, size 7.
-    assert "Head circumference: 558 mm (55.8 cm), US hat size 7 (" in fit
+    # meets the inner face of the 1.20 mm sweatband over the 0.80 mm backing strip:
+    # 2 pi x (0.70 + 0.80 + 1.20) = 17.0 mm less, 553.0 mm. Research 05 R1: US size = cm / 8
+    # = 6.91, size 6 7/8.
+    assert "Head circumference: 553 mm (55.3 cm), US hat size 6 7/8 (" in fit
     assert "brim:opening is 570.0 mm round" in fit
-    assert "11.9 mm" in fit
+    assert "17.0 mm" in fit
     rules = section(sheet, "Rules used")
     assert (
         "head circumference per US hat size: 8 cm (https://en.wikipedia.org/wiki/Hat_size)" in rules
@@ -198,3 +200,61 @@ def test_the_time_line_names_only_the_work_the_item_has(tmp_path: Path) -> None:
     slot_time = section(slot_sheet, "Difficulty and time")
     assert "the holes punched and stitched, and the Pockets fitted." in slot_time
     assert "fitting time per Pocket" in section(slot_sheet, "Rules used")
+
+
+def test_every_stitch_hole_is_pricked_through_the_taped_pattern_then_punched(
+    tmp_path: Path,
+) -> None:
+    steps = steps_of(tmp_path)
+
+    marking = steps["Transfer the Pattern's marks"]
+    assert "Tape its Pattern to each Piece" in marking
+    assert "prick through the paper at every stitch hole" in marking
+    assert "**Provisional**" in marking
+    assert "at the holes pricked from the Pattern" in steps["Punch the stitch holes"]
+
+
+def test_the_brim_is_soaked_alone_runs_are_tied_off_and_the_crown_seam_held_by_clips(
+    tmp_path: Path,
+) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    steps = dict(step_blocks(sheet))
+
+    # Research 05 [H18]: dampen only the area being reshaped, because soaking can stain.
+    forming = steps["Wet-form brim"]
+    assert "soak only brim" in forming
+    assert "keep band and crown out of the water" in forming
+    for title in ("Close band into a ring", "Sew crown into band inside out", "Join band to brim"):
+        assert "tie off" in steps[title], title
+    crown = steps["Sew crown into band inside out"]
+    assert "binder clips" in crown
+    assert crown.count("**Provisional**") >= 2
+    assert "- Binder clips" in section(sheet, "Tools")
+
+
+def test_the_backing_strips_thickness_is_stated_fitted_for_and_drawn(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+
+    stated = re.search(r"- Backing strip, suede, ([\d.]+) mm thick, 12.7 mm wide", sheet)
+    assert stated, section(sheet, "Materials")
+    assert "backing strip thickness: 0.8 mm (**Provisional Value**" in section(sheet, "Rules used")
+    # The brim's strip lies inside the head opening under the sweatband's lower edge, so the
+    # head meets it: 2 pi x (0.70 half band + 0.80 strip + 1.20 sweatband) = 17.0 mm.
+    fit = section(sheet, "Fit")
+    assert "0.80 mm backing strip" in fit
+    assert "17.0 mm" in fit
+    # A straight strip follows the oval join in short lengths laid end to end.
+    join = dict(step_blocks(sheet))["Join band to brim"]
+    lengths = re.search(r"cut its backing strip into (\d+) lengths of at most (\d+) mm", join)
+    assert lengths, join
+    brim_line = re.search(
+        r"\| brim \| band:bottom, brim:opening \| [\d.]+ mm \| ([\d.]+) mm", sheet
+    )
+    assert brim_line
+    assert int(lengths[1]) == math.ceil(float(brim_line[1]) / int(lengths[2]))
+    assert "backing strip length, cut to follow a curved join" in section(sheet, "Rules used")
+
+    assert run_cli("scene", tmp_path / "design.yaml", "-o", tmp_path / "scene.json").code == 0
+    supplies = json.loads((tmp_path / "scene.json").read_text())["supplies"]
+    strips = [s["thickness"] for s in supplies if s["name"].endswith("backing strip")]
+    assert strips == [float(stated[1])] * 2

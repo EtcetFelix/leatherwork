@@ -78,9 +78,10 @@ class Oval:
 REGULAR_OVAL = Oval(99.24, 81.78, 71.38)
 """The research's worked example for a 57 cm head (P = 570.0 mm)."""
 
-HEAD_TO_BAND = 1.2 + 0.7
-"""From the head out to the middle of `hat()`'s band: a 3 oz (1.2 mm) sweatband and half the
-3.5 oz (1.4 mm) band (docs/research/05 §3.3)."""
+HEAD_TO_BAND = 1.2 + 0.8 + 0.7
+"""From the head out to the middle of `hat()`'s band: a 3 oz (1.2 mm) sweatband, the 0.8 mm
+backing strip behind the brim Seam under its lower edge, and half the 3.5 oz (1.4 mm) band
+(docs/research/05 §3.3)."""
 
 
 def fitted_head(opening: Oval) -> str:

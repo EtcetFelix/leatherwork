@@ -6,6 +6,7 @@ from fractions import Fraction
 from leatherwork.construction import (
     Step,
     construction_steps,
+    finish_line,
     shared_holes_note,
     supplies,
     unsourced_methods,
@@ -17,6 +18,7 @@ from leatherwork.pockets import RULES as POCKET_RULES
 from leatherwork.pockets import pocket_closures, pocket_fits
 from leatherwork.renderers.numbers import number
 from leatherwork.rules import (
+    BACKING_STRIP_THICKNESS,
     BRIM_WIDTH_MAX,
     BRIM_WIDTH_MIN,
     CROWN_HEIGHT_MAX,
@@ -33,7 +35,6 @@ from leatherwork.rules import (
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
     STITCH_OFFSET_PER_THICKNESS,
-    SWEATBAND_WEIGHT,
     THREAD_TAIL_PER_RUN,
     Rule,
 )
@@ -106,9 +107,11 @@ def _fit_section(design: Design) -> _Section | None:
             "",
             f"{name} is {number(band.opening_mm, 1)} mm round, where the middle of {wrap}'s "
             f"thickness stands. The head meets the sweatband's inner face: 2 pi x "
-            f"({number(band.band_mm / 2, 2)} mm half {wrap} + {number(band.thickness, 2)} mm "
-            f"sweatband) = {number(HEAD_OPENING_PER_INSET.value * band.inset, 1)} mm less "
-            f"round, with {number(FIT_EASE.value)} mm of ease, so a "
+            f"({number(band.band_mm / 2, 2)} mm half {wrap} + {number(band.strip, 2)} mm "
+            f"backing strip + {number(band.thickness, 2)} mm sweatband; the strip behind "
+            f"Seam '{band.base.seam.name}' lies under the sweatband's lower edge) = "
+            f"{number(HEAD_OPENING_PER_INSET.value * band.inset, 1)} mm less round, "
+            f"with {number(FIT_EASE.value)} mm of ease, so a "
             f"{number(head.circumference, 0)} mm head needs {number(fit.needed_round, 1)} mm "
             f"(within {number(HEAD_OPENING_TOLERANCE.value)} mm). Each 1 mm more sweatband fits "
             f"a head {number(HEAD_OPENING_PER_INSET.value, 1)} mm smaller.",
@@ -134,7 +137,8 @@ def _fit_section(design: Design) -> _Section | None:
         HAT_SIZE,
         HEAD_OPENING_PER_INSET,
         FIT_EASE,
-        SWEATBAND_WEIGHT,
+        BACKING_STRIP_THICKNESS,
+        *(rule for fit in fits for rule in fit.band.rules),
         OZ_TO_MM,
         HEAD_OPENING_TOLERANCE,
         *(() if stated else (REGULAR_OVAL,)),
@@ -174,8 +178,7 @@ def _materials_section(design: Design) -> _Section:
             f"| {_area(net_cm2)} | {_area(net_cm2 * waste)} |"
         )
     extras, rules = supplies(design)
-    if extras:
-        lines += ["", *extras]
+    lines += ["", *extras, finish_line(design)]
     return _Section(lines, (OZ_TO_MM, CUTTING_WASTE, *rules))
 
 

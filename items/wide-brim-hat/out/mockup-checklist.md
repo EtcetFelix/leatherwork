@@ -15,7 +15,7 @@ Generated from the Design by `leatherwork render`, which overwrites it: everythi
 | most layers in one Seam for an Intermediate | 3 layers | After the leather build, note the most layers one Seam stitched and whether it took more than a few builds' practice. | |
 | head opening perimeter per mm from the head out to the middle of the band (2 pi) | 6.28319 mm/mm | Wear the card crown with a strip as thick as the sweatband taped inside: does the opening sit on the head without gaping or pinching? | |
 | ease between the head and the sweatband | 0 mm | Wear the Mock-up with a strip as thick as the sweatband taped inside: is it snug without pressure on a head of the circumference under Fit? | |
-| sweatband leather weight | 3 oz | On the leather build, record the weight and thickness of the sweatband fitted. | |
+| backing strip thickness | 0.8 mm | On the leather build, measure the suede backing strip with calipers. | |
 | head opening allowed off the perimeter, length and width the head needs | 1 mm | Measure the card opening's perimeter, length and width with a tape against Fit. | |
 | head length over width for a regular oval | 35 mm | Measure the wearer's head length and width with calipers or a head conformer and compare their difference with this value. | |
 | crown height, least usual | 95 mm | Judge the card Mock-up's proportions on the wearer. | |
@@ -29,6 +29,7 @@ Generated from the Design by `leatherwork render`, which overwrites it: everythi
 | stitch hole spacing allowed off the Pitch on each side of a butt Seam | 5 % | Pin the hole pairs across each butt Seam's join: does the join lie flat, or ripple on the side with the closer holes? | |
 | baseball-stitch thread per stitch, in lengths of 4 Stitch Line offsets + 1 Pitch (each of 2 threads crosses the join and passes through the leather to the next hole) | 2 x | On the leather build, measure the thread left over from each butt Seam's run and divide the thread used by its stitches. | |
 | thread tail allowance per stitching run | 200 mm | On the leather build, measure the thread left over at the end of each run. | |
+| backing strip length, cut to follow a curved join in lengths laid end to end | 25 mm | Glue the lengths round the card Mock-up's brim join: does each lie flat on both Pieces, without pleats or gaps between lengths? | |
 | brim rim lift when wet-formed (0: formed flat) | 0 mm | On the leather build, lay a steel rule across the dried brim and measure how far the rim lifts off the board. | |
 | brim drying time after wet-forming | 3 days | On the leather build, record the days until the brim is dry and firm through. | |
 
@@ -38,10 +39,17 @@ Generated from the Design by `leatherwork render`, which overwrites it: everythi
 |---|---|---|---|
 | 1. Print the Pattern | Its place in the order | Could it be done at this point, and did anything need doing first? | |
 | 3. Transfer the Pattern's marks | Its place in the order | Could it be done at this point, and did anything need doing first? | |
+| 3. Transfer the Pattern's marks | Tape its Pattern to each Piece, grain side up, edges aligned. With the scratch awl prick through the paper at every stitch hole and into the Piece's edge at every BACK and FRONT tick, then lift the Pattern; the punch step punches at these pricks. | Did the method work as written? Note what you changed. | |
 | 7. Finish band:top and crown:edge | Its place in the order | Could it be done at this point, and did anything need doing first? | |
+| 8. Close band into a ring | At the run's last hole, tie off: take each needle back through the 3-4 holes before it, pull the threads snug and trim them close. | Did the method work as written? Note what you changed. | |
 | 8. Close band into a ring | The backing strip has no holes: open each one through it with the scratch awl as the stitching reaches it. | Did the method work as written? Note what you changed. | |
+| 9. Sew crown into band inside out | The Seam is not glued: hold its edges level with binder clips every few holes, ticks matched, and move them along as the stitching reaches them. | Did the method work as written? Note what you changed. | |
+| 9. Sew crown into band inside out | At the run's last hole, tie off: take each needle back through the 3-4 holes before it, pull the threads snug and trim them close. | Did the method work as written? Note what you changed. | |
+| 11. Join band to brim | Seam 'brim' curves, so cut its backing strip into 25 lengths of at most 25 mm and lay them end to end round the join, butted, as each is glued. | Did the method work as written? Note what you changed. | |
+| 11. Join band to brim | At the run's last hole, tie off: take each needle back through the 3-4 holes before it, pull the threads snug and trim them close. | Did the method work as written? Note what you changed. | |
 | 11. Join band to brim | The backing strip has no holes: open each one through it with the scratch awl as the stitching reaches it. | Did the method work as written? Note what you changed. | |
 | 12. Wet-form brim | Once it bends easily, shape it flat, as the Pattern draws it, with 0 mm of lift at its rim: stand the Item on a flat board with brim down, lay a cloth over brim and weight brim flat all round. | Did the method work as written? Note what you changed. | |
 | 13. Finish the edges | Left raw: band:left, band:right, band:bottom, brim:opening are glued edge to edge, and cement grips a raw edge better than a burnished one. | Did the method work as written? Note what you changed. | |
-| 14. Fit the sweatband | Last, stand it inside band, grain side towards the head, one long edge level with band:bottom and one end on Seam 'back'. Work it round the inside and trim the other end so the two ends butt on Seam 'back'; they are not joined to each other. | Did the method work as written? Note what you changed. | |
-| 14. Fit the sweatband | Its holes are not punched flat. Saddle stitch it to band through the 153 holes already on band:bottom (3.77 mm apart; Seam 'brim' uses the same row), starting beside Seam 'back' and working round: push the scratch awl from outside through each hole, the backing strip and the sweatband, pass one needle through from each side, and backstitch 3-4 holes to finish; 2493 mm of thread. | Did the method work as written? Note what you changed. | |
+| 14. Oil and topcoat | Wipe a light coat of neatsfoot oil over the grain side of the assembled Item with a sponge and let it soak in overnight. | Did the method work as written? Note what you changed. | |
+| 15. Fit the sweatband | Last, stand it inside band, grain side towards the head, one long edge level with band:bottom and one end on Seam 'back'. Work it round the inside and trim the other end so the two ends butt on Seam 'back'; they are not joined to each other. | Did the method work as written? Note what you changed. | |
+| 15. Fit the sweatband | Its holes are not punched flat. Saddle stitch it to band through the 154 holes already on band:bottom (3.78 mm apart; Seam 'brim' uses the same row), starting beside Seam 'back' and working round: push the scratch awl from outside through each hole, the backing strip and the sweatband, pass one needle through from each side, and backstitch 3-4 holes to finish; 2513 mm of thread. | Did the method work as written? Note what you changed. | |

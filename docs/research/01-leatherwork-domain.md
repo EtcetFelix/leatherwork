@@ -201,7 +201,7 @@ Order is the main thing an agent must get right. Some steps can't be done once l
 | 8 | **Saddle stitching** | Two needles, one per thread end. Cross through each hole. Backstitch 3–4 holes to finish. Then hammer the line flat. | Harness needles (John James), thread, stitching pony/clamp | [S5] (V) |
 | 9 | **Edge finishing** | Trim flush and sand. Bevel. Apply a burnishing agent (water, Tokonole, gum tragacanth, beeswax, saddle soap) sparingly and keep it off the grain. Slick in a matched groove, then polish in the next groove up. Chrome-tan: paint or fold instead. | Edge beveler (sized to thickness), sandpaper, slicker (wood/plastic/drill-mounted), edge paint | [S8] (V), [S19] (V) |
 | 10 | **Hardware** | See §4 | Hole punch, setters, anvil, marble block | [S3] (V), [S29] (V) |
-| 11 | **Topcoat / condition** | Resolene (acrylic) or similar goes on last. Optional oil (neatsfoot) before dye. | Dauber, sponge | [S26] (2nd), [S27] (2nd) |
+| 11 | **Topcoat / condition** | Resolene (acrylic) or similar goes on last; Buckleguy calls it "flexible, water resistant" and its most durable finish [S27] (V, 2026-11-29). Optional oil (neatsfoot) before dye. | Dauber, sponge | [S26] (2nd), [S27] (2nd) |
 
 > **Ordering conflicts:** some guides burnish *after* dyeing for gloss [S26]. Edge paint is applied in thin coats with sanding between them [S19]. Hardware that passes through panels joined by stitching is often set *before* those panels are stitched (UNVERIFIED general practice; depends on the design).
 

@@ -17,6 +17,7 @@ from leatherwork.construction import (
     Close,
     Form,
     Line,
+    Punch,
     Sew,
     SewIn,
     Stack,
@@ -38,11 +39,11 @@ from leatherwork.geometry import (
 from leatherwork.pockets import card_rest
 from leatherwork.renderers.svg import hide_layout
 from leatherwork.rules import (
+    BACKING_STRIP_THICKNESS,
     ID1_CARD_HEIGHT,
     ID1_CARD_THICKNESS,
     ID1_CARD_WIDTH,
     OZ_TO_MM,
-    SWEATBAND_WEIGHT,
     SWEATBAND_WIDTH,
 )
 from leatherwork.stitching import (
@@ -80,8 +81,6 @@ COLOUR_WEIGHT_OZ = 2.0
 """The weight shown at the tannage's own colour; heavier leather is drawn darker."""
 SUEDE_COLOUR: Point3 = (0.55, 0.40, 0.26)
 """A backing strip: the Build Sheet says suede, no tannage or weight."""
-BACKING_STRIP_MM = 0.8
-"""How thick a backing strip is drawn; the Build Sheet gives it a width only."""
 BENCH_CLEARANCE_MM = 20.0
 """How far clear of what lies below it a Piece is carried, and a Wrapped Piece is held
 while it is closed, sewn and turned, even where it hangs inside out."""
@@ -236,6 +235,7 @@ class SceneStep(_Model):
         description="Where what the step does shows from: above the Item, or below it (inside "
         "a hat's crown, through its head opening)."
     )
+    punches: bool = Field(description="The step punches every Piece's stitch holes.")
     lays: list[Laid]
     bends: list[Bent]
     threads: list[Sewn]
@@ -600,7 +600,7 @@ class _Band:
         bend, top = self.bend, self.grid[0][-1][1]
         n = max(1, math.ceil(top / MOMENT_STEP_MM))
         heights = [top * k / n for k in range(n + 1)]
-        off = -(self.half + BACKING_STRIP_MM / 2)
+        off = -(self.half + BACKING_STRIP_THICKNESS.value / 2)
 
         def beside(u: float, by: float) -> list[tuple[float, float]]:
             (fx, fy), (rx, ry) = bend.frame(u)
@@ -613,8 +613,8 @@ class _Band:
     def base_strip(self, width: float, under: float) -> list[list[Point3]]:
         """A strip `width` wide centred on the join to the Piece the band stands in: half up
         the band's flesh side, half out under that Piece, whose bottom face is at `under`."""
-        off = -(self.half + BACKING_STRIP_MM / 2)
-        z = under - BACKING_STRIP_MM / 2
+        off = -(self.half + BACKING_STRIP_THICKNESS.value / 2)
+        z = under - BACKING_STRIP_THICKNESS.value / 2
         rulings: list[list[Point3]] = []
         for ruling in self.grid:
             u = ruling[0][0]
@@ -703,6 +703,8 @@ def _steps(
                 order = sorted(z, key=lambda name: z[name])
                 lays = [Laid(piece=name, z=[_r(carry), _r(z[name])]) for name in order]
                 shown.append((None, lays, [], []))
+            case Punch():
+                shown.append((None, [], [], []))
             case Sew():
                 threads = [Sewn(run=run.name, moments=[run.front]) for run in runs]
                 shown.append((None, [], [], threads))
@@ -715,7 +717,9 @@ def _steps(
                 ]
                 shown.append((None, *band.moved([*stand, *roll])))
                 strip = f"{seam} backing strip"
-                supplies.append(Supply(name=strip, thickness=BACKING_STRIP_MM, colour=SUEDE_COLOUR))
+                supplies.append(
+                    Supply(name=strip, thickness=BACKING_STRIP_THICKNESS.value, colour=SUEDE_COLOUR)
+                )
                 band.strips[strip] = band.seam_strip(width)
                 band.threads[seam] = (hops[seam], False)
                 shown.append(
@@ -759,7 +763,9 @@ def _steps(
                 )
                 lays, bends, threads = band.moved([band.bend.at])
                 strip = f"{seam} backing strip"
-                supplies.append(Supply(name=strip, thickness=BACKING_STRIP_MM, colour=SUEDE_COLOUR))
+                supplies.append(
+                    Supply(name=strip, thickness=BACKING_STRIP_THICKNESS.value, colour=SUEDE_COLOUR)
+                )
                 under = Bent(name=strip, moments=[band.base_strip(width, z[base])], holes=[[]])
                 front = next(run.front for run in runs if run.name == seam)
                 shown.append(
@@ -782,9 +788,9 @@ def _steps(
             case Line(band=sweatband):
                 band = bands[sweatband.wrap.piece]
                 name = f"{band.name} sweatband"
-                colour = _colour("vegetable", SWEATBAND_WEIGHT.value)
+                colour = _colour(sweatband.tannage, sweatband.weight_oz)
                 supplies.append(Supply(name=name, thickness=_r(sweatband.thickness), colour=colour))
-                off = -(band.half + sweatband.thickness / 2)
+                off = -sweatband.middle
                 rulings: list[list[On]] = [
                     [(ruling[0][0], 0.0, off), (ruling[0][0], SWEATBAND_WIDTH.value, off)]
                     for ruling in band.grid
@@ -802,6 +808,7 @@ def _steps(
                 title=step.title,
                 note=note,
                 seen_from=seen_from,
+                punches=isinstance(step.shows, Punch),
                 lays=lays,
                 bends=bends,
                 threads=threads,

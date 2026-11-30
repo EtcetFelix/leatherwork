@@ -32,8 +32,8 @@ and fill it in. Checks specific to this Item for its rows:
 
 | Assumption | Value used | How to measure | Measured |
 |---|---|---|---|
-| Opening = head + 2 pi (sweatband 1.2 + half band 0.7), no ease (R2) | 581.9 mm round | Wear the cardstock crown with a 1.2 mm strip taped inside at head level: snug, loose or tight? | |
-| Regular oval, L - W 35 mm (R3, 2nd) | 202.6 x 167.0 mm opening | Does the cardstock opening press at the temples (head rounder) or at front and back (head longer)? | |
+| Opening = head + 2 pi (sweatband 1.2 + backing strip 0.8 + half band 0.7), no ease (R2) | 587.0 mm round | Wear the cardstock crown with a 1.2 mm strip taped inside at head level: snug, loose or tight? | |
+| Regular oval, L - W 35 mm (R3, 2nd) | 204.2 x 168.6 mm opening | Does the cardstock opening press at the temples (head rounder) or at front and back (head longer)? | |
 | Oval band development by per-arc frustums (§7.2) | band 534.3 x 279.0 mm, slant 105.68 mm | Tape the band's ends: does it stand without buckles in the opening and meet the crown top edge to edge all round? | |
 | Crown height and inset | 105 mm, 12 mm | Crown clears the top of the head by a finger with the sweatband strip in? | |
 | Brim widths for the neck-shade feature | back 100, sides about 85, front 70 mm | Wear it outdoors at midday: is the neck shaded walking with head slightly down? Is the front short enough to see up? | |

@@ -103,6 +103,24 @@ _BEAVERSLAYER = "https://www.leatherworker.net/BeaverslayerHat.pdf"
 
 BACKING_STRIP_WIDTH = Rule("backing strip width behind a butt Seam", 12.7, "mm", _BEAVERSLAYER)
 
+BACKING_STRIP_THICKNESS = Rule(
+    # docs/research/05 [H3] names a suede strip but not its thickness.
+    "backing strip thickness",
+    0.8,
+    "mm",
+    Measure("On the leather build, measure the suede backing strip with calipers."),
+)
+
+BACKING_STRIP_LENGTH = Rule(
+    "backing strip length, cut to follow a curved join in lengths laid end to end",
+    25,
+    "mm",
+    Measure(
+        "Glue the lengths round the card Mock-up's brim join: does each lie flat on both "
+        "Pieces, without pleats or gaps between lengths?"
+    ),
+)
+
 THREAD_PER_SEAM_LENGTH = Rule(
     "saddle-stitch thread length per length of Stitch Line",
     4,
