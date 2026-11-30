@@ -15,7 +15,7 @@ and fill it in. Checks specific to this Item for its rows:
 | Checklist row | Specific to this Item | Found |
 |---|---|---|
 | cutting time per Piece | Include cutting the rear's thumb window | |
-| stitch hole spacing allowed off the Pitch, and between the sides of a Seam | The side 'lower' Seams space their holes 2.98 mm; check the holes line up through all three layers there | |
+| stitch hole spacing allowed off the Pitch, and between the sides of a Seam | The side 'lower' Seams space their holes just under the Pitch (the Build Sheet's Stitching section and `leatherwork check` give the figure); check the holes line up through all three layers there | |
 | most layers in one Seam for an Intermediate | Note how the 3-layer Seams went | |
 | Step: Finish the hidden edges | Could front:mouth, rear:mouth or the thumb window's edge (rear:window) have been reached after assembly? | |
 
@@ -24,10 +24,10 @@ and fill it in. Checks specific to this Item for its rows:
 | Assumption | Value used | How to measure | Measured |
 |---|---|---|---|
 | Wallet-class weights: 3 oz spine, 2 oz rear and front | 1.2 / 0.8 mm | Not testable in cardstock; record on the leather build | |
-| Stitch Line offset = clamp(stack, 3, 5 mm) synthesis | 3.20 mm | Does the 3.2 mm margin hold the 2.8 mm stack without the edge splaying? (leather build) | |
+| Stitch Line offset = clamp(stack, 3, 5 mm) synthesis | the Build Sheet's Stitch Line offset | Does the margin hold the three-layer stack without the edge splaying? (leather build) | |
 | Main cards stand proud for a pinch grip | about 10 mm above front:mouth | Can the 4 main cards be pinched out one at a time? | |
 | Quick card sits nearly enclosed | about 1 mm above rear:mouth | Shake the loaded holder upside down and slide it in and out of a jeans pocket 10 times: does the quick card stay put? | |
-| Thumb window pushes the quick card out | 23.6 x 21.8 mm window, about 18 mm of card face bare | One thumb in the window: does the card rise far enough (15 mm or more) to pull? Does the thumb catch the main cards or the spine instead? | |
+| Thumb window pushes the quick card out | rear:window, as the Pattern draws it; about 18 mm of card face bare | One thumb in the window: does the card rise far enough (15 mm or more) to pull? Does the thumb catch the main cards or the spine instead? | |
 | Fits a front trouser pocket | 100 x 64 mm, 5 mm bottom corners | Slide in and out of a jeans front pocket, loaded with 6 cards | |
 
 ## Outcome

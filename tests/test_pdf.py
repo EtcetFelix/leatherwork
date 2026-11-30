@@ -220,13 +220,11 @@ def test_assembly_diagram_shows_every_piece_and_which_edges_each_seam_joins(
     [diagram] = diagram_pages(render_card_holder(tmp_path) / "pattern-a4.pdf")
     text = "\n".join(diagram.texts)
 
-    for piece in ("back", "middle", "quick"):
+    for piece in ("quick", "spine", "front"):
         assert piece in diagram.texts
-    assert "1 left upper, 2 layers: back (left upper) / middle (left upper)" in text
-    assert "3 bottom, 3 layers: back (bottom) / middle (bottom) / quick (bottom)" in text
-    assert "4 right lower, 3 layers: back (right lower) / middle (right lower) / quick (right)" in (
-        text
-    )
+    assert "1 right upper, 2 layers: spine (right upper) / front (right upper)" in text
+    assert "3 bottom, 3 layers: spine (bottom) / front (bottom) / quick (bottom)" in text
+    assert "4 left lower, 3 layers: spine (left lower) / front (left lower) / quick (left)" in text
     # Each Seam's number is marked once on every edge it joins: 2 + 3 + 3 + 3 + 2.
     assert sorted(t for t in diagram.texts if t.isdigit()) == list("1122233344455")
 
@@ -248,13 +246,13 @@ def test_assembly_diagram_stacks_the_layers_with_each_pocket_between_its_layers(
     [diagram] = diagram_pages(render_card_holder(tmp_path) / "pattern-a4.pdf")
 
     # Page y grows upwards, and the front layer is drawn at the top.
-    back, middle, quick = (
+    quick, spine, front = (
         _first_line_y(diagram, f"layer {n}: {name}")
-        for n, name in enumerate(("back", "middle", "quick"), start=1)
+        for n, name in enumerate(("quick", "spine", "front"), start=1)
     )
-    assert back < middle < quick
-    assert back < _first_line_y(diagram, "Pocket 'main'") < middle
-    assert middle < _first_line_y(diagram, "Pocket 'quick slot'") < quick
+    assert quick < spine < front
+    assert spine < _first_line_y(diagram, "Pocket 'main'") < front
+    assert quick < _first_line_y(diagram, "Pocket 'quick slot'") < spine
 
 
 def test_without_a_layer_order_the_diagram_says_the_stacking_is_not_specified(

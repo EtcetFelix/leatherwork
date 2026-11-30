@@ -217,3 +217,68 @@ def pocket_closures(design: Design) -> list[Closure]:
     it: where neighbours stop short of each other the Pocket is open."""
     layouts = seam_layouts(design)
     return [_closure(design, pocket, layouts) for pocket in design.pockets]
+
+
+@dataclass(frozen=True)
+class Reach:
+    """How a Pocket's Reveal can be gripped: on which face of the stack it is bare, and the
+    other Pockets' cards lying over that face above its opening."""
+
+    pocket: Pocket
+    stands: float
+    """How far its contents stand out of its opening, as they rest on its bottom Stitch Line."""
+    face: str
+    """The face of the stack the Reveal is bare on: "front" or "back"."""
+    covered_by: tuple[tuple[str, float], ...]
+    """(Pocket, how far its cards rise above this opening) for each one lying over the Reveal."""
+
+
+def _gap(design: Design, order: list[str], pocket: Pocket) -> tuple[int, int] | None:
+    """The layer index the contents lie on (the lower of their two layers) and the direction
+    from the other layer to the opening's Piece; None when the Pocket lies on no single side."""
+    stitched = {seam.name: {ref.piece for ref in seam.edges} for seam in design.seams}
+    rank = order.index(pocket.opening.piece)
+    partners = [
+        r
+        for r in (rank - 1, rank + 1)
+        if 0 <= r < len(order) and all(order[r] in stitched[s] for s in pocket.seams)
+    ]
+    if len(partners) != 1:
+        return None
+    return min(rank, partners[0]), 1 if rank > partners[0] else -1
+
+
+def _card_ends(design: Design, pocket: Pocket) -> tuple[OpeningFrame, float, Point, Point]:
+    """The opening frame, how deep the cards' top lies (negative: above the opening), and the
+    two top corners of the cards in the Design's frame."""
+    frame, (across, deep) = card_rest(design, pocket)
+    top = deep - ID1_CARD_HEIGHT.value / 2
+    half = ID1_CARD_WIDTH.value / 2
+    return frame, top, frame.at(across - half, top), frame.at(across + half, top)
+
+
+def pocket_reaches(design: Design) -> list[Reach]:
+    """Each Pocket of a stack with a Layer Order: its Reveal is left bare so the contents can be
+    gripped, so no other Pocket's cards may lie over it on the face it is bare on."""
+    order = design.layer_order
+    if order is None:
+        return []
+    placed = [
+        (pocket, gap, _card_ends(design, pocket))
+        for pocket in design.pockets
+        if (gap := _gap(design, order, pocket))
+    ]
+    reaches: list[Reach] = []
+    for pocket, (layer, face), (frame, top, *ends) in placed:
+        (ox, oy), (ux, uy), (nx, ny) = frame.origin, frame.across, frame.inward
+        own = sorted(((x - ox) * ux + (y - oy) * uy) for x, y in ends)
+        covered: list[tuple[str, float]] = []
+        for other, (other_layer, _), (_, _, *corners) in placed:
+            if other is pocket or (other_layer - layer) * face <= 0:
+                continue
+            across = sorted(((x - ox) * ux + (y - oy) * uy) for x, y in corners)
+            rise = max(-((x - ox) * nx + (y - oy) * ny) for x, y in corners)
+            if rise > LENGTH_MM and across[0] < own[1] and own[0] < across[1]:
+                covered.append((other.name, rise))
+        reaches.append(Reach(pocket, -top, "front" if face > 0 else "back", tuple(covered)))
+    return reaches

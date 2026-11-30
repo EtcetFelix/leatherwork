@@ -34,7 +34,7 @@ const requirements = (item: Item, outer: string) => [
   { label: "Difficulty", value: item.difficulty, prov: true },
   { label: "Time", value: `about ${item.time}`, prov: true },
 ];
-const rowsA = requirements(a, "back");
+const rowsA = requirements(a, "spine");
 const rowsB = requirements(b, "spine");
 const chart = rowsA.map((row, i) => ({ ...row, b: rowsB[i].value })).filter((row) => row.value);
 const hatChart = requirements(hat, "brim").filter((row) => row.value);
@@ -86,6 +86,11 @@ const checkCopy: Record<string, { name: string; measured: string; none?: string;
     measured: "The stitching runs unbroken round every side of a Pocket but its opening; a gap left on purpose has to be declared.",
     none: "No Pockets",
     prov: true,
+  },
+  "pocket-reach": {
+    name: "Pocket reach",
+    measured: "How far each Pocket's cards stand out of its opening, bare to grip, with no other Pocket's cards lying over them.",
+    none: "No Pockets",
   },
   "wrap-ends": {
     name: "Wrap ends meet",
@@ -185,7 +190,7 @@ const checkRows = Object.entries(checkCopy)
             <h2 id="view-a" class="view-name">Shouldered card holder</h2>
           </div>
           <div class="art view-art" set:html={viewA} />
-          <figcaption>The quick slot's mouth steps down 6 mm. A raised shoulder keeps the card in your pocket; the bare corner lets one thumb slide it out.</figcaption>
+          <figcaption>Seen from the back. The quick slot's mouth steps down 6 mm. A raised shoulder keeps the card in your pocket; the bare corner lets one thumb slide it out.</figcaption>
         </figure>
         <p class="brief"><span class="brief-label">One brief</span><q>{a.brief}</q></p>
         <figure class="view" tabindex="0" aria-labelledby="view-b">

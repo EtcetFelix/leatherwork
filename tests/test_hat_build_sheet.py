@@ -102,7 +102,7 @@ def test_the_sweatband_step_gives_its_size_ends_holes_stitch_and_how_it_goes_in(
     # Sewn through the band's own row of brim-Seam holes, pricked through as it is sewn.
     brim_row = re.search(r"\| brim \| band:bottom, brim:opening \| .* \| (\d+) \|", sheet)
     assert brim_row
-    assert f"Saddle stitch it to band through the {brim_row[1]} holes" in step
+    assert f"it shares band:bottom's {brim_row[1]} holes" in step
     assert "not punched flat" in step
     assert "scratch awl" in step
     assert re.search(r"\d+ mm of thread", step)
@@ -258,3 +258,41 @@ def test_the_backing_strips_thickness_is_stated_fitted_for_and_drawn(tmp_path: P
     supplies = json.loads((tmp_path / "scene.json").read_text())["supplies"]
     strips = [s["thickness"] for s in supplies if s["name"].endswith("backing strip")]
     assert strips == [float(stated[1])] * 2
+
+
+def test_the_crown_seam_says_when_the_band_turns_how_the_edges_meet_and_which_face_is_sewn(
+    tmp_path: Path,
+) -> None:
+    crown = steps_of(tmp_path)["Sew crown into band inside out"]
+
+    turn = crown.index("Turn band inside out, grain side in")
+    assert turn < crown.index("Set crown into")
+    assert "band:top and crown:edge meet edge to edge at a right angle" in crown
+    assert "not glued and has no backing strip" in crown
+    assert "Work from the flesh side" in crown
+
+
+def test_the_brim_joins_backing_strip_is_folded_into_an_l_inside_the_crown(
+    tmp_path: Path,
+) -> None:
+    join = steps_of(tmp_path)["Join band to brim"]
+
+    # Half of 12.7 mm each way: up the band's flesh side and out under the brim's.
+    assert "fold each length of backing strip lengthwise into an L, 6.35 mm each way" in join
+    assert "one half up band's flesh side inside the crown" in join
+    assert "the other out under brim's flesh side" in join
+    assert "Work from the grain side" in join
+
+
+def test_the_sweatband_shares_the_brim_seams_holes_through_three_layers(tmp_path: Path) -> None:
+    step = steps_of(tmp_path)["Fit the sweatband"]
+
+    assert "It has no row of its own: it shares band:bottom's" in step
+    assert "through three layers: band, the backing strip's upright half and the sweatband" in step
+    assert "3.20 mm up from the sweatband's lower edge" in step
+
+
+def test_a_hat_says_it_has_no_hat_band(tmp_path: Path) -> None:
+    materials = section(render_build_sheet(tmp_path, hat()), "Materials")
+
+    assert "- Hat band: none; it is optional trim round the crown's base" in materials

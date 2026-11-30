@@ -183,9 +183,9 @@ def test_cards_rest_on_the_pocket_bottom_between_their_layers(tmp_path: Path) ->
         assert c["centre"][:2] == pytest.approx([50, -(58.8 - 53.98 / 2)], abs=0.01)
         assert c["inward"] == pytest.approx([0, -1, 0])
     pieces = {p["name"]: p for p in data["pieces"]}
-    back_top = pieces["back"]["assembled"]["z"] + pieces["back"]["thickness"]
-    assert main[0]["centre"][2] == pytest.approx(back_top + 0.38)
-    assert pieces["middle"]["assembled"]["z"] == pytest.approx(back_top + 4 * 0.76)
+    spine_top = pieces["spine"]["assembled"]["z"] + pieces["spine"]["thickness"]
+    assert main[0]["centre"][2] == pytest.approx(spine_top + 0.38)
+    assert pieces["front"]["assembled"]["z"] == pytest.approx(spine_top + 4 * 0.76)
 
 
 def test_scene_schema_describes_the_output() -> None:
@@ -210,7 +210,7 @@ def test_scene_needs_a_layer_order(tmp_path: Path) -> None:
     text = (
         (ITEMS / "card-holder" / "design.yaml")
         .read_text()
-        .replace("layer_order: [back, middle, quick]\n", "")
+        .replace("layer_order: [quick, spine, front]\n", "")
     )
     result = run_cli("scene", write_design(tmp_path, text), "-o", tmp_path / "s.json")
 

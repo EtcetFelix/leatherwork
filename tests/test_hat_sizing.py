@@ -36,6 +36,11 @@ def test_the_research_worked_example_fits_the_head_it_was_sized_for() -> None:
     assert opening["passed"] and opening["blocking"]
     assert "brim:opening is 570.0" in opening["message"]
     assert "a 553 mm head needs 569.96 mm" in opening["message"]
+    # Every term the sum adds: 553 + 2 pi x (0.70 + 0.80 + 1.20) = 569.96.
+    assert (
+        "(553 + 2 pi x (0.70 mm half band + 0.80 mm backing strip + 1.20 mm sweatband))"
+        in opening["message"]
+    )
 
 
 heads = st.floats(min_value=500, max_value=650)

@@ -58,7 +58,8 @@ def test_every_seam_is_glued_marked_punched_and_stitched(tmp_path: Path) -> None
 
     # Two 3 oz veg layers stack 2.4 mm, so the Stitch Line is 3.20 mm in (the minimum).
     assert (
-        "Seam 'left' (front:left, back:left): glue 3.20 mm in from the edge; it closes "
+        "Seam 'left' (front:left, back:left): lay the edges flush, one on another, and glue "
+        "3.20 mm in from the edge; it closes "
         "Pocket 'quick slot', so keep glue out of it." in blocks["Glue the Seams"]
     )
     assert "Seam 'left': groove 3.20 mm in from the edge." in blocks["Mark the Stitch Lines"]

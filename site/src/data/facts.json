@@ -30,12 +30,12 @@
       "head": null,
       "leather": [
         {
-          "oz": "3",
-          "pieces": "back"
+          "oz": "2",
+          "pieces": "quick, front"
         },
         {
-          "oz": "2",
-          "pieces": "middle, quick"
+          "oz": "3",
+          "pieces": "spine"
         }
       ],
       "leatherCm2": "168",
@@ -48,19 +48,19 @@
       "threadMm": 892,
       "pieces": [
         {
-          "name": "back",
+          "name": "quick",
+          "width": "100.0",
+          "height": "41.2"
+        },
+        {
+          "name": "spine",
           "width": "100.0",
           "height": "62.0"
         },
         {
-          "name": "middle",
+          "name": "front",
           "width": "100.0",
           "height": "47.2"
-        },
-        {
-          "name": "quick",
-          "width": "100.0",
-          "height": "41.2"
         }
       ],
       "pockets": [
@@ -95,6 +95,10 @@
         "pocket-closed": [
           "main: closed",
           "quick slot: closed"
+        ],
+        "pocket-reach": [
+          "main: 10.0 mm bare on the front",
+          "quick slot: 22.0 mm bare on the back"
         ],
         "mockup-sheet": [
           "3 whole on A4"
@@ -178,6 +182,10 @@
         "pocket-closed": [
           "main: closed",
           "quick slot: closed, 30.00 mm gap declared"
+        ],
+        "pocket-reach": [
+          "main: 10.2 mm bare on the front",
+          "quick slot: 1.2 mm bare on the back"
         ],
         "mockup-sheet": [
           "3 whole on A4"

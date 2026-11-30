@@ -211,9 +211,9 @@ def test_hat_steps_derive_from_the_seams_and_cite_the_hat_research(tmp_path: Pat
     steps = dict(step_blocks(sheet))
 
     assert "Glue the Seams" not in steps
-    assert "a 12.7 mm backing strip; butt the edges" in steps["Close band into a ring"]
-    assert "backing strip" not in steps["Sew crown into band inside out"]
-    assert "a 12.7 mm backing strip; butt the edges" in steps["Join band to brim"]
+    assert "the 12.7 mm backing strip; butt the edges" in steps["Close band into a ring"]
+    assert "has no backing strip" in steps["Sew crown into band inside out"]
+    assert "the 12.7 mm backing strip; fold each length" in steps["Join band to brim"]
     assert "half its thickness for 12.7 mm" in steps["Skive brim:opening"]
     assert "each side of every Seam on its own" in steps["Punch the stitch holes"]
     for title in ("Close band into a ring", "Join band to brim"):
