@@ -1,0 +1,116 @@
+# Neck-shade wide-brim hat.
+#
+# What makes it original: the brim is not an even ring round the head. Its rim is the head
+# opening's oval grown by 85 mm and then slid 15 mm towards the back, so the brim is 100 mm deep
+# over the neck, 70 mm over the eyes and about 85 mm at the ears, with a smooth outline all round
+# (the rim is the same four-arc oval, just moved). A typical leather outback or wide-brim hat cuts
+# its rim as an even offset of the opening (research 05 §7.3), so the front brim is as wide as the
+# back: the front catches wind and blocks the view upward, while the neck, where the sun lands when
+# you walk or work head down, gets no more cover than the brow. Here the extra leather goes where
+# the sun is, and the shorter front lifts less in wind. The back seam of the band sits at the back
+# (+x), at the widest brim.
+#
+# Layout (mm, y grows downwards; brim and crown share one frame centred on the head opening,
+# +x = back of the hat):
+#   brim   374.2 x 338.6  5 oz firm veg-tan, single layer, wet-formed. Rim: oval offset 85 mm,
+#                         shifted +15 in x. Cutout 'opening': head oval 204.2 x 168.6.
+#   band   538.9 x 280.7  3.5 oz medium veg-tan, the crown side band, developed flat. Edges
+#                         'bottom' (to the brim), 'top' (to the crown), 'left'/'right' (back seam).
+#   crown  180.2 x 144.6  3.5 oz medium veg-tan, the crown top: the opening oval inset 12 mm.
+# Seams in build order: back (band ends), crown (band top to crown), brim (band bottom to brim);
+# all butt Seams, baseball-stitched; back and brim over 12.7 mm backing strips, crown sewn inside out.
+#
+# Geometric reasoning (research 05 §3, §7):
+# - Head 570 mm. Opening C_open = 570 + 2 pi (1.2 sweatband + 0.8 backing strip + 0.7 half band)
+#   = 586.96 mm: the brim Seam's backing strip lies under the sweatband's lower edge. The
+#   opening is Rosin's quadrarc (regular oval, L - W 35 mm) scaled from the research's worked
+#   example by 581.94 / 570 (the opening before the strip counted), then moved out 0.8 mm for
+#   the strip: a 102.12, b 84.29, end arcs r1 73.67, side arcs r2 117.08.
+# - Crown 105 mm high (inside the 95-127 mm range, a touch above the common 102 mm so the crown
+#   clears the head with the sweatband in), crown inset d = 12 mm all round. Slant
+#   s = sqrt(105^2 + 12^2) = 105.68 mm. The band is developed arc by arc as frustum pieces:
+#   bottom radii s rho / d, top radii s (rho - d) / d, each turning sweep d / s; its ends meet
+#   (wrap-ends Check). Crown top perimeter = 586.96 - 2 pi 12 = 511.57 mm = band top edge.
+# - Butt Seams round closed curves: the opening's Stitch Line lies outside it (+2 pi e) and the
+#   crown's inside its edge (-2 pi e), so each side spaces its holes off the Pitch: crown Seam
+#   3.93 / 3.78 mm, brim Seam 3.78 / 3.94 mm, all inside the 5 % butt allowance. Back Seam 3.82 mm.
+# - Brim 85 +/- 15 mm keeps every width inside the research's 64-100 mm range. The 70 mm front is
+#   below the about 76 mm where research 05 §4 says "wide" brims start, a cut-off it marks
+#   UNVERIFIED: the hat reads as wide-brimmed by its 85 mm sides and 100 mm back, and the short
+#   front is the feature (less wind lift, a clear view up). The Mock-up notes list the cut-off.
+# - Weights: band and crown 3.5 oz (research 05 §5 default 3-4 oz); brim one 5 oz layer, the
+#   wet-formed single brim of research 05 [H5]. Skive the brim's inner edge to half thickness for
+#   12.7 mm before butting it to the band (research 05 R13).
+# Crown Seam: a butt Seam, edges edge to edge at a right angle (no flange), not glued, held by
+# binder clips and baseball stitched from the flesh side while inside out. Alternative: research
+# 05 §2 [H1][H6] describes this join as a fold-over, the band's damp top rim folded onto the
+# crown as it is stitched; the engine lays a fold-over only on flat Items, so this Design keeps
+# the butt join.
+# Sweatband: soft chrome-tanned 3 oz, which shrugs off sweat better than veg-tan (research 01
+# §1.1: chrome is more water and stain resistant); 3 oz is the research's 1.2 mm.
+# Wind: no chin cord (the Brief asks for none; brief.md says why): the opening fits the head
+# with no ease, the brim is firm 5 oz, and the short front lifts less than an even brim.
+# Finish: the Brief's light rain. Neatsfoot oil once assembled, then Resolene, a flexible,
+# water resistant topcoat (research 01 §3, [S27]).
+name: neck-shade wide-brim hat
+head: {circumference: 570}
+material: {tannage: vegetable, weight_oz: 3.5, temper: medium}
+sweatband: {tannage: chrome, weight_oz: 3, temper: soft}
+finish: [oil, topcoat]
+pieces:
+  - name: brim
+    material: {tannage: vegetable, weight_oz: 5, temper: firm}
+    outline:
+      start: [202.1159963713111, 7.2011488771323e-17]
+      segments:
+        - {type: arc, to: [147.41780439080637, 119.8598410752642], radius: 158.6731944879503, clockwise: true, edge: rim}
+        - {type: arc, to: [-117.41780439080634, 119.85984107526419], radius: 202.07891823099678, clockwise: true, edge: rim}
+        - {type: arc, to: [-117.41780439080637, -119.8598410752642], radius: 158.6731944879503, clockwise: true, edge: rim}
+        - {type: arc, to: [147.41780439080634, -119.85984107526419], radius: 202.07891823099678, clockwise: true, edge: rim}
+        - {type: arc, to: [202.1159963713111, -7.2011488771323e-17], radius: 158.6731944879503, clockwise: true, edge: rim}
+    cutouts:
+      - start: [102.1159963713111, -7.80031934378932e-17]
+        segments:
+          - {type: arc, to: [76.71920172730464, 55.651853555537656], radius: 73.67319448795028, clockwise: true, edge: opening}
+          - {type: arc, to: [-76.71920172730465, 55.651853555537656], radius: 117.0789182309968, clockwise: true, edge: opening}
+          - {type: arc, to: [-76.71920172730464, -55.651853555537656], radius: 73.67319448795028, clockwise: true, edge: opening}
+          - {type: arc, to: [76.71920172730465, -55.651853555537656], radius: 117.0789182309968, clockwise: true, edge: opening}
+          - {type: arc, to: [102.1159963713111, 7.80031934378932e-17], radius: 73.67319448795028, clockwise: true, edge: opening}
+  - name: band
+    grain: horizontal
+    outline:
+      start: [0.0, 0.0]
+      segments:
+        - {type: arc, to: [52.72428226797542, -2.5650492453430616], radius: 543.1532013202248, clockwise: false, edge: top}
+        - {type: arc, to: [200.34827361216875, -29.177853510553632], radius: 925.4255645794897, clockwise: false, edge: top}
+        - {type: arc, to: [299.1586661183069, -66.00048371910236], radius: 543.1532013202248, clockwise: false, edge: top}
+        - {type: arc, to: [428.19627926792106, -142.4882511325876], radius: 925.4255645794897, clockwise: false, edge: top}
+        - {type: arc, to: [469.7407583647349, -175.05335016327655], radius: 543.1532013202248, clockwise: false, edge: top}
+        - {type: line, to: [538.903663620391, -95.14407325128616], edge: right}
+        - {type: arc, to: [489.27570914499626, -56.24265271799345], radius: 648.836691043076, clockwise: true, edge: bottom}
+        - {type: arc, to: [345.5020158770907, 28.9800086629391], radius: 1031.1090543023408, clockwise: true, edge: bottom}
+        - {type: arc, to: [227.46569029065253, 72.9673652355309], radius: 648.836691043076, clockwise: true, edge: bottom}
+        - {type: arc, to: [62.98305664262404, 102.61934859164637], radius: 1031.1090543023408, clockwise: true, edge: bottom}
+        - {type: arc, to: [0.0, 105.68348972285122], radius: 648.836691043076, clockwise: true, edge: bottom}
+        - {type: line, to: [0.0, 0.0], edge: left}
+  - name: crown
+    outline:
+      start: [90.1159963713111, 0.0]
+      segments:
+        - {type: arc, to: [68.85586958657498, 46.5871964939292], radius: 61.67319448795028, clockwise: true, edge: edge}
+        - {type: arc, to: [-68.85586958657498, 46.5871964939292], radius: 105.0789182309968, clockwise: true, edge: edge}
+        - {type: arc, to: [-68.85586958657498, -46.5871964939292], radius: 61.67319448795028, clockwise: true, edge: edge}
+        - {type: arc, to: [68.85586958657498, -46.5871964939292], radius: 105.0789182309968, clockwise: true, edge: edge}
+        - {type: arc, to: [90.1159963713111, 0.0], radius: 61.67319448795028, clockwise: true, edge: edge}
+stitching:
+  pitch: 3.85
+  seams:
+    - name: back
+      kind: butt
+      edges: [{piece: band, edge: left}, {piece: band, edge: right}]
+    - name: crown
+      kind: butt
+      edges: [{piece: band, edge: top}, {piece: crown, edge: edge}]
+    - name: brim
+      kind: butt
+      edges: [{piece: band, edge: bottom}, {piece: brim, edge: opening}]

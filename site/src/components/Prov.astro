@@ -1,0 +1,18 @@
+---
+// The one mark for a Provisional Value: a pattern notch. `silent` is for the key line that spells it out.
+interface Props {
+  silent?: boolean;
+}
+const { silent = false } = Astro.props;
+---
+
+{silent
+  ? <svg class="lead" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1.5h10L6 11z" /></svg>
+  : <span class="prov">&#8288;<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1.5h10L6 11z" /></svg><span class="sr">, provisional</span></span>}
+
+<style>
+  /* the word joiner keeps the mark on the line of the word it marks */
+  .prov { white-space: nowrap; }
+  svg { width: 0.62em; height: 0.62em; margin-left: 0.3em; fill: var(--band); vertical-align: 0.08em; }
+  .lead { margin-left: 0; }
+</style>

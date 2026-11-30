@@ -1,0 +1,66 @@
+---
+import "@fontsource/big-shoulders-display/700";
+import "@fontsource/big-shoulders-display/800";
+import "@fontsource/big-shoulders-display/900";
+import "@fontsource-variable/public-sans";
+import "../styles/envelope.css";
+
+interface Props {
+  title: string;
+  description: string;
+  current: "home" | "guide";
+}
+const { title, description, current } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="masthead">
+      <div class="wrap masthead-row">
+        <a class="wordmark" href="index.html" aria-label="Leatherwork home">LEATHERWORK</a>
+        <nav aria-label="Main">
+          <a href="index.html#back" aria-current={current === "home" ? "page" : undefined}>The pattern</a>
+          <a href="guide.html" aria-current={current === "guide" ? "page" : undefined}>Guide</a>
+          <a href="https://github.com/EtcetFelix/leatherwork" rel="noopener">Code</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="foot">
+      <div class="perf" aria-hidden="true"></div>
+      <div class="wrap foot-row">
+        <span>Leatherwork. Original designs, checked before they're drawn.</span>
+        <span>Print at 100%. Mock-up in card before you cut leather.</span>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 16px; top: 16px; z-index: 20; background: var(--saffron); padding: 8px 12px; }
+  .masthead { background: var(--band); color: #fff; }
+  .masthead-row { display: flex; align-items: center; gap: 24px; padding-block: 14px; }
+  .wordmark { font: 900 1.5rem/1 var(--brand); letter-spacing: 0.04em; text-decoration: none; color: #fff; }
+  nav { display: flex; gap: 22px; margin-left: auto; }
+  nav a { color: #fff; text-decoration: none; font-weight: 600; font-size: 0.95rem; padding-block: 4px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  @media (max-width: 480px) {
+    .masthead-row { gap: 12px; padding-block: 10px; }
+    .wordmark { font-size: 1.3rem; }
+    nav { gap: 14px; }
+    nav a { font-size: 0.9rem; }
+  }
+  nav a:hover, nav a[aria-current="page"] { border-bottom-color: var(--saffron); }
+  .foot { margin-top: 0; padding-block: 0 40px; color: var(--ink-soft); font-size: 0.9rem; }
+  .foot-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 24px; }
+</style>

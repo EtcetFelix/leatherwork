@@ -1,0 +1,3 @@
+# Printable PDFs come from an in-repo writer, not Inkscape
+
+The spec planned to convert the master SVG to PDF with the Inkscape CLI. Inkscape 1.4.4 rounds the page size to whole points, scales the content by about 0.1 %, and always writes a CreationDate, so its PDFs are neither 1:1 nor byte-identical between runs, and a test square drawn through it would not measure 25.00 mm. The engine writes its own uncompressed PDFs instead (`renderers/pdf.py`): fixed number formatting, no dates or IDs, page size in exact points. The cost is that the writer supports only the SVG it has been taught (paths of lines and circular arcs, start-anchored text), so any new kind of mark on the Pattern has to be taught to it.
