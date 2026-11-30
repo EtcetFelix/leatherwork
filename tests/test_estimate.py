@@ -6,6 +6,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from leatherwork.rules import BEGINNER_MAX_LAYERS, INTERMEDIATE_MAX_LAYERS, TIME_RULES
+from tests.hat import hat
 from tests.helpers import card_slot, panel, rectangle_design, render_build_sheet, section
 
 
@@ -69,9 +70,38 @@ def test_difficulty_follows_the_most_layers_in_one_seam(tmp_path: Path) -> None:
             render_build_sheet(tmp_path / str(layers), stack(layers)), "Difficulty and time"
         )
 
-    assert "Difficulty: Beginner (one Seam stitches up to 2 layers)" in levels[2]
-    assert "Difficulty: Intermediate (one Seam stitches 3 layers; Beginner up to 2)" in levels[3]
-    assert "Difficulty: Advanced (one Seam stitches 4 layers; Intermediate up to 3)" in levels[4]
+    assert "Difficulty: Beginner (one Seam stitches 2 layers, Beginner up to 2;" in levels[2]
+    assert "Difficulty: Intermediate (one Seam stitches 3 layers, Beginner up to 2;" in levels[3]
+    assert "Difficulty: Advanced (one Seam stitches 4 layers, Intermediate up to 3;" in levels[4]
+
+
+def test_difficulty_weighs_the_whole_build_not_only_layers(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    level = section(sheet, "Difficulty and time")
+
+    # Two layers a Seam, but hundreds of holes, hours of work, a turn inside out and a
+    # wet-formed brim.
+    assert "Difficulty: Advanced (" in level
+    assert re.search(r"\d+ holes to stitch, Intermediate up to \d+", level)
+    assert re.search(r"about \d+ h \d+ min of work, Intermediate up to \d+ h", level)
+    assert "Beginner" not in level.split("Difficulty: ")[1].split("(")[0]
+    rules = section(sheet, "Rules used")
+    for name in (
+        "most holes to stitch for a Beginner",
+        "most holes to stitch for an Intermediate",
+        "most build time for a Beginner",
+        "most build time for an Intermediate",
+        "least level for an Item turned inside out or wet-formed",
+    ):
+        assert re.search(rf"- {re.escape(name)}: .*\*\*Provisional Value\*\*", rules), name
+
+
+def test_turning_inside_out_and_wet_forming_are_named(tmp_path: Path) -> None:
+    level = section(
+        render_build_sheet(tmp_path, hat(brim_width=70, height=96)), "Difficulty and time"
+    )
+
+    assert "turned inside out and wet-formed" in level
 
 
 def test_every_time_rate_and_difficulty_threshold_is_flagged_provisional(

@@ -69,8 +69,12 @@ The leather between a side's Stitch Line and its edge on a lap, fold-over or san
 _Avoid_: Seam allowance (a fabric term for any margin), margin
 
 **Butt Seam**:
-A Seam whose edges meet edge to edge over a backing strip; each side is punched on its own and the stitches cross the meeting line.
+A Seam whose sides are each punched on their own, the stitches crossing where they meet: edge to edge (a band's back seam, over a backing strip), or a Tee Seam.
 _Avoid_: Edge-to-edge seam, baseball seam (baseball is the stitch, not the Seam)
+
+**Tee Seam**:
+A Butt Seam by which a Wrapped Piece stands in a Cutout (a band in a brim's head opening): the Cutout's cut edge meets the Wrapped Piece's grain face at a right angle, not its edge, and each stitch circles the corner between them. Derived from where the Pieces lie, not declared: the Design writes it `kind: butt` (ADR 0008).
+_Avoid_: T-join, butt join (when meaning this one)
 
 **Strain**:
 How far one side of a Seam spaces its holes off the Pitch because its Stitch Line is longer or shorter than the other side's, as on curves (2πe round a closed curve).
@@ -128,7 +132,7 @@ A strip of suede glued behind a Butt Seam's join and stitched through with it; b
 _Avoid_: Liner, tape, reinforcement
 
 **Sweatband**:
-The leather strip sewn inside a hat's Wrapped Piece at the head opening, the face the head meets. It is a supply, not a Piece, and its leather is the Design's to state.
+The leather strip sewn inside a hat's Wrapped Piece at the head opening, the face the head meets. It is a supply, not a Piece, and its leather is the Design's to state. It is sewn by a row of holes of its own on the Wrapped Piece, above the backing strip, so no hole carries two stitching runs.
 _Avoid_: Liner, headband, hat band (the decorative band outside the crown)
 
 **Finish**:

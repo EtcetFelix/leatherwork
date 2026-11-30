@@ -100,6 +100,9 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
             return [f"{seam} ({k}): {s}% strain" for seam, k, s in strains] + [
                 f"within {allowed[1]}%"
             ]
+        if kind == "thread-passes":
+            passes = one(r"(\d+) holes: no hole carries more than (\d+) thread passes", text)
+            return [f"{passes[1]} holes", f"at most {passes[2]} passes each"]
         if kind == "pocket-fit":
             fits = re.findall(
                 r"'(.+?)' holds .*?: (\S+) x (\S+) mm inside.*needs (\S+) x (\S+)", text
@@ -167,7 +170,9 @@ def item_facts(slug: str) -> dict[str, object]:
         sheet,
         re.MULTILINE,
     )
-    runs = re.findall(r"^\| [^|]+ \| (\d+) \| [\d.]+ mm \| (\d+) mm \|$", sheet, re.MULTILINE)
+    runs = re.findall(
+        r"^\| [^|]+ \| (\d+) \| [\d.]+ mm \| (\d+) mm \| [^|]+ \|$", sheet, re.MULTILINE
+    )
     if not materials or not runs:
         raise ValueError(f"{slug}: no Materials or Stitching run rows read from its Build Sheet")
     in_all = re.search(r"(\d+) holes in all", sheet)

@@ -28,7 +28,7 @@ and fill it in. Checks specific to this Item for its rows:
 | Step: Wet-form brim (formed flat under weights) | Not testable in card; on the leather build, do the weights mark the grain? | |
 | Step: Finish the edges (glued butt edges left raw) | Not testable in card; on the leather build, do the cemented butt joins hold while stitching? | |
 | Step: Fit the sweatband (ends butt on the back Seam, unjoined) | Tape a 44 mm card strip inside the crown, ends butted at the back: does the join press on the head? | |
-| Step: Fit the sweatband (saddle-stitched through the band's bottom row) | Not testable in card; on the leather build, do two threads fit each hole, and does the row show cleanly outside? | |
+| Step: Fit the sweatband (its own row above the backing strip, held by padded clips) | Mark the sweatband row on the card band: does a 44 mm card strip sewn there sit clear of the brim join? On the leather build, do the clips hold it without marking the grain? | |
 
 ## Design assumptions from UNVERIFIED or secondhand research notes
 
@@ -39,6 +39,7 @@ and fill it in. Checks specific to this Item for its rows:
 | Oval band development by per-arc frustums (§7.2) | band as the Pattern draws it | Tape the band's ends: does it stand without buckles in the opening and meet the crown top edge to edge all round? | |
 | Crown height and inset | 105 mm, 12 mm | Crown clears the top of the head by a finger with the sweatband strip in? | |
 | Brim widths for the neck-shade feature | back 100, sides about 85, front 70 mm | Wear it outdoors at midday: is the neck shaded walking with head slightly down? Is the front short enough to see up? | |
+| "Wide" brim starts at about 76 mm (§4, UNVERIFIED cut-off) | front 70 mm, sides and back wider | Does it still read and work as a wide brim from the front? | |
 | Brim weight 5 oz single layer, wet-formed ([H5]) | 5 oz | Not testable in cardstock; on the leather build, does the 100 mm back brim stay flat, as formed, without drooping? | |
 | Skive brim inner edge to half for 12.7 mm (R13) | half thickness, the Build Sheet's skive width | Not testable in cardstock; does the butt join sit flush on the leather build? | |
 | Sweatband cut to the inside of the band plus trim (R15, 2nd) | the Build Sheet's Materials | Fit it last; record the length trimmed off | |

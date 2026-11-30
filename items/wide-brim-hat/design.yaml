@@ -34,7 +34,10 @@
 # - Butt Seams round closed curves: the opening's Stitch Line lies outside it (+2 pi e) and the
 #   crown's inside its edge (-2 pi e), so each side spaces its holes off the Pitch: crown Seam
 #   3.93 / 3.78 mm, brim Seam 3.78 / 3.94 mm, all inside the 5 % butt allowance. Back Seam 3.82 mm.
-# - Brim 85 +/- 15 mm keeps every width inside the research's 64-100 mm range.
+# - Brim 85 +/- 15 mm keeps every width inside the research's 64-100 mm range. The 70 mm front is
+#   below the about 76 mm where research 05 §4 says "wide" brims start, a cut-off it marks
+#   UNVERIFIED: the hat reads as wide-brimmed by its 85 mm sides and 100 mm back, and the short
+#   front is the feature (less wind lift, a clear view up). The Mock-up notes list the cut-off.
 # - Weights: band and crown 3.5 oz (research 05 §5 default 3-4 oz); brim one 5 oz layer, the
 #   wet-formed single brim of research 05 [H5]. Skive the brim's inner edge to half thickness for
 #   12.7 mm before butting it to the band (research 05 R13).

@@ -417,3 +417,77 @@ HOLE_PER_THREAD = Rule(
     "x",
     "https://leatherworker.net/forum/topic/94311-stitching-chisel-selection",
 )
+
+THREAD_PASSES_PER_HOLE = Rule(
+    # docs/research/01 §3 step 8 [S5]: a saddle stitch crosses two needles through each hole;
+    # HOLE_PER_THREAD sizes the hole for that one stitch.
+    "thread passes a stitch hole cut for the thread takes (one stitch's two needles)",
+    2,
+    "passes",
+    "https://weaverleathersupply.com/pages/hand-sewing-leather",
+)
+
+THREAD_LENGTH_MAX = Rule(
+    "longest thread sewn as one length",
+    2000,
+    "mm",
+    Measure(
+        "On the leather build, note the longest thread you could draw through every hole of a "
+        "run without it fraying, tangling or losing its wax."
+    ),
+)
+
+BEGINNER_MAX_HOLES = Rule(
+    "most holes to stitch for a Beginner",
+    150,
+    "holes",
+    Measure(
+        "After the leather build, note the holes stitched and whether a first build could "
+        "have kept the stitching even over them."
+    ),
+)
+INTERMEDIATE_MAX_HOLES = Rule(
+    "most holes to stitch for an Intermediate",
+    400,
+    "holes",
+    Measure(
+        "After the leather build, note the holes stitched and whether it took more than a "
+        "few builds' practice to keep them even."
+    ),
+)
+BEGINNER_MAX_MINUTES = Rule(
+    "most build time for a Beginner",
+    240,
+    "min",
+    Measure(
+        "After the leather build, compare the time it took with the estimate and note "
+        "whether a first build could have kept at it."
+    ),
+)
+INTERMEDIATE_MAX_MINUTES = Rule(
+    "most build time for an Intermediate",
+    480,
+    "min",
+    Measure(
+        "After the leather build, compare the time it took with the estimate and note "
+        "whether it needed more than a few builds' practice."
+    ),
+)
+SHAPING_LEVEL = Rule(
+    "least level for an Item turned inside out or wet-formed",
+    2,
+    "(1 Beginner, 2 Intermediate, 3 Advanced)",
+    Measure(
+        "After the leather build, note whether the turn and the wet-forming went right first time."
+    ),
+)
+
+BAND_DAMP_REST = Rule(
+    "rest after dampening a band before it is sewn and turned",
+    20,
+    "min",
+    Measure(
+        "On the leather build, time the rest until the grain is back near its dry colour, and "
+        "note whether the band then turned without creasing."
+    ),
+)

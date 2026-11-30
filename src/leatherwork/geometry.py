@@ -37,7 +37,9 @@ def is_closed(outline: Outline) -> bool:
     return math.dist(outline.start, outline.segments[-1].to) <= LENGTH_MM
 
 
-def _fillet(previous: Point, corner: Point, following: Point, radius: float) -> tuple[Point, ArcTo]:
+def corner_fillet(
+    previous: Point, corner: Point, following: Point, radius: float
+) -> tuple[Point, ArcTo]:
     """Where the fillet leaves the incoming line, and the arc round the corner."""
     t = corner_setback(previous, corner, following, radius)
     a, b = math.dist(previous, corner), math.dist(corner, following)
@@ -58,7 +60,7 @@ def outline_path(outline: Outline) -> Path:
         elif corner is None:
             ops.append(LineTo(segment.to))
         else:
-            enter, arc = _fillet(*corner)
+            enter, arc = corner_fillet(*corner)
             ops += [LineTo(enter), arc]
     last_corner = outline.rounded_corner(len(outline.segments) - 1)
     start = ops[-1].to if last_corner else outline.start

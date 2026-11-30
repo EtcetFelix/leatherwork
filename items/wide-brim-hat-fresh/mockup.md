@@ -1,8 +1,8 @@
 # Mock-up notes: ear-shade wide-brim hat
 
-Print `out/pattern-a4.pdf` (10 pages) or `out/pattern-letter.pdf` at 100%, check the 25.00 mm and
-1 in test squares on every sheet, and tape the tiled brim (4 sheets) and band (4 sheets) at the
-blue crosses. Build in thin card (about 300 gsm) so the band bends round, following
+Print `out/pattern-a4.pdf` or `out/pattern-letter.pdf` at 100%, check the 25.00 mm and 1 in test
+squares on every sheet, and tape the tiled brim and band at the blue crosses (`leatherwork check`'s
+mockup-sheet lines say which sheets each is tiled over). Build in thin card (about 300 gsm) so the band bends round, following
 `out/build-sheet.md` with tape in place of glue and stitching. Print `out/mockup-checklist.md` as well. Fill in its columns and the Measured and Found columns here, then record the date and outcome below.
 
 Date: ____  Cardstock weight: ____  Head circumference measured today: ____ cm
@@ -28,7 +28,7 @@ and fill it in. Checks specific to this Item for its rows:
 | Step: Wet-form brim (formed flat under weights) | Not testable in card; on the leather build, do the weights mark the grain? | |
 | Step: Finish the edges (glued butt edges left raw) | Not testable in card; on the leather build, do the cemented butt joins hold while stitching? | |
 | Step: Fit the sweatband (ends butt on the back Seam, unjoined) | Tape a 44 mm card strip inside the crown, ends butted at the back: does the join press on the head? | |
-| Step: Fit the sweatband (saddle-stitched through the band's bottom row) | Not testable in card; on the leather build, do two threads fit each hole, and does the row show cleanly outside? | |
+| Step: Fit the sweatband (its own row above the backing strip, held by padded clips) | Mark the sweatband row on the card band: does a 44 mm card strip sewn there sit clear of the brim join? On the leather build, do the clips hold it without marking the grain? | |
 
 ## Design assumptions from UNVERIFIED or secondhand research notes
 
