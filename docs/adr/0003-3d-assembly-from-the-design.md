@@ -10,3 +10,11 @@ Every Item's 3D demonstration (Pattern laid out, cut, punched, assembled, stitch
 ## Consequences
 
 The Design grows a small 3D vocabulary (how a Piece is placed or bent when assembled). The scene is plain data and is tested like the rest of the engine; the rendered video is not byte-stable, so it lives beside `out/`, not in the replay-tested outputs.
+
+## The scene shows the Build Sheet's build
+
+The scene's `steps` come from the Build Sheet's own construction steps (`leatherwork.construction`). Each step that adds leather or moves Pieces into place carries a typed act (`Step.shows`), and the scene turns every act into shapes under that step's number and title. So the animation cannot show a build the Build Sheet does not describe, and a new kind of step does not type-check until the scene can show it. Leather the Pattern does not draw (backing strips, a sweatband) reaches the scene the same way, as `supplies`.
+
+Blender only plays the steps: it carries Pieces in from the hide, moves them through the moments the scene gives, shows supplies and draws thread. Motion is geometric, not simulated, but it is possible motion: a Wrapped Piece rolls round as two flat ends carrying on from a bent middle, and turns inside out along a crease that travels up it, keeping every length at every moment, held clear of the Piece it will stand in until it is stood there. A shape the scene has no geometry for is refused, not approximated: a wet-formed brim is drawn flat only because the Build Sheet forms it flat.
+
+Cutting and punching stay fixed opening phases. A stacked Item is therefore punched on screen before it is glued, where its Build Sheet punches through the glued layers.
