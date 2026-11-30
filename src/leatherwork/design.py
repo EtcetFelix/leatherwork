@@ -259,6 +259,9 @@ class Piece(_Model):
         return self
 
 
+SeamKind = Literal["stacked", "butt", "lap", "fold-over", "sandwich"]
+
+
 class EdgeRef(_Model):
     """One side of a Seam: the named edge of a Piece."""
 
@@ -271,12 +274,16 @@ class Seam(_Model):
 
     name: str = Field(min_length=1)
     edges: list[EdgeRef] = Field(min_length=2)
-    kind: Literal["stacked", "butt"] = Field(
+    kind: SeamKind = Field(
         default="stacked",
         description="stacked: the edges lie on top of each other and are punched and stitched "
         "through together. butt: the edges meet edge to edge (glued over a backing strip) and "
         "each side is punched on its own, its holes set in from its own edge; the stitches "
-        "cross the join.",
+        "cross the join. lap: the first edge laps over the second, their Stitch Lines on each "
+        "other, punched through together. fold-over: the first edge's Allowance is turned at "
+        "its Stitch Line onto the second Piece (sewn inside out); each side punched on its own. "
+        "sandwich: the first edge is a flange turned out between the layers the other edges "
+        "name (two Pieces cut alike, a brim and its under layer); each side punched on its own.",
     )
     offset: float | None = Field(
         default=None,
@@ -284,6 +291,18 @@ class Seam(_Model):
         description="Stitch Line distance from the edge in mm; leave unset to derive it from "
         "the material thickness.",
     )
+
+    @model_validator(mode="after")
+    def _check_sides(self) -> Self:
+        if self.kind in ("lap", "fold-over") and len(self.edges) != 2:
+            raise ValueError(
+                f"edges: a {self.kind} Seam joins exactly two edges, the one lapped or turned first"
+            )
+        if self.kind == "sandwich" and len(self.edges) < 3:
+            raise ValueError(
+                "edges: a sandwich Seam names its flange, then at least two layers it lies between"
+            )
+        return self
 
 
 class Stitching(_Model):

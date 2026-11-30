@@ -94,6 +94,12 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
             offsets = [float(v) for m in re.findall(r"is ([\d.]+) to ([\d.]+) mm", text) for v in m]
             allowed = one(r"allowed ([\d.]+) to ([\d.]+) mm", text)
             return [f"{spread(offsets)} mm in", f"{allowed[1]} to {allowed[2]} mm allowed"]
+        if kind == "seam-allowance":
+            strains = re.findall(r"Seam '(.+?)' \((.+?)\): .* strained ([\d.]+)%", text)
+            allowed = one(r"within (\d+)%", text)
+            return [f"{seam} ({k}): {s}% strain" for seam, k, s in strains] + [
+                f"within {allowed[1]}%"
+            ]
         if kind == "pocket-fit":
             fits = re.findall(
                 r"'(.+?)' holds .*?: (\S+) x (\S+) mm inside.*needs (\S+) x (\S+)", text

@@ -17,6 +17,9 @@ from leatherwork.rules import (
     BRIM_DRYING_DAYS,
     HOLE_PER_THREAD,
     OZ_TO_MM,
+    SEAM_STRAIN_MAX,
+    SKIVE_FOLD_DEPTH,
+    SKIVE_FOLD_WIDTH,
     SKIVE_WIDTH,
     STITCH_OFFSET_MIN,
     SWEATBAND_TRIM,
@@ -33,6 +36,7 @@ from leatherwork.stitching import (
     SeamLayout,
     StitchLine,
     StitchRun,
+    allowance_depth,
     holes_by_piece,
     holes_shared_between_runs,
     seam_layouts,
@@ -43,6 +47,7 @@ from leatherwork.wrapping import BACK, FRONT
 _ATKINSON = "https://www.ianatkinson.net/leather/learn/leatherguide.htm"
 _WEAVER_BURNISHING = "https://www.weaverleathersupply.com/pages/burnishing-leather"
 _TANDY_CEMENT = "https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement"
+_LEATHER_LEARN_TOP_HAT = "https://sites.google.com/site/leatherlearn/Home/tophat"
 _IDENTITY_CHROME = (
     "https://cdn.shopify.com/s/files/1/0577/8253/4343/files/"
     "Identity_Guides_Edge_Finishing_Chrome_Leaher.pdf"
@@ -287,6 +292,84 @@ def _punch_run(run: StitchRun) -> str:
     return f"Seams {run.name}: {run.holes} holes in one run ({counts})."
 
 
+def _side(layout: SeamLayout, index: int) -> str:
+    line = layout.lines[index]
+    return f"{line.piece}:{line.edge}"
+
+
+def _allowance_actions(layout: SeamLayout) -> tuple[str, ...]:
+    """Skiving and turning one lap, fold-over or sandwich Seam's Allowance (ADR 0007)."""
+    name, first, depth = layout.seam.name, _side(layout, 0), allowance_depth(layout)
+    if layout.seam.kind == "lap":
+        return (
+            f"Seam '{name}': skive the end of {first} to half its thickness for {depth:.2f} mm, "
+            "the overlap.",
+        )
+    skive = (
+        f"Seam '{name}': skive {first}'s Allowance to half its thickness for "
+        f"{depth * SKIVE_FOLD_WIDTH.value:.2f} mm, twice the fold."
+    )
+    if layout.seam.kind == "fold-over":
+        return (
+            skive,
+            f"Seam '{name}': dampen {first}'s Allowance and fold it along the dashed line onto "
+            f"{_side(layout, 1)}.",
+        )
+    layers = ", ".join(_side(layout, i) for i in range(1, len(layout.lines)))
+    notch = (
+        f"Seam '{name}': notch {first}'s flange, strained {layout.strain_pct:.2f}%, every few "
+        f"holes so it lies flat{_UNSOURCED}"
+    )
+    return (
+        skive,
+        f"Seam '{name}': fold {first}'s flange out along the dashed line, between {layers}.",
+        *([notch] if layout.strain_pct > 0 else []),
+    )
+
+
+def _allowance_step(layouts: list[SeamLayout]) -> Step | None:
+    turning = [layout for layout in layouts if layout.has_allowance]
+    if not turning:
+        return None
+    folds = any(layout.seam.kind != "lap" for layout in turning)
+    rules = (SKIVE_FOLD_DEPTH, *((SKIVE_FOLD_WIDTH, SEAM_STRAIN_MAX) if folds else ()))
+    return Step(
+        "Skive the Allowances",
+        (*_cited(*rules), *((_LEATHER_LEARN_TOP_HAT,) if folds else ())),
+        tuple(action for layout in turning for action in _allowance_actions(layout)),
+        ("Skiving knife or safety skiver", *(("Sponge",) if folds else ())),
+        rules,
+    )
+
+
+def _glue_action(layout: SeamLayout, pocket_note: str) -> str:
+    seam = f"Seam '{layout.seam.name}' ({_edges(layout)})"
+    first, rest = _side(layout, 0), ", ".join(_side(layout, i) for i in range(1, len(layout.lines)))
+    match layout.seam.kind:
+        case "butt":
+            return (
+                f"{seam}: butt the edges together and glue a {BACKING_STRIP_WIDTH.value:g} mm "
+                "backing strip behind the join."
+            )
+        case "lap":
+            return (
+                f"{seam}: lap {first} over {rest}, its edge on the dashed line "
+                f"{allowance_depth(layout):.2f} mm in, so the Stitch Lines lie on each other; "
+                f"glue the overlap{pocket_note}."
+            )
+        case "fold-over":
+            return (
+                f"{seam}: glue {first}'s folded Allowance onto {rest}, edge to edge{pocket_note}."
+            )
+        case "sandwich":
+            return (
+                f"{seam}: glue {first}'s flange between {rest}, its fold at their edges"
+                f"{pocket_note}."
+            )
+        case "stacked":
+            return f"{seam}: glue {layout.offset:.2f} mm in from the edge{pocket_note}."
+
+
 def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
     if not layouts:
         return []
@@ -328,14 +411,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
             "Rough up any grain to be glued. Spread a thin coat of contact cement on both "
             "surfaces, only between the edge and the Stitch Line; wait until tacky, then "
             "press together.",
-            *(
-                f"Seam '{layout.seam.name}' ({_edges(layout)}): butt the edges together and "
-                f"glue a {BACKING_STRIP_WIDTH.value:g} mm backing strip behind the join."
-                if layout.seam.kind == "butt"
-                else f"Seam '{layout.seam.name}' ({_edges(layout)}): glue "
-                f"{layout.offset:.2f} mm in from the edge{pocket_note(layout)}."
-                for layout in layouts
-            ),
+            *(_glue_action(layout, pocket_note(layout)) for layout in layouts),
         ),
         ("Contact cement", "Glue spreader", "Roller or hammer", "Binder clips"),
         (BACKING_STRIP_WIDTH,) if butts else (),
@@ -363,6 +439,12 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
                 ]
                 if butts
                 else []
+            ),
+            *(
+                f"Seam '{layout.seam.name}' ({layout.seam.kind}): punch each side on its own at "
+                "the holes marked on the Pattern, while the Pieces are flat."
+                for layout in layouts
+                if layout.seam.kind in ("fold-over", "sandwich")
             ),
             *(_punch_run(run) for run in runs),
         ),
@@ -400,7 +482,8 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         sewn = (BASEBALL_THREAD, THREAD_TAIL_PER_RUN, *thread.rules)
         punching = (holes, *_punch_totals(design, layouts), *(_punch_run(run) for run in runs))
         return _wrapped_steps(design, wraps, runs, mark, punching, kit, sewing, sewn)
-    return [glue, mark, punch, stitch]
+    allowance = _allowance_step(layouts)
+    return [*([allowance] if allowance else []), glue, mark, punch, stitch]
 
 
 @dataclass(frozen=True)

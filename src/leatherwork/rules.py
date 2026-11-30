@@ -117,6 +117,26 @@ SKIVE_WIDTH = Rule(
     _BEAVERSLAYER,
 )
 
+_SKIVING = "https://leatherworker.net/forum/topic/58680-turned-edges-corners"
+
+SKIVE_FOLD_DEPTH = Rule(
+    # docs/research/01 §2.5 [S23]: a turned or folded edge, or an overlap, is skived to about
+    # half its thickness.
+    "skived thickness of a lapped or turned Allowance, per thickness of the leather",
+    0.5,
+    "x",
+    _SKIVING,
+)
+
+SKIVE_FOLD_WIDTH = Rule(
+    # docs/research/01 §2.5 [S23]: the skived zone is about twice the fold width.
+    "skive width per width of the lapped or turned Allowance",
+    2,
+    "x",
+    "https://chestofbooks.com/business/clothing/footwear/The-Manufacture-Of-Boots-And-Shoes/"
+    "Skiving.html",
+)
+
 SWEATBAND_WIDTH = Rule(
     "sweatband width",
     44,

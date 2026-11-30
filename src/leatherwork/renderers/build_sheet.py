@@ -231,6 +231,17 @@ def _stitching_section(design: Design) -> _Section | None:
             f"same holes over its own line, within {number(SEAM_STRAIN_MAX.value)}% of the "
             "Pitch; the Stitch Line column gives the longer side.",
         ]
+    turned = [layout for layout in layouts if layout.has_allowance]
+    lines += [
+        line
+        for layout in turned
+        for line in (
+            "",
+            f"Seam '{layout.seam.name}' ({layout.seam.kind}): its {number(layout.offset, 2)} mm "
+            f"Allowance beyond the Stitch Line is strained {number(layout.strain_pct, 2)}% "
+            f"(allowed {number(SEAM_STRAIN_MAX.value)}%), saddle stitched through every layer.",
+        )
+    ]
     shared = shared_holes_note(layouts)
     if shared:
         lines += ["", shared]
@@ -239,7 +250,7 @@ def _stitching_section(design: Design) -> _Section | None:
         STITCH_OFFSET_MAX,
         STITCH_OFFSET_PER_THICKNESS,
         HOLE_SPACING_TOLERANCE,
-        *((SEAM_STRAIN_MAX,) if butts else ()),
+        *((SEAM_STRAIN_MAX,) if butts or turned else ()),
         *dict.fromkeys(layout.thread_rule for layout in layouts),
         THREAD_TAIL_PER_RUN,
     )

@@ -357,7 +357,9 @@ def _pattern_ops(root: ET.Element) -> str:
             raise ValueError(f"PDF renderer does not support SVG element {element.tag!r}")
         ops.append(_stroke_rgb(element.attrib.get("stroke", "#000000")))
         ops.append(f"{element.attrib.get('stroke-width', '0.1')} w")
-        ops.append(_path_ops(element.attrib["d"]) + "\nS")
+        dash = element.attrib.get("stroke-dasharray")
+        stroke = _path_ops(element.attrib["d"]) + "\nS"
+        ops.append(f"[{dash}] 0 d\n{stroke}\n[] 0 d" if dash else stroke)
     return "\n".join(ops)
 
 

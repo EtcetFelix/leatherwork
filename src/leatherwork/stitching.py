@@ -51,6 +51,9 @@ class StitchLine:
     closed: bool
     """The edge runs all the way round, so there is a gap after the last hole too."""
     holes: tuple[Point, ...]
+    strain: float
+    """How much longer or shorter the edge is than its inset at the Stitch Line, over the
+    edge: what its Allowance takes up when lapped or turned (2 pi e / P round a Closed Edge)."""
 
     @property
     def spacing(self) -> float | None:
@@ -97,11 +100,25 @@ class SeamLayout:
         """How far each side's spacing may stray from the Pitch. A butt Seam's sides are punched
         apart, and on a curve their Stitch Lines differ by the offset's strain (2 pi e round a
         closed curve), so each may stray further; stacked layers are punched together."""
-        return SEAM_STRAIN_MAX if self.seam.kind == "butt" else HOLE_SPACING_TOLERANCE
+        return HOLE_SPACING_TOLERANCE if self.sides_punched_together else SEAM_STRAIN_MAX
 
     @property
     def sides_punched_together(self) -> bool:
-        return self.seam.kind == "stacked"
+        return self.seam.kind in ("stacked", "lap")
+
+    @property
+    def baseball(self) -> bool:
+        return self.seam.kind == "butt"
+
+    @property
+    def has_allowance(self) -> bool:
+        """Its sides' Allowances are lapped or turned (ADR 0007)."""
+        return self.seam.kind in ("lap", "fold-over", "sandwich")
+
+    @property
+    def strain_pct(self) -> float:
+        """The largest strain any side's Allowance takes up."""
+        return max(line.strain for line in self.lines) * 100
 
     @property
     def holes_at_pitch(self) -> bool:
@@ -119,14 +136,14 @@ class SeamLayout:
 
     @property
     def thread_rule(self) -> Rule:
-        return THREAD_PER_SEAM_LENGTH if self.sides_punched_together else BASEBALL_THREAD
+        return BASEBALL_THREAD if self.baseball else THREAD_PER_SEAM_LENGTH
 
     @property
     def thread(self) -> float:
         """Thread for the Seam alone, without tails. A saddle stitch follows the longest side,
         so a slightly longer edge never runs short; a baseball stitch crosses the join at every
         hole pair."""
-        if self.sides_punched_together:
+        if not self.baseball:
             return max(line.length for line in self.lines) * THREAD_PER_SEAM_LENGTH.value
         stitch = 4 * self.offset + self.pitch
         return len(self.lines[0].holes) * stitch * BASEBALL_THREAD.value
@@ -258,11 +275,10 @@ def _inset_op(start: Point, op: PathOp, offset: float, inward: int) -> tuple[Poi
     )
 
 
-def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, float]:
-    """The named edge moved `offset` into the Piece and, unless closed, trimmed short of both
-    corners. Its segments meet smoothly, so their insets join end to end."""
-    outline = piece.loop_of(name)
-    edge = edge_path(outline, name)
+def _full_inset(piece: Piece, name: str, offset: float) -> Path | None:
+    """The named edge moved `offset` into the Piece, end to end; None if an arc closes up. Its
+    segments meet smoothly, so their insets join end to end."""
+    edge = edge_path(piece.loop_of(name), name)
     inward = interior_side(piece, name)
     ops: list[PathOp] = []
     start: Point | None = None
@@ -270,12 +286,28 @@ def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, fl
     for op in edge.ops:
         inset = _inset_op(current, op, offset, inward)
         if inset is None:
-            return None, 0.0
+            return None
         start = start or inset[0]
         ops.append(inset[1])
         current = op.to
     assert start is not None
-    full = Path(start, ops)
+    return Path(start, ops)
+
+
+def _strain(piece: Piece, name: str, offset: float) -> float:
+    full = _full_inset(piece, name, offset)
+    edge = path_length(edge_path(piece.loop_of(name), name))
+    return 1.0 if full is None else abs(edge - path_length(full)) / edge
+
+
+def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, float]:
+    """The named edge moved `offset` into the Piece and, unless closed, trimmed short of both
+    corners."""
+    outline = piece.loop_of(name)
+    inward = interior_side(piece, name)
+    full = _full_inset(piece, name, offset)
+    if full is None:
+        return None, 0.0
     length = path_length(full)
     if outline.edge_closed(name):
         return full, length
@@ -293,11 +325,13 @@ def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
     stack = _stack_mm(design, seam)
     offset = seam.offset or default_offset(stack)
     insets: list[tuple[str, str, Path | None, float, bool]] = []
+    strains: list[float] = []
     for ref in seam.edges:
         piece = design.piece(ref.piece)
         path, length = _inset_edge(piece, ref.edge, offset)
         closed = piece.loop_of(ref.edge).edge_closed(ref.edge)
         insets.append((ref.piece, ref.edge, path, length, closed))
+        strains.append(_strain(piece, ref.edge, offset))
     # Every side gets the same hole count, chosen from the sides' mean length; each side spreads
     # those holes evenly over its own Stitch Line, so a longer side gets wider spacing. A closed
     # side has a gap after its last hole too; with one, every side carries that many holes.
@@ -317,8 +351,9 @@ def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
             )
             if path
             else (),
+            strain,
         )
-        for piece, edge, path, length, closed in insets
+        for (piece, edge, path, length, closed), strain in zip(insets, strains, strict=True)
     )
     return SeamLayout(seam, pitch, offset, stack, lines)
 
@@ -327,6 +362,28 @@ def seam_layouts(design: Design) -> list[SeamLayout]:
     if design.stitching is None:
         return []
     return [seam_layout(design, seam, design.stitching.pitch) for seam in design.stitching.seams]
+
+
+def allowance_depth(layout: SeamLayout) -> float:
+    """How far in from the edge a lapped or turned side's Allowance line lies: on a lap, where
+    the other side's edge lands; on a fold-over Seam's first side, the fold at its Stitch Line;
+    on a sandwich Seam's flange, the fold where it leaves the layers' edges."""
+    return layout.offset * (1 if layout.seam.kind == "fold-over" else 2)
+
+
+def allowance_lines(design: Design) -> dict[str, list[Path]]:
+    """Each Piece's Allowance lines (ADR 0007): both sides of a lap, the first side of a
+    fold-over or sandwich Seam."""
+    lines: dict[str, list[Path]] = {}
+    for layout in seam_layouts(design):
+        if not layout.has_allowance:
+            continue
+        refs = layout.seam.edges if layout.seam.kind == "lap" else layout.seam.edges[:1]
+        for ref in refs:
+            path, _ = _inset_edge(design.piece(ref.piece), ref.edge, allowance_depth(layout))
+            if path:
+                lines.setdefault(ref.piece, []).append(path)
+    return lines
 
 
 def _same_hole(a: Point, b: Point) -> bool:
@@ -386,7 +443,7 @@ class StitchRun:
 
     @property
     def stitch(self) -> Literal["saddle", "baseball"]:
-        return "saddle" if self.layouts[0].sides_punched_together else "baseball"
+        return "baseball" if self.layouts[0].baseball else "saddle"
 
     @property
     def length(self) -> float:

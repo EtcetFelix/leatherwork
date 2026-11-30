@@ -499,6 +499,11 @@ def _stacked_assembly(
 def _stitchable_layouts(design: Design) -> list[SeamLayout]:
     layouts = seam_layouts(design)
     for layout in layouts:
+        if layout.has_allowance:
+            raise SceneError(
+                f"Seam '{layout.seam.name}' is a {layout.seam.kind} Seam; the scene does not lay "
+                "lap, fold-over or sandwich Seams yet (ADR 0007)"
+            )
         if not layout.stitchable:
             raise SceneError(
                 f"Seam '{layout.seam.name}' is too short to stitch; `leatherwork check` says why"

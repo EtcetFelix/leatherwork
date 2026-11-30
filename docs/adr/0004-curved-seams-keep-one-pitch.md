@@ -7,7 +7,7 @@ Decision: one Pitch per Item stands; no second iron. A Seam's hole count is one 
 - **stacked** (the default, every Seam before this): the layers are punched through together, so each side stays within 3% of the Pitch *and* of each other (`HOLE_SPACING_TOLERANCE`, unchanged).
 - **butt**: the edges meet edge to edge over a backing strip and each side is punched on its own at the holes the Pattern marks. Each side must stay within 5% of the Pitch (`SEAM_STRAIN_MAX`, Provisional, from the research's R8 strain limit); the sides may differ from each other by up to about twice that.
 
-A Seam whose strain pushes a side beyond its allowance fails Check 2 and the Design changes (smaller offset, another join), not the iron. Fold-over and flanged Seams are not built yet; when they are, they fall under the same per-side allowance.
+A Seam whose strain pushes a side beyond its allowance fails Check 2 and the Design changes (smaller offset, another join), not the iron. Fold-over and sandwich (flanged) Seams fall under the same per-side allowance (ADR 0007).
 
 ## Consequences
 
