@@ -122,6 +122,17 @@ class SewIn:
 
 
 @dataclass(frozen=True)
+class FoldOn:
+    """Wrapped Piece `into`, standing grain side out, has the Allowance of its edge on
+    fold-over `seam` folded in at its Stitch Line; flat `piece` is laid on it and the two are
+    sewn through."""
+
+    piece: str
+    into: str
+    seam: str
+
+
+@dataclass(frozen=True)
 class Turn:
     """A Wrapped Piece sewn inside out is turned right side out."""
 
@@ -154,7 +165,9 @@ class Line:
     band: "Sweatband"
 
 
-Act = Print | Cut | Work | Stack | Fold | Punch | Sew | Close | SewIn | Turn | Stand | Form | Line
+Act = (
+    Print | Cut | Work | Stack | Fold | Punch | Sew | Close | SewIn | FoldOn | Turn | Stand | Form
+) | Line
 """What a step does to the leather. The scene shows each (`leatherwork.scene`), so the animation
 is the build the Build Sheet describes, step for step, in its order."""
 
@@ -710,6 +723,17 @@ def _on_cutout(design: Design, line: StitchLine) -> bool:
     return other.loop_of(line.edge) is not other.outline
 
 
+def _inside_sides(wrap: _Wrap) -> list[StitchLine]:
+    """The sides of the Seams on a wrapped Piece's far edge that end up inside it: both sides
+    of a Seam sewn inside out, only the turned Allowance of a fold-over Seam (the Piece laid on
+    it keeps its edge outside)."""
+    return [
+        line
+        for layout in wrap.carried
+        for line in (layout.lines[:1] if layout.seam.kind == "fold-over" else layout.lines)
+    ]
+
+
 def _side_names(layouts: list[SeamLayout]) -> list[str]:
     return [f"{line.piece}:{line.edge}" for layout in layouts for line in layout.lines]
 
@@ -721,7 +745,7 @@ def _them(edges: list[str]) -> str:
 def _wrapped_edges_step(design: Design, wraps: list[_Wrap]) -> Step:
     """Round a wrapped Piece every named edge has one fate: finished flat before its Seam is
     sewn inside out, left raw under a glued butt join, or free, and finished here."""
-    before = _side_names([layout for wrap in wraps for layout in wrap.carried])
+    before = [f"{line.piece}:{line.edge}" for wrap in wraps for line in _inside_sides(wrap)]
     raw = _side_names(
         [layout for wrap in wraps for layout in (wrap.ends, wrap.base) if layout is not None]
     )
@@ -940,23 +964,27 @@ _TIE_OFF = (
 
 
 def _inside_edges_step(design: Design, wrap: _Wrap) -> Step | None:
-    """The edges of the Seams sewn inside out, finished while the Pieces are flat."""
+    """The edges that end up inside the wrapped Piece, finished while the Pieces are flat."""
     if not wrap.carried:
         return None
     finishes: dict[_EdgeFinish, list[str]] = {}
-    for layout in wrap.carried:
-        for line in layout.lines:
-            finish = _edge_finish(design, design.piece(line.piece))
-            finishes.setdefault(finish, []).append(f"{line.piece}:{line.edge}")
+    for line in _inside_sides(wrap):
+        finish = _edge_finish(design, design.piece(line.piece))
+        finishes.setdefault(finish, []).append(f"{line.piece}:{line.edge}")
     edges = [edge for found in finishes.values() for edge in found]
-    seams = ", ".join(f"'{layout.seam.name}'" for layout in wrap.carried)
+    why = " ".join(
+        f"Seam '{layout.seam.name}' folds {_side(layout, 0)}'s Allowance in under "
+        f"{layout.lines[1].piece},"
+        if layout.seam.kind == "fold-over"
+        else f"Seam '{layout.seam.name}' is sewn inside out and turned,"
+        for layout in wrap.carried
+    )
     return Step(
         f"Finish {' and '.join(edges)}",
         (),
         tuple(
             f"{', '.join(found)}: {finish.how} {_them(found)} now, while the Pieces are flat. "
-            f"Seam {seams} is sewn inside out and turned, so these edges end up inside "
-            f"{wrap.piece} where no tool reaches."
+            f"{why} so these edges end up inside {wrap.piece} where no tool reaches."
             for finish, found in finishes.items()
         ),
         tuple(tool for finish in finishes for tool in finish.tools),
@@ -972,6 +1000,62 @@ def _curved_strip(layout: SeamLayout) -> str:
         f"Seam '{layout.seam.name}' curves, so cut its backing strip into "
         f"{math.ceil(longest / most)} lengths of at most {most:g} mm and lay them end to end "
         f"round the join, butted, as each is glued.{_UNSOURCED}"
+    )
+
+
+def _rim_skive_step(layout: SeamLayout) -> Step:
+    """A fold-over Seam's Allowance on a wrapped Piece is skived flat, as on a flat Item."""
+    side, depth = _side(layout, 0), allowance_depth(layout)
+    return Step(
+        f"Skive {side}'s Allowance",
+        (*_cited(SKIVE_FOLD_DEPTH, SKIVE_FOLD_WIDTH), _TOP_HAT),
+        (
+            f"On the flesh side, skive {side}'s Allowance down to half its thickness for "
+            f"{depth * SKIVE_FOLD_WIDTH.value:.2f} mm in from the edge, twice the fold, so it "
+            f"turns onto {layout.lines[1].piece} without a ridge.",
+        ),
+        ("Skiving knife or safety skiver",),
+        (SKIVE_FOLD_DEPTH, SKIVE_FOLD_WIDTH, SEAM_STRAIN_MAX),
+        shows=Work(edges=(side,)),
+    )
+
+
+def _fold_on_step(
+    wrap: _Wrap, layout: SeamLayout, run: StitchRun, sewing: tuple[str, ...], sewn: tuple[Rule, ...]
+) -> Step:
+    """A flat Piece sewn onto a wrapped Piece's far edge by a fold-over Seam: the edge's damp
+    Allowance folds in at its Stitch Line and the flat Piece lies on it (docs/research/05 §2
+    [H6]). Sewn right side out (ADR 0007): the flat Piece's edge stands the offset outside the
+    wrapped Piece, so it can't go inside the wrapped Piece turned inside out."""
+    rim, top = layout.lines
+    side, seam = f"{rim.piece}:{rim.edge}", layout.seam.name
+    return Step(
+        f"Sew {top.piece} onto {wrap.piece}'s folded Allowance",
+        (_HAT_ORDER, _TOP_HAT),
+        (
+            f"Dampen {side}'s Allowance so it folds without creasing; keep {top.piece} dry and "
+            "stiff.",
+            f"Stand {wrap.piece} on its bottom edge, grain side out, and fold {side}'s Allowance "
+            f"in along the dashed line, {allowance_depth(layout):.2f} mm from its edge, until it "
+            f"lies level, square to {wrap.piece}: the fold is its Stitch Line.",
+            f"Lay {top.piece} on the folded Allowance, grain side up, {top.piece}'s {BACK} tick "
+            f"on Seam '{wrap.ends.seam.name}' and its {FRONT} tick on {rim.piece}'s {FRONT} tick: "
+            f"{top.piece}'s Stitch Line on the fold, its edge {layout.offset:.2f} mm outside "
+            f"{wrap.piece}. It goes on right side out: its edge stands outside {wrap.piece}, so "
+            f"it would not go in with {wrap.piece} turned inside out.{_UNSOURCED}",
+            f"Seam '{seam}' is not glued: hold {top.piece} on the Allowance with binder clips "
+            "every few holes, ticks matched, and move them along as the stitching reaches "
+            f"them.{_UNSOURCED}",
+            f"Saddle stitch from {top.piece}'s grain side through {top.piece} and the folded "
+            f"Allowance: a needle on each end of the thread, both through every hole, each of the "
+            f"{len(rim.holes)} holes on {side} under its partner of the {len(top.holes)} on "
+            f"{top.piece}:{top.edge}; {run.thread:.0f} mm of thread. Start at the two ringed "
+            "holes, which are partners.",
+            _TIE_OFF,
+        ),
+        ("Binder clips", *sewing),
+        (THREAD_PER_SEAM_LENGTH, *(rule for rule in sewn if rule is not BASEBALL_THREAD)),
+        shows=FoldOn(top.piece, wrap.piece, seam),
     )
 
 
@@ -1049,6 +1133,9 @@ def _wrapped_steps(
                     shows=Work(edges=(f"{brim.piece}:{brim.edge}",)),
                 )
             )
+        for layout in wrap.carried:
+            if layout.seam.kind == "fold-over":
+                steps.append(_rim_skive_step(layout))
     steps += [
         mark,
         Step(
@@ -1086,6 +1173,9 @@ def _wrapped_steps(
         for layout in wrap.carried:
             top = _far_side(layout, wrap.piece)
             rim = _own_side(layout, wrap.piece)
+            if layout.seam.kind == "fold-over":
+                steps.append(_fold_on_step(wrap, layout, run_of[layout.seam.name], sewing, sewn))
+                continue
             steps.append(
                 Step(
                     f"Sew {top.piece} into {wrap.piece} inside out",
@@ -1112,7 +1202,7 @@ def _wrapped_steps(
                     shows=SewIn(top.piece, wrap.piece, layout.seam.name),
                 )
             )
-        if wrap.carried:
+        if any(layout.seam.kind != "fold-over" for layout in wrap.carried):
             opening = _own_side(wrap.base, wrap.piece) if wrap.base else None
             through = f" through {opening.piece}:{opening.edge}" if opening else ""
             steps.append(

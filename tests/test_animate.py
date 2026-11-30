@@ -188,6 +188,8 @@ def test_the_finished_item_is_shown_from_the_side_from_overhead_and_from_below(
     assert finished["caption"].startswith("Finished: ")
     assert 0 < finished["camera"][2] < math.hypot(*finished["camera"][:2])
     assert above["caption"].startswith("Seen from above: ")
-    assert above["camera"][2] > 50 * math.hypot(*above["camera"][:2])
+    # A true plan: straight over the Item's middle.
+    assert above["camera"][:2] == pytest.approx([0, 0], abs=1e-6)
+    assert above["camera"][2] > 0
     assert back["caption"].startswith("Turned over: the back of the ")
     assert back["camera"][2] < 0

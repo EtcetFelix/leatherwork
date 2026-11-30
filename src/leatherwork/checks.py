@@ -322,9 +322,9 @@ def wrap_edges(pattern: Pattern) -> list[CheckResult]:
             longer = closure.far_mm - closure.own_mm
             passed = abs(longer) <= closure.layout.pitch
             message = (
-                f"Seam '{closure.layout.seam.name}': {own.piece}:{own.edge} is "
-                f"{closure.own_mm:.2f} mm long and {far.piece}:{far.edge} is "
-                f"{closure.far_mm:.2f} mm round"
+                f"Seam '{closure.layout.seam.name}': {own.piece}:{own.edge}{closure.measured} "
+                f"is {closure.own_mm:.2f} mm long and {far.piece}:{far.edge}{closure.measured} "
+                f"is {closure.far_mm:.2f} mm round"
             )
             if not passed:
                 message += (

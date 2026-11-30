@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tests.hat import hat
+from tests.hat import fold_hat, hat
 from tests.helpers import render_build_sheet, section, step_blocks
 from tests.test_allowance_seams import laid, sandwiched
 from tests.test_wrap import distance_to_loop, hat_scene, hats, length, pieces, to_world
@@ -38,7 +38,7 @@ ALLOWANCE_DESIGNS = [laid("lap"), laid("fold-over"), sandwiched()]
 
 
 @pytest.mark.parametrize(
-    "text", [*ITEM_DESIGNS, hat(), *ALLOWANCE_DESIGNS], ids=lambda text: text[:40]
+    "text", [*ITEM_DESIGNS, hat(), fold_hat(), *ALLOWANCE_DESIGNS], ids=lambda text: text[:40]
 )
 def test_every_build_sheet_step_is_a_step_of_the_scene_that_shows_something(
     text: str, tmp_path: Path

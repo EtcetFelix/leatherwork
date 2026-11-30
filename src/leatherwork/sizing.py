@@ -19,7 +19,7 @@ from leatherwork.geometry import (
     point_along,
 )
 from leatherwork.rules import FIT_EASE, HEAD_OPENING_PER_INSET, REGULAR_OVAL
-from leatherwork.stitching import SeamLayout, StitchLine
+from leatherwork.stitching import SeamLayout, StitchLine, inset_length
 from leatherwork.tolerances import MEET_MM
 from leatherwork.wrapping import turning
 
@@ -43,6 +43,12 @@ class Closure:
     own_mm: float
     far: StitchLine
     far_mm: float
+
+    @property
+    def measured(self) -> str:
+        """What each side's length is taken along: a fold-over Seam's sides meet on their
+        Stitch Lines (the wrapped Piece's fold), the others edge to edge."""
+        return "'s Stitch Line" if self.layout.seam.kind == "fold-over" else ""
 
 
 @dataclass(frozen=True)
@@ -127,15 +133,12 @@ class HeadFit:
         for layout in (self.band.base, *wrap.carried):
             own = next(line for line in layout.lines if line.piece == wrap.piece)
             far = next(line for line in layout.lines if line.piece != wrap.piece)
-            found.append(
-                Closure(
-                    layout,
-                    own,
-                    path_length(self._edge(own)),
-                    far,
-                    path_length(self._edge(far)),
-                )
-            )
+            if layout.seam.kind == "fold-over":
+                piece = self.design.piece(own.piece)
+                lengths = inset_length(piece, own.edge, layout.offset), far.length
+            else:
+                lengths = path_length(self._edge(own)), path_length(self._edge(far))
+            found.append(Closure(layout, own, lengths[0], far, lengths[1]))
         return found
 
     @property

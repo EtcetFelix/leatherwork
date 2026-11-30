@@ -245,3 +245,27 @@ pieces:
     - name: rim
       edges: [{{piece: brim, edge: rim}}, {{piece: brim-under, edge: rim}}]
 """
+
+
+FOLD_OFFSET = 3.2
+"""The fold-over crown Seam's offset `fold_hat()` takes by default: its Allowance, and how far
+the crown's edge stands outside the band."""
+
+
+def fold_hat(
+    opening: Oval = REGULAR_OVAL,
+    height: float = 110,
+    inset: float = 10,
+    offset: float = FOLD_OFFSET,
+) -> str:
+    """`hat()` with its crown sewn on by a fold-over Seam (docs/research/05 §2: the band's
+    damp top rim folds over onto the crown top). The band folds at its Stitch Line, `offset`
+    below its top edge along each ruling, so once bent the fold runs round the opening moved in
+    by inset * (slant - offset) / slant; the crown's Stitch Line lies on it, so the crown is
+    that oval moved out by `offset` (research §7.4: the stitch target plus the offset)."""
+    slant = math.hypot(height, inset)
+    fold = inset * (slant - offset) / slant
+    return hat(opening, height, inset, crown_inset=fold - offset).replace(
+        "    - name: crown\n      kind: butt\n",
+        f"    - name: crown\n      kind: fold-over\n      offset: {offset!r}\n",
+    )

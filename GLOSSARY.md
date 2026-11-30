@@ -57,7 +57,7 @@ A Seam whose first edge laps over its second, the two Stitch Lines lying on each
 _Avoid_: Overlap seam
 
 **Fold-over Seam**:
-A Seam whose first edge's Allowance is turned at its Stitch Line onto the second Piece, sewn inside out (a crown top's join). Each side is punched flat on its own.
+A Seam whose first edge's Allowance is turned at its Stitch Line onto the second Piece, the second Piece's Stitch Line on the fold (a crown top laid on a band's folded-in rim, its edge standing the offset outside the band). Each side is punched flat on its own.
 _Avoid_: Turned seam, rolled seam
 
 **Sandwich Seam**:

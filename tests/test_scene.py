@@ -202,6 +202,7 @@ def test_scene_schema_describes_the_output() -> None:
         "contents",
         "loads",
         "supplies",
+        "brims",
         "steps",
     }
     assert "world" in schema["description"]

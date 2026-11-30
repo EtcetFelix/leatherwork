@@ -6,7 +6,7 @@ from pathlib import Path
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tests.hat import allowance_hat, hat
+from tests.hat import allowance_hat, fold_hat, hat
 from tests.helpers import run_cli, write_design
 from tests.test_allowance_seams import laid, sandwiched
 from tests.test_scene import stacks
@@ -53,8 +53,8 @@ def test_a_wrapped_item_that_cannot_assemble_is_blocked(tmp_path: Path) -> None:
 @st.composite
 def designs(draw: st.DrawFn) -> str:
     """Stacked Items and hats, some missing what the scene needs: a layer_order, a Piece's
-    material, or the Seam kind the scene can lay; and Items lapping or turning an Allowance,
-    some not drawn or ordered as it lies."""
+    material, or the Seam kind the scene can lay; and Items lapping or turning an Allowance (a
+    hat's crown folded on among them), some not drawn or ordered as it lies."""
     kind = draw(st.sampled_from(["lap", "fold-over", "sandwich", None]))
     if kind == "sandwich":
         order = draw(st.permutations(["under", "tab", "upper"]))
@@ -64,6 +64,11 @@ def designs(draw: st.DrawFn) -> str:
         return laid(kind, order, draw(st.sampled_from([6.4, 0.0])))
     if draw(st.booleans()):
         return allowance_hat()
+    if draw(st.booleans()):
+        # A crown folded on, drawn for its fold or for a butt join (too small to lie on it).
+        fold = fold_hat(offset=draw(st.sampled_from([3.2, 4.0])))
+        butt = hat().replace("name: crown\n      kind: butt", "name: crown\n      kind: fold-over")
+        return draw(st.sampled_from([fold, butt]))
     if draw(st.booleans()):
         return draw(st.just(hat()) | hats()).replace(
             "kind: butt", f"kind: {draw(st.sampled_from(['butt', 'stacked']))}"

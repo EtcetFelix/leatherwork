@@ -300,6 +300,13 @@ def _strain(piece: Piece, name: str, offset: float) -> float:
     return 1.0 if full is None else abs(edge - path_length(full)) / edge
 
 
+def inset_length(piece: Piece, name: str, offset: float) -> float:
+    """How long the named edge is moved `offset` into the Piece, end to end, untrimmed: a
+    wrapped Piece's fold line once its ends meet. 0 if an arc closes up."""
+    full = _full_inset(piece, name, offset)
+    return 0.0 if full is None else path_length(full)
+
+
 def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, float]:
     """The named edge moved `offset` into the Piece and, unless closed, trimmed short of both
     corners."""

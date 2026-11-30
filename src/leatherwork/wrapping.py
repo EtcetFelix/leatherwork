@@ -271,7 +271,7 @@ class Bend:
     def reach(self, outline: list[Point], u: float) -> float:
         """Length of the ruling `u` along the bottom edge (not at an end, where the ruling is
         the end edge): how far up the band it runs before it leaves `outline`."""
-        return _reach(outline, *self.frame(u))
+        return ray_reach(outline, *self.frame(u))
 
 
 def end_ruling(bottom: Path, side: int, end: Path) -> tuple[float, float, float]:
@@ -294,7 +294,7 @@ def end_ruling(bottom: Path, side: int, end: Path) -> tuple[float, float, float]
     return u, lean, max(_dot(d, ruling) for d in offsets)
 
 
-def _reach(polygon: list[Point], origin: Point, direction: Point) -> float:
+def ray_reach(polygon: list[Point], origin: Point, direction: Point) -> float:
     """How far a ray from `origin` (on the polygon) runs inside it before crossing it again."""
     nearest = math.inf
     for a, b in zip(polygon, polygon[1:] + polygon[:1], strict=True):

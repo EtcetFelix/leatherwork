@@ -713,15 +713,12 @@ def main():
     if not building:
         build = []
     finished = ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))
-    overhead = ((0, -0.02 * k, top + 2.4 * size), (0, 0, top / 2))
     shots = [
         (1, over),
         (t_build, over),
         *build,
         (settled, finished),
-        (t_above - 1, finished),
-        (t_above + 25, overhead),
-        (t_back - 1, overhead),
+        (t_back - 1, finished),
         (t_back + 25, ((-14 * k, -10 * k, top / 2), (0, 0.5 * k, top / 2))),
         (t.end - 15, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),
         (t.end, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),
@@ -729,6 +726,39 @@ def main():
     for frame, (location, aim) in sorted(shots, key=lambda s: s[0]):
         key(cam, "location", frame, location)
         key(target, "location", frame, aim)
+
+    # Seen from above: a true plan, so the brim's outline reads as drawn, with
+    # its opening and its width at BACK and FRONT marked over everything.
+    plan_cam = link(bpy.data.objects.new("plan", bpy.data.cameras.new("plan")))
+    plan_cam.data.type = "ORTHO"
+    # The whole Item in frame, its longest side across the frame's shorter one.
+    plan_cam.data.ortho_scale = 1.1 * size * max(width, height) / min(width, height)
+    plan_cam.data.clip_end = 1000
+    plan_cam.location = (0, 0, top + 2.4 * size)
+    scene.timeline_markers.new("plan", frame=t_above).camera = plan_cam
+    scene.timeline_markers.new("back", frame=t_back).camera = cam
+    scene.timeline_markers.new("build", frame=1).camera = cam
+    over_all = top / S + 1.0
+    labels = []
+    for brim in scene_data["brims"]:
+        opening = [tuple(design(x, y, over_all)) for x, y in brim["opening"]]
+        labels.append(polyline("opening", opening, 0.8, mark_mat, cyclic=True))
+        for span in brim["widths"]:
+            (x0, y0), (x1, y1) = span["inner"], span["outer"]
+            ends = [tuple(design(x, y, over_all)) for x, y in ((x0, y0), (x1, y1))]
+            labels.append(polyline(f"{span['label']} width", ends, 0.8, mark_mat))
+            words = bpy.data.curves.new("width", "FONT")
+            words.body = f"{span['label']} {span['mm']:.0f} mm"
+            words.size = 0.055 * size
+            words.align_x, words.align_y = "CENTER", "BOTTOM"
+            # Over the middle of its line, inside the frame whichever way the line runs.
+            label = link(bpy.data.objects.new(f"{span['label']} label", words))
+            label.location = design((x0 + x1) / 2, (y0 + y1) / 2, over_all)
+            label.location.y += 0.01 * size
+            label.data.materials.append(mark_mat)
+            labels.append(label)
+    for label in labels:
+        shown_between(label, t_above, t_back - 1)
 
     text_mat = material("caption", (1, 1, 1), bump=False, emit=(1, 1, 1))
     for first, last, caption in t.phases:
@@ -739,6 +769,12 @@ def main():
         text.data.materials.append(text_mat)
         text.parent = cam
         text.location = (-0.8, 0.40, -2.0)
+        if first == t_above:
+            # Where the perspective camera shows a caption, as part of the plan camera's view.
+            half = plan_cam.data.ortho_scale / 2 / 0.9
+            text.data.size = 0.055 * half
+            text.parent = plan_cam
+            text.location = (-0.8 * half, 0.40 * half, -2.0)
         shown_between(text, first, last)
 
     sun = link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))
@@ -786,7 +822,7 @@ def main():
         keys.append(
             {
                 "caption": caption,
-                "camera": list(cam.matrix_world.translation / S),
+                "camera": list(scene.camera.matrix_world.translation / S),
             }
         )
     (out_dir / "keys.json").write_text(json.dumps(keys, indent=2))

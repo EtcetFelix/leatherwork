@@ -6,6 +6,7 @@ Design point (x, y) at height h is world (x, -y, h). Every Piece shares the Desi
 assembled, so a Seam's holes line up through the stack.
 """
 
+import itertools
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -17,6 +18,7 @@ from leatherwork.construction import (
     Close,
     Cut,
     Fold,
+    FoldOn,
     Form,
     Line,
     Print,
@@ -33,6 +35,7 @@ from leatherwork.construction import (
 from leatherwork.design import Design, EdgeRef, Material, Piece, Point, Seam, Tannage
 from leatherwork.geometry import (
     ARC_STEP_MM,
+    LineTo,
     Path,
     direction_along,
     distance_to_path,
@@ -75,6 +78,7 @@ from leatherwork.wrapping import (
     Tick,
     WrapError,
     end_ruling,
+    ray_reach,
 )
 
 Point3 = tuple[float, float, float]
@@ -339,6 +343,23 @@ class SceneStep(_Model):
     folds: list[Folded]
 
 
+class BrimWidth(_Model):
+    """How wide a brim is at one of its ticks, square out from its opening."""
+
+    label: str = Field(description="BACK or FRONT: the tick it is measured from.")
+    mm: float
+    inner: Point = Field(description="On the opening, in the Design frame.")
+    outer: Point = Field(description="On the brim's outline, in the Design frame.")
+
+
+class Brim(_Model):
+    """A Piece a wrapped Piece stands in, as it reads from above: its opening and its width."""
+
+    piece: str
+    opening: list[Point] = Field(description="The Cutout's outline, like `ScenePiece.cutouts`.")
+    widths: list[BrimWidth]
+
+
 class Scene(_Model):
     """An Item's assembly, derived from its Design. 2D points are in the Design frame (mm, y
     down); 3D points are in the world frame (mm, right-handed, z up): Design (x, y) at height h
@@ -355,6 +376,7 @@ class Scene(_Model):
         "is done."
     )
     supplies: list[Supply]
+    brims: list[Brim] = Field(description="Each Piece a wrapped Piece stands in.")
     steps: list[SceneStep] = Field(
         description="The build: every step of the Build Sheet, in its order, some in several parts."
     )
@@ -415,6 +437,97 @@ def _layer_order(design: Design) -> list[str]:
 
 
 @dataclass(frozen=True)
+class _Rim:
+    """A fold-over Seam's Allowance on a wrapped Piece's far edge, folded in at its Stitch
+    Line (ADR 0007) under the flat Piece the Seam lays on it."""
+
+    seam: str
+    side: str
+    """The wrapped Piece's edge it runs along, written `piece:edge`."""
+    piece: str
+    """The flat Piece laid on it."""
+    depth: float
+    """How far in from the edge it folds: the Seam's offset."""
+    fold: tuple[tuple[float, float], ...]
+    """The fold on the band, from one end edge to the other: (u, v) along its bottom edge and
+    up the ruling there."""
+
+    def at(self, u: float) -> float:
+        """How far up the ruling `u` the fold is."""
+        for (u0, v0), (u1, v1) in itertools.pairwise(self.fold):
+            if u <= u1:
+                return v0 if u1 == u0 else v0 + (v1 - v0) * (u - u0) / (u1 - u0)
+        return self.fold[-1][1]
+
+
+def _rim(bend: Bend, layout: SeamLayout) -> _Rim:
+    line = layout.lines[0]
+    assert line.path is not None, "the scene takes only stitchable Seams"
+    length = path_length(line.path)
+    n = max(2, math.ceil(length / STEP_MM))
+    fold = sorted(bend.uvs([point_along(line.path, length * k / n) for k in range(n + 1)]))
+    # The Stitch Line stops short of the end edges; the fold runs on to them, square to them.
+    fold = [(0.0, fold[0][1]), *fold, (bend.length, fold[-1][1])]
+    side = f"{line.piece}:{line.edge}"
+    return _Rim(layout.seam.name, side, layout.lines[1].piece, layout.offset, tuple(fold))
+
+
+def _turned_in(surface: Surface, rim: _Rim, bend: Bend, fraction: float) -> Surface:
+    """`surface`, a shape of the bent band, with `rim`'s Allowance turned in about its fold
+    `fraction` of the way to lying level, towards the middle. Each ruling past the fold turns
+    as one rigid piece about the fold, so it keeps its length; along the band the Allowance's
+    edge comes in, taking up its strain (2 pi e / P round a closed edge)."""
+
+    def folded(u: float, v: float) -> tuple[Point3, Point3]:
+        fold = rim.at(u)
+        if v <= fold:
+            return surface(u, v)
+        p, n = surface(u, fold)
+        below, _ = surface(u, fold - STEP_MM)
+        r = _unit((p[0] - below[0], p[1] - below[1], p[2] - below[2]))
+        _, (nx, ny) = bend.on_base(u)
+        inward = (nx, -ny, 0.0)
+        across = _dot3(inward, r)
+        w = _unit(tuple(a - across * b for a, b in zip(inward, r, strict=True)))
+        angle = fraction * math.acos(max(-1.0, min(1.0, across)))
+        c, s = math.cos(angle), math.sin(angle)
+        nr, nw = _dot3(n, r), _dot3(n, w)
+        normal = tuple(
+            a + (c - 1) * (nr * b + nw * d) + s * (nr * d - nw * b)
+            for a, b, d in zip(n, r, w, strict=True)
+        )
+        out = v - fold
+        x, y, z = (a + out * (c * b + s * d) for a, b, d in zip(p, r, w, strict=True))
+        return (x, y, z), (normal[0], normal[1], normal[2])
+
+    return folded
+
+
+def _rim_meets(name: str, rim: _Rim, placed: list[Point3], layout: SeamLayout) -> None:
+    """The flat Piece's Stitch Line lies on the fold once the band is bent, so the two sides'
+    holes are stitched through together (`placed`: the fold in the world)."""
+    fold = Path((placed[0][0], -placed[0][1]), [LineTo((x, -y)) for x, y, _ in placed[1:]])
+    own, top = layout.lines
+    off = max(distance_to_path(fold, hole) for hole in top.holes)
+    if off > MEET_MM:
+        raise SceneError(
+            f"Seam '{rim.seam}': {top.piece}:{top.edge}'s Stitch Line lies {off:.2f} mm off "
+            f"{name}:{own.edge}'s fold once {name} is bent; the Allowance folds in at its "
+            f"Stitch Line and {top.piece} lies on it, so draw {top.piece} with its Stitch Line "
+            f"along the fold, its edge the {rim.depth:.2f} mm offset outside it"
+        )
+
+
+def _dot3(a: tuple[float, ...], b: tuple[float, ...]) -> float:
+    return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def _unit(a: tuple[float, ...]) -> Point3:
+    size = math.sqrt(_dot3(a, a))
+    return a[0] / size, a[1] / size, a[2] / size
+
+
+@dataclass(frozen=True)
 class _Stand:
     """How a wrapped Piece is built into the Item."""
 
@@ -423,22 +536,35 @@ class _Stand:
     """The Cutout's Closed Edge it stands in."""
     carried: tuple[tuple[EdgeRef, EdgeRef], ...]
     """Each of its other joined edges, with the flat Piece's edge that lies on it."""
+    rims: tuple[_Rim, ...]
+    """The fold-over Allowances among those edges."""
 
 
 def _wrapped_assembly(
-    design: Design, wraps: dict[str, Seam], thickness: dict[str, float]
+    design: Design,
+    wraps: dict[str, Seam],
+    thickness: dict[str, float],
+    layouts: list[SeamLayout],
 ) -> tuple[dict[str, float], dict[str, _Stand]]:
     """Each flat Piece's bottom-face height and how each wrapped Piece stands. A wrapped Piece
     stands in the one Cutout it is butt-joined to (that Piece lies at z = 0, the band's bottom
     edge at its mid-thickness); a flat Piece joined to another of its edges lies on that edge
-    once it is bent."""
+    once it is bent, or on its Allowance folded in at the Stitch Line (fold-over)."""
     if design.pockets:
         raise SceneError("the scene places Pockets only between stacked layers, not on a wrap")
+    layout_of = {layout.seam.name: layout for layout in layouts}
     for seam in design.seams:
-        if seam.kind != "butt":
+        folds_on = (
+            seam.kind == "fold-over"
+            and seam.edges[0].piece in wraps
+            and wraps[seam.edges[0].piece] is not seam
+        )
+        if seam.kind != "butt" and not folds_on:
             raise SceneError(
                 f"Seam '{seam.name}' is a {seam.kind} Seam; on an Item with a wrapped Piece the "
-                "scene lays only butt Seams (set kind: butt)"
+                "scene lays only butt Seams, and fold-over Seams that fold a wrapped Piece's "
+                "edge onto the flat Piece closing it (set kind: butt, or for fold-over list the "
+                "wrapped Piece's edge first)"
             )
     z: dict[str, float] = {}
     stands: dict[str, _Stand] = {}
@@ -458,6 +584,11 @@ def _wrapped_assembly(
             own = next(ref for ref in seam.edges if ref.piece == name)
             other = design.piece(others[0].piece)
             on_cutout = other.loop_of(others[0].edge) is not other.outline
+            if on_cutout and seam.kind != "butt":
+                raise SceneError(
+                    f"Seam '{seam.name}' folds wrapped Piece '{name}' onto a Cutout; the scene "
+                    "stands a wrapped Piece in a Cutout only on a butt Seam (set kind: butt)"
+                )
             (bases if on_cutout else carried).append((own, others[0]))
         if len(bases) != 1 or not design.piece(bases[0][1].piece).loop_of(
             bases[0][1].edge
@@ -480,18 +611,32 @@ def _wrapped_assembly(
         except WrapError as exc:
             raise SceneError(f"wrapped Piece '{name}' can't stand up: {exc}") from exc
         z[ref.piece] = 0.0
-        stands[name] = _Stand(bend, ref, tuple(carried))
+        rims = tuple(
+            _rim(bend, layout_of[seam.name])
+            for seam in design.seams
+            if seam.kind == "fold-over" and seam.edges[0].piece == name
+        )
+        stands[name] = _Stand(bend, ref, tuple(carried), rims)
         for own, ref in carried:
-            path = edge_path(band.loop_of(own.edge), own.edge)
-            n = max(2, math.ceil(path_length(path) / STEP_MM))
-            along = [point_along(path, path_length(path) * k / n) for k in range(n + 1)]
-            heights = [point[2] for point, _ in bend.place(along)]
+            rim = next((rim for rim in rims if rim.piece == ref.piece), None)
+            if rim:
+                placed = [bend.at(u, v)[0] for u, v in rim.fold]
+                # It lies on the top face of the Allowance turned level at the fold.
+                under = thickness[name] / 2
+                _rim_meets(name, rim, placed, layout_of[rim.seam])
+            else:
+                path = edge_path(band.loop_of(own.edge), own.edge)
+                n = max(2, math.ceil(path_length(path) / STEP_MM))
+                along = [point_along(path, path_length(path) * k / n) for k in range(n + 1)]
+                placed = [point for point, _ in bend.place(along)]
+                under = -thickness[ref.piece] / 2
+            heights = [point[2] for point in placed]
             if max(heights) - min(heights) > MEET_MM:
                 raise SceneError(
                     f"edge '{own.edge}' of wrapped Piece '{name}' is not level once bent, so "
                     f"Piece '{ref.piece}' can't lie flat on it"
                 )
-            z[ref.piece] = sum(heights) / len(heights) - thickness[ref.piece] / 2
+            z[ref.piece] = sum(heights) / len(heights) + under
     for piece in design.pieces:
         if piece.name not in z and piece.name not in stands:
             raise SceneError(
@@ -530,9 +675,13 @@ def _ticks(
     for label, u in ((BACK, 0.0), (FRONT, half)):
         at, (nx, ny) = bend.on_base(u)
         ticks.setdefault(stand.base.piece, []).append(Tick(label, at, (-nx, -ny)))
-        (x, y, _), _ = bend.at(u, reach[label])
         for _, ref in stand.carried:
-            ticks.setdefault(ref.piece, []).append(Tick(label, (x, -y), (nx, ny)))
+            rim = next((rim for rim in stand.rims if rim.piece == ref.piece), None)
+            # A Piece laid on a folded Allowance has its edge the offset outside the fold.
+            (x, y, _), _ = bend.at(u, rim.at(u) if rim else reach[label])
+            out = rim.depth if rim else 0.0
+            at = (x - nx * out, -y - ny * out)
+            ticks.setdefault(ref.piece, []).append(Tick(label, at, (nx, ny)))
     return ticks
 
 
@@ -607,6 +756,39 @@ def _baseball(run: StitchRun, on_a: Faces, on_b: Faces, partners: list[int]) -> 
     )
 
 
+def _brim(design: Design, stand: _Stand) -> Brim:
+    """The Piece `stand`'s band stands in, its opening, and its width square out from the
+    opening at the BACK and FRONT ticks (where the band's ends land, and half-way round)."""
+    piece = design.piece(stand.base.piece)
+    outline = sampled(piece.outline)
+    widths: list[BrimWidth] = []
+    for label, u in ((BACK, 0.0), (FRONT, stand.bend.length / 2)):
+        (x, y), (nx, ny) = stand.bend.on_base(u)
+        try:
+            mm = ray_reach(outline, (x, y), (-nx, -ny))
+        except WrapError as exc:
+            raise SceneError(f"Piece '{piece.name}' has no rim round its opening: {exc}") from exc
+        widths.append(
+            BrimWidth(
+                label=label, mm=_r(mm), inner=_p((x, y)), outer=_p((x - nx * mm, y - ny * mm))
+            )
+        )
+    opening = sampled(piece.loop_of(stand.base.edge))
+    return Brim(piece=piece.name, opening=[_p(q) for q in opening], widths=widths)
+
+
+def _folded_run(run: StitchRun, on_a: Faces, on_b: Faces, partners: list[int]) -> SceneRun:
+    """A fold-over Seam's thread on a wrapped Piece: on the flat Piece's top face over each of
+    its holes, and under the wrapped Piece's fold, at its partner."""
+    return SceneRun(
+        name=run.name,
+        seams=[layout.seam.name for layout in run.layouts],
+        stitch=run.stitch,
+        front=[_p3(*on_b[i][0]) for i in partners],
+        back=[_p3(*inner) for _, inner in on_a],
+    )
+
+
 On = tuple[float, float, float]
 """A point carried by a wrapped Piece: how far along its bottom edge its ruling starts, how
 far up that ruling it lies, and how far off the mid-surface, towards the grain side."""
@@ -646,19 +828,29 @@ class _Band:
         default_factory=dict[str, tuple[list[Hop], bool]]
     )
     """Per run sewn so far: its holes in order, and whether it shows on the flesh side."""
+    rims: tuple[_Rim, ...] = ()
+    """Its fold-over Allowances, which fold in at its far edge."""
+    turned_in: float = 0.0
+    """How far they have turned in so far: 0 standing as cut, 1 lying level."""
 
     def rise(self, surface: Surface) -> float:
-        """How far above its assembled height the far edge is."""
-        u, v, _ = self.grid[0][-1]
+        """How far above its assembled height the far edge is (the fold, on a band with a
+        fold-over Allowance)."""
+        u, v, _ = self.grid[0][-2 if self.rims else -1]
         return surface(u, v)[0][2] - self.bend.at(u, v)[0][2]
 
+    def folding(self, surface: Surface, fraction: float) -> Surface:
+        """`surface` with every fold-over Allowance turned in `fraction` of the way."""
+        for rim in self.rims if fraction else ():
+            surface = _turned_in(surface, rim, self.bend, fraction)
+        return surface
+
     def bent(self, rulings: list[list[On]], name: str, surfaces: list[Surface]) -> Bent:
+        shapes = [self.folding(s, self.turned_in) for s in surfaces]
         return Bent(
             name=name,
-            moments=[[[_on(s, on) for on in ruling] for ruling in rulings] for s in surfaces],
-            holes=[
-                [_on(s, on) for on in self.holes] if name == self.name else [] for s in surfaces
-            ],
+            moments=[[[_on(s, on) for on in ruling] for ruling in rulings] for s in shapes],
+            holes=[[_on(s, on) for on in self.holes] if name == self.name else [] for s in shapes],
         )
 
     def sewn(self, run: str, surfaces: list[Surface]) -> Sewn:
@@ -667,7 +859,7 @@ class _Band:
             run=run,
             moments=[
                 [
-                    _on(s, (*at, -self.half if inside else self.half))
+                    _on(self.folding(s, self.turned_in), (*at, -self.half if inside else self.half))
                     if piece == self.name
                     else _world(
                         at,
@@ -760,12 +952,16 @@ def _band(
         height=height,
         half=thickness[name] / 2,
         grid=[
-            [(u, length * k / TURN_MOMENTS, 0.0) for k in range(TURN_MOMENTS + 1)]
+            # With a fold-over Allowance, a point on the fold, then one on the edge past it.
+            [(u, wall * k / TURN_MOMENTS, 0.0) for k in range(TURN_MOMENTS + 1)]
+            + ([(u, length, 0.0)] if stand.rims else [])
             for u, length in [*rulings[:-1:every], rulings[-1]]
+            for wall in [stand.rims[0].at(u) if stand.rims else length]
         ],
         holes=[(u, v, 0.0) for u, v in stand.bend.uvs(holes)],
         z=z,
         thickness=thickness,
+        rims=stand.rims,
     )
 
 
@@ -918,6 +1114,26 @@ def _steps(
                     f"{top} set into {name} grain to grain, then stitched",
                     lays=[Laid(piece=top, z=[_r(carry), _r(sunk)])],
                     threads=[band.sewn(seam, [folds[-1]])],
+                    seen_from="overhead",
+                )
+            case FoldOn(piece=top, into=name, seam=seam):
+                band = bands[name]
+                [rim] = [rim for rim in band.rims if rim.seam == seam]
+                turning = [
+                    band.folding(band.work.at, k / FOLD_MOMENTS) for k in range(1, FOLD_MOMENTS + 1)
+                ]
+                show(
+                    at, f"{rim.side}'s {rim.depth:.2f} mm Allowance folded in", *band.moved(turning)
+                )
+                band.turned_in = 1.0
+                band.riders.append(top)
+                band.threads[seam] = (hops[seam], False)
+                laid = z[top] + band.rise(band.work.at)
+                show(
+                    at,
+                    f"{top} laid on it, then stitched",
+                    lays=[Laid(piece=top, z=[_r(laid + BENCH_CLEARANCE_MM), _r(laid)])],
+                    threads=[band.sewn(seam, [band.work.at])],
                     seen_from="overhead",
                 )
             case Turn(piece=name):
@@ -1285,9 +1501,11 @@ def build_scene(design: Design) -> Scene:
     rulings: dict[str, list[tuple[float, float]]] = {}
     bands: dict[str, _Band] = {}
     hops: dict[str, list[Hop]] = {}
+    brims: list[Brim] = []
     if wraps:
-        z, stands = _wrapped_assembly(design, wraps, thickness)
+        z, stands = _wrapped_assembly(design, wraps, thickness, layouts)
         bends = {name: stand.bend for name, stand in stands.items()}
+        brims = [_brim(design, stand) for stand in stands.values()]
         for name, stand in stands.items():
             rulings[name] = _rulings(design, name, wraps[name], stand.bend, outlines[name])
             bands[name] = _band(name, stand, rulings[name], holes.get(name, []), z, thickness)
@@ -1296,6 +1514,12 @@ def build_scene(design: Design) -> Scene:
         for run in stitch_runs(layouts):
             [layout] = run.layouts
             on_a, on_b, partners = _partners(layout, faces)
+            if layout.seam.kind == "fold-over":
+                # Saddle stitched down through the flat Piece and the Allowance under it.
+                runs.append(_folded_run(run, on_a, on_b, partners))
+                top = layout.lines[1]
+                hops[layout.seam.name] = [(top.piece, top.holes[i]) for i in partners]
+                continue
             runs.append(_baseball(run, on_a, on_b, partners))
             hops[layout.seam.name] = _hops(layout, partners, bands)
         contents: list[SceneContent] = []
@@ -1306,7 +1530,9 @@ def build_scene(design: Design) -> Scene:
         glued, swell, loads = stacked.glued, stacked.swell, stacked.loads
         z = {name: glued[name] + swell[name] for name in glued}
         runs, sewn, contents = stacked.runs, stacked.sewn, stacked.contents
-    strips = [_strip(design, line, allowance_depth(layout)) for line, layout in _turned(layouts)]
+    # A wrapped Piece turns its Allowance with its own shape (`_Band.folding`), not as a strip.
+    turned = [] if wraps else _turned(layouts)
+    strips = [_strip(design, line, allowance_depth(layout)) for line, layout in turned]
     folded = [
         Folded(
             name=strip.name,
@@ -1378,6 +1604,7 @@ def build_scene(design: Design) -> Scene:
         contents=contents,
         loads=loads,
         supplies=supplies,
+        brims=brims,
         steps=steps,
     )
 
@@ -1385,7 +1612,7 @@ def build_scene(design: Design) -> Scene:
 def _orientation(design: Design, wraps: dict[str, Seam]) -> dict[str, Marks]:
     thickness = {name: m.weight_oz * OZ_TO_MM.value for name, m in _materials(design).items()}
     layouts = _stitchable_layouts(design)
-    z, stands = _wrapped_assembly(design, wraps, thickness)
+    z, stands = _wrapped_assembly(design, wraps, thickness, layouts)
     ticks: dict[str, list[Tick]] = {}
     for name, stand in stands.items():
         outline = sampled(design.piece(name).outline)
