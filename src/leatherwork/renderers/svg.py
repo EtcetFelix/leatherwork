@@ -10,7 +10,21 @@ from dataclasses import dataclass
 from xml.sax.saxutils import escape
 
 from leatherwork.design import Design, Piece, Point
-from leatherwork.geometry import ArcTo, Path, arc_angles, arc_center, outline_path, path_bounds
+from leatherwork.geometry import (
+    ArcTo,
+    Path,
+    arc_angles,
+    arc_center,
+    covers,
+    direction_along,
+    edge_path,
+    interior_side,
+    inward_normal,
+    outline_path,
+    path_bounds,
+    path_length,
+    point_along,
+)
 from leatherwork.renderers.numbers import number
 from leatherwork.stitching import allowance_lines, holes_by_piece
 from leatherwork.wrapping import Marks, Tick
@@ -26,6 +40,14 @@ CAPITAL_WIDTH_EM = 0.7
 START_RING_RADIUS_MM = 1.2
 ARROW_HEAD_MM = 1.5
 HOLE_MARK_RADIUS_MM = 0.5
+EDGE_NAME_FONT_MM = 2.5
+NAME_WIDTH_EM = 0.6
+"""About a sans-serif lower-case letter's width, a little over Helvetica's widest common ones,
+for clearing an edge name's box without font metrics."""
+NAME_CLEARANCE_MM = 0.5
+"""How far an edge name's box keeps from its edge and from every hole mark."""
+NAME_STEP_MM = 0.25
+"""How far in at a time an edge name moves until it clears the hole marks."""
 
 
 def fmt(value: float) -> str:
@@ -121,6 +143,97 @@ def _tick(tick: Tick, dx: float, dy: float) -> list[str]:
     ]
 
 
+Box = tuple[float, float, float, float]
+"""A mark's centre and its half width and half height, in the Design frame."""
+
+NAME_ALONG = (1 / 4, 3 / 4, 1 / 2, 1 / 8, 7 / 8, 3 / 8, 5 / 8)
+"""Where along its edge a name is tried, in turn: a quarter of the way first, clear of the
+ticks half-way; the first that sits closest to its edge is kept."""
+
+
+def _text_box(text: str, size: float, x: float, y: float) -> Box:
+    """Start-anchored text at baseline (x, y): a capital's height above it, a descender below."""
+    w = len(text) * NAME_WIDTH_EM * size
+    return x + w / 2, y - size * 0.35, w / 2, size / 2
+
+
+def _edge_name(piece: Piece, edge: str, marks: list[Box]) -> Box:
+    """Where the edge's name goes: square in from a point along it, just far enough that its
+    box clears every one of `marks`, and still on the Piece."""
+    path = edge_path(piece.loop_of(edge), edge)
+    side = interior_side(piece, edge)
+    hw, hh = len(edge) * NAME_WIDTH_EM * EDGE_NAME_FONT_MM / 2, EDGE_NAME_FONT_MM / 2
+
+    def clear(cx: float, cy: float) -> bool:
+        return all(
+            abs(mx - cx) >= hw + mw + NAME_CLEARANCE_MM
+            or abs(my - cy) >= hh + mh + NAME_CLEARANCE_MM
+            for mx, my, mw, mh in marks
+        )
+
+    def on_piece(cx: float, cy: float) -> bool:
+        return all(covers(piece, (cx + sx * hw, cy + sy * hh)) for sx in (-1, 1) for sy in (-1, 1))
+
+    min_x, min_y, max_x, max_y = path_bounds(outline_path(piece.outline))
+    across = math.hypot(max_x - min_x, max_y - min_y)
+    found: list[tuple[float, Box]] = []
+    first: Box | None = None
+    for fraction in NAME_ALONG:
+        along = path_length(path) * fraction
+        (x, y), (nx, ny) = (
+            point_along(path, along),
+            inward_normal(side, direction_along(path, along)),
+        )
+        reach = NAME_CLEARANCE_MM + abs(nx) * hw + abs(ny) * hh
+        first = first or (x + nx * reach, y + ny * reach, hw, hh)
+        while reach < across and not clear(x + nx * reach, y + ny * reach):
+            reach += NAME_STEP_MM
+        if reach < across and on_piece(x + nx * reach, y + ny * reach):
+            found.append((reach, (x + nx * reach, y + ny * reach, hw, hh)))
+    # A Piece too small to hold the name clear of its marks still gets it, at its edge.
+    return min(found, key=lambda option: option[0])[1] if found else first or (0, 0, hw, hh)
+
+
+def _name_text(edge: str, box: Box, dx: float, dy: float) -> str:
+    cx, cy, hw, hh = box
+    return (
+        f'    <text x="{fmt(cx - hw + dx)}" y="{fmt(cy + hh * 0.7 + dy)}"'
+        f' font-family="sans-serif" font-size="{fmt(EDGE_NAME_FONT_MM)}" fill="#0000ff">'
+        f"{escape(edge)}</text>"
+    )
+
+
+def _guide_boxes(
+    piece: Piece, holes: list[Point], marks: Marks, x: float, y: float, w: float, h: float
+) -> list[Box]:
+    """Everything already on the Piece an edge name must not cover, in the Design frame: the
+    hole marks and start rings, the ticks and their labels, the Piece's label and grain arrow
+    (`x`, `y`: its bounding box's top-left in the Design frame, `w` by `h`)."""
+    boxes = [(hx, hy, HOLE_MARK_RADIUS_MM, HOLE_MARK_RADIUS_MM) for hx, hy in holes]
+    boxes += [(hx, hy, START_RING_RADIUS_MM, START_RING_RADIUS_MM) for hx, hy in marks.start_holes]
+    for tick in marks.ticks:
+        (tx, ty), (ix, iy) = tick.at, tick.inward
+        lw, lh = len(tick.label) * CAPITAL_WIDTH_EM * TICK_FONT_MM, TICK_FONT_MM
+        reach = TICK_MM + 1 + abs(ix) * lw / 2 + abs(iy) * lh / 2
+        boxes.append(
+            (
+                tx + ix * TICK_MM / 2,
+                ty + iy * TICK_MM / 2,
+                abs(ix) * TICK_MM / 2,
+                abs(iy) * TICK_MM / 2,
+            )
+        )
+        boxes.append((tx + ix * reach, ty + iy * reach, lw / 2, lh / 2))
+    tx, ty = x + w / 4 + LABEL_FONT_MM, y + h / 2
+    boxes.append(_text_box(piece.name, LABEL_FONT_MM, tx, ty))
+    boxes.append(_text_box(f"Cut {piece.quantity}", LABEL_FONT_MM, tx, ty + LABEL_FONT_MM * 1.25))
+    if piece.grain == "vertical":
+        boxes.append((x + w / 4, y + h / 2, ARROW_HEAD_MM, h * 0.3))
+    else:
+        boxes.append((x + w / 2, y + h / 4, w * 0.3, ARROW_HEAD_MM))
+    return boxes
+
+
 @dataclass(frozen=True)
 class PieceDrawing:
     """One Piece's marks per layer, as SVG elements placed with (0, 0) at its top-left."""
@@ -156,6 +269,10 @@ def _draw(
     layers["GUIDE"] += [
         _circle(hole, START_RING_RADIUS_MM, dx, dy, "#0000ff", "0.3") for hole in marks.start_holes
     ]
+    taken = _guide_boxes(piece, holes, marks, min_x, min_y, width, height)
+    for edge in piece.edge_names():
+        taken.append(_edge_name(piece, edge, taken))
+        layers["GUIDE"].append(_name_text(edge, taken[-1], dx, dy))
     return PieceDrawing(piece.name, width, height, layers)
 
 

@@ -231,3 +231,13 @@ def test_each_pockets_cards_are_drawn_in_that_pockets_own_colour(item: str, tmp_
     assert sorted(colours) == ["main", "quick slot"]
     assert all(len(found) == 1 for found in colours.values())
     assert colours["main"] != colours["quick slot"]
+
+
+@pytest.mark.parametrize("item", CARD_HOLDERS)
+def test_the_pattern_is_printed_on_paper_then_traced_on_the_leather_and_cut(
+    item: str, tmp_path: Path
+) -> None:
+    printing, cutting = scene(tmp_path, ITEMS / item / "design.yaml")["steps"][:2]
+
+    assert printing["lays_out"] and printing["note"] == "the Pattern printed on paper"
+    assert cutting["cuts"] and cutting["note"].startswith("the Pattern laid on the leather")

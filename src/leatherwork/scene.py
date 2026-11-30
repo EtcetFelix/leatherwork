@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from leatherwork.construction import (
     Close,
     Cut,
+    Fill,
     Fold,
     FoldOn,
     Form,
@@ -50,7 +51,7 @@ from leatherwork.geometry import (
     sampled,
     walked,
 )
-from leatherwork.pockets import card_rest
+from leatherwork.pockets import card_rest, pocket_reaches
 from leatherwork.renderers.svg import hide_layout
 from leatherwork.rules import (
     BACKING_STRIP_THICKNESS,
@@ -344,12 +345,19 @@ class SceneStep(_Model):
     bends: list[Bent]
     threads: list[Sewn]
     folds: list[Folded]
+    fills: str | None = Field(
+        description="The Pocket the step loads with its contents (its `loads` entry says how), "
+        "seen from the face its opening is on; None for any other step."
+    )
 
 
 class BrimWidth(_Model):
     """How wide a brim is at one of its ticks, square out from its opening."""
 
-    label: str = Field(description="BACK or FRONT: the tick it is measured from.")
+    label: str = Field(
+        description="BACK or FRONT: the tick it is measured from; SIDE: a quarter of the way "
+        "round between them."
+    )
     mm: float
     inner: Point = Field(description="On the opening, in the Design frame.")
     outer: Point = Field(description="On the brim's outline, in the Design frame.")
@@ -773,13 +781,21 @@ def _baseball(run: StitchRun, on_a: Faces, on_b: Faces, partners: list[int]) -> 
     )
 
 
+SIDE = "SIDE"
+"""Marks the points a quarter of the way round from BACK, half-way to FRONT either way."""
+
+
 def _brim(design: Design, stand: _Stand) -> Brim:
     """The Piece `stand`'s band stands in, its opening, and its width square out from the
-    opening at the BACK and FRONT ticks (where the band's ends land, and half-way round)."""
+    opening at the BACK and FRONT ticks (where the band's ends land, and half-way round) and
+    at the SIDEs half-way between: round an opening symmetric front to back and side to side,
+    a brim's widest and narrowest lie among them."""
     piece = design.piece(stand.base.piece)
     outline = sampled(piece.outline)
     widths: list[BrimWidth] = []
-    for label, u in ((BACK, 0.0), (FRONT, stand.bend.length / 2)):
+    whole = stand.bend.length
+    marks = ((BACK, 0.0), (SIDE, whole / 4), (FRONT, whole / 2), (SIDE, whole * 3 / 4))
+    for label, u in marks:
         (x, y), (nx, ny) = stand.bend.on_base(u)
         try:
             mm = ray_reach(outline, (x, y), (-nx, -ny))
@@ -1066,6 +1082,7 @@ def _steps(
         threads: list[Sewn] | None = None,
         works: list[Worked] | None = None,
         seen_from: Literal["above", "overhead", "below"] = "above",
+        fills: str | None = None,
     ) -> None:
         number, step = at
         steps.append(
@@ -1082,15 +1099,19 @@ def _steps(
                 bends=bends or [],
                 threads=threads or [],
                 folds=folded if isinstance(step.shows, Fold) else [],
+                fills=fills,
             )
         )
+
+    faces = {reach.pocket.name: reach.face for reach in pocket_reaches(design)}
 
     for at in enumerate(construction_steps(design), start=1):
         match at[1].shows:
             case Print():
-                show(at, "the Pattern laid out on the leather")
+                show(at, "the Pattern printed on paper")
             case Cut():
-                show(at, ", ".join(piece.name for piece in design.pieces))
+                pieces = ", ".join(piece.name for piece in design.pieces)
+                show(at, f"the Pattern laid on the leather and traced, then cut: {pieces}")
             case Work(pieces=pieces, edges=edges):
                 note, works = _worked(design, bent, pieces, edges)
                 show(at, note, works=works)
@@ -1232,6 +1253,16 @@ def _steps(
                     threads=[Sewn(run=SWEATBAND_RUN, moments=[sewn[SWEATBAND_RUN]])],
                     seen_from="below",
                 )
+            case Fill(pockets=pockets):
+                # The stack's front face is its top: a Pocket opening on the back shows from below.
+                for name in pockets:
+                    pocket = next(p for p in design.pockets if p.name == name)
+                    show(
+                        at,
+                        f"Pocket '{name}': {pocket.contents.describe()}",
+                        fills=name,
+                        seen_from="below" if faces.get(name) == "back" else "above",
+                    )
             case _ as unknown:
                 assert_never(unknown)
     return supplies, steps

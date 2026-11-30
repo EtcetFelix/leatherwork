@@ -75,11 +75,10 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 
 1. **Print the Pattern** (**Provisional**: order not sourced; verify on a Mock-up)
    - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on every sheet must measure 25.00 mm and 1 in.
-   - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Lay each Piece's Pattern with its grain arrow along the hide's backbone, head to tail: leather stretches least that way, so the Piece keeps its size along the arrow, as belts and straps are cut along the backbone; keep clear of the stretchy belly and shoulder edges. (**Provisional**: method not sourced; verify on a Mock-up)
    - Lay the Pattern face down for quick, whose grain side faces the back, so the Piece still lies as the Pattern draws it; face up for the rest.
-   - The Pattern as drawn suits the right hand. For the left hand, turn every Pattern Piece over from the way it is laid here before tracing, so every Piece, and the Item, comes out mirrored; everything else is unchanged.
+   - The Pattern as drawn suits the right hand. For the left hand, lay quick's Pattern face up and every other Piece's face down before tracing, so every Piece, and the Item, comes out mirrored; everything else is unchanged.
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: quick x1, spine x1, front x1.
    - Inside curves can't be cut along a rule: quick, the corner between step and mouth (4 mm radius: a round punch 8 mm across). Cut each with the round punch given where you have one, else freehand with the knife's point in short strokes, turning the leather into the blade. (**Provisional**: method not sourced; verify on a Mock-up)
 3. **Finish the hidden edges** (**Provisional**: order not sourced; verify on a Mock-up)
@@ -88,6 +87,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 4. **Glue the Seams** (https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
    - Rough up any grain to be glued. Spread a thin coat of contact cement on both surfaces, only between the edge and the Stitch Line; wait until tacky, then press together.
    - Stack the Pieces in their Layer Order, back to front: quick, spine, front. quick's grain side faces out at the back and every other Piece lies grain side to the front, so front is the front face. Lay each on the one behind it as the Pattern draws them in one frame. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Glue one layer at a time, back to front: spine onto quick, then front onto spine; press each down before spreading cement for the next. (**Provisional**: method not sourced; verify on a Mock-up)
    - Edges stitched together lie flush: quick, spine and front along Seams 'right lower', 'bottom' and 'left lower'; spine and front along Seams 'right upper' and 'left upper'.
    - Seam 'right upper' (spine:right upper, front:right upper): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pocket 'main', so keep glue out of it.
    - Seam 'right lower' (spine:right lower, front:right lower, quick:right): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
@@ -95,11 +95,11 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Seam 'left lower' (spine:left lower, front:left lower, quick:left): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
    - Seam 'left upper' (spine:left upper, front:left upper): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pocket 'main', so keep glue out of it.
 5. **Mark the Stitch Lines** (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
-   - Seam 'right upper': groove 3.20 mm in from the edge.
-   - Seam 'right lower': groove 3.20 mm in from the edge.
-   - Seam 'bottom': groove 3.20 mm in from the edge.
-   - Seam 'left lower': groove 3.20 mm in from the edge.
-   - Seam 'left upper': groove 3.20 mm in from the edge.
+   - Seam 'right upper': groove 3.20 mm in from the edge, on front's grain side.
+   - Seam 'right lower': groove 3.20 mm in from the edge, on front's grain side.
+   - Seam 'bottom': groove 3.20 mm in from the edge, on front's grain side.
+   - Seam 'left lower': groove 3.20 mm in from the edge, on front's grain side.
+   - Seam 'left upper': groove 3.20 mm in from the edge, on front's grain side.
 6. **Punch the stitch holes** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Punch through the glued layers with the iron held upright, starting at the corners and working outward; use the 2-prong on curves.
    - Punch from front's grain side, the front face, so the iron's cleaner entry holes show there. (**Provisional**: method not sourced; verify on a Mock-up)
@@ -112,6 +112,10 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 8. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
    - quick, spine, front: trim the edges flush, then bevel, sand and burnish them.
    - Already finished: front:mouth, quick:shoulder, quick:step, quick:mouth.
+9. **Load the Pockets** (**Provisional**: order not sourced; verify on a Mock-up)
+   - Pocket 'quick slot' (quick:mouth, on the back face): slide in its 2 ID-1 cards, one at a time. Look for: each goes in without forcing and comes out with a steady pull; resting on the bottom Stitch Line they stand 22.0 mm out of quick:mouth; the layers either side lie flat over the stack, not bowed.
+   - Pocket 'main' (front:mouth, on the front face): slide in its 4 ID-1 cards, one at a time. Look for: each goes in without forcing and comes out with a steady pull; resting on the bottom Stitch Line they stand 10.0 mm out of front:mouth; the layers either side lie flat over the stack, not bowed.
+   - If a card binds, or stands out more or less than this, note it in the Mock-up notes against the Pocket Clearance values.
 
 ## Rules used
 

@@ -193,11 +193,32 @@
     <text x="39.000" y="38.000" font-family="sans-serif" font-size="4.000" fill="#0000ff">rear</text>
     <text x="39.000" y="43.000" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 35.000 21.200 L 35.000 54.800 M 33.500 22.700 L 35.000 21.200 L 36.500 22.700 M 33.500 53.300 L 35.000 54.800 L 36.500 53.300" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <text x="31.650" y="61.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom left</text>
+    <text x="87.700" y="61.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom right</text>
+    <text x="14.250" y="52.175" font-family="sans-serif" font-size="2.500" fill="#0000ff">left lower</text>
+    <text x="14.250" y="20.775" font-family="sans-serif" font-size="2.500" fill="#0000ff">left upper</text>
+    <text x="32.750" y="12.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">mouth</text>
+    <text x="89.250" y="32.775" font-family="sans-serif" font-size="2.500" fill="#0000ff">right lower</text>
+    <text x="89.250" y="16.175" font-family="sans-serif" font-size="2.500" fill="#0000ff">right upper</text>
+    <text x="55.500" y="43.325" font-family="sans-serif" font-size="2.500" fill="#0000ff">window</text>
     <text x="149.000" y="42.000" font-family="sans-serif" font-size="4.000" fill="#0000ff">spine</text>
     <text x="149.000" y="47.000" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 145.000 22.800 L 145.000 61.200 M 143.500 24.300 L 145.000 22.800 L 146.500 24.300 M 143.500 59.700 L 145.000 61.200 L 146.500 59.700" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <text x="139.250" y="69.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom left</text>
+    <text x="170.000" y="69.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom mid</text>
+    <text x="191.000" y="69.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom right</text>
+    <text x="124.250" y="60.175" font-family="sans-serif" font-size="2.500" fill="#0000ff">left lower</text>
+    <text x="124.250" y="28.825" font-family="sans-serif" font-size="2.500" fill="#0000ff">left upper</text>
+    <text x="199.250" y="40.775" font-family="sans-serif" font-size="2.500" fill="#0000ff">right lower</text>
+    <text x="199.250" y="24.325" font-family="sans-serif" font-size="2.500" fill="#0000ff">right upper</text>
     <text x="259.000" y="33.500" font-family="sans-serif" font-size="4.000" fill="#0000ff">front</text>
     <text x="259.000" y="38.500" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 255.000 19.400 L 255.000 47.600 M 253.500 20.900 L 255.000 19.400 L 256.500 20.900 M 253.500 46.100 L 255.000 47.600 L 256.500 46.100" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <text x="249.250" y="52.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom left</text>
+    <text x="280.000" y="52.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom mid</text>
+    <text x="301.000" y="52.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom right</text>
+    <text x="234.250" y="43.125" font-family="sans-serif" font-size="2.500" fill="#0000ff">left</text>
+    <text x="252.750" y="12.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">mouth</text>
+    <text x="318.250" y="23.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">right</text>
   </g>
 </svg>

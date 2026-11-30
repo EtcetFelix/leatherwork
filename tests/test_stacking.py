@@ -59,7 +59,7 @@ def test_a_handed_design_tells_the_other_hand_how_to_mirror_it(tmp_path: Path) -
     )["Cut"]
 
     assert "The Pattern as drawn suits the right hand." in cut
-    assert "For the left hand, turn every Pattern Piece over from the way it is laid here" in cut
+    assert "For the left hand, lay back's Pattern face up and every other Piece's face down" in cut
 
 
 def test_an_unhanded_design_says_nothing_of_hands(tmp_path: Path) -> None:

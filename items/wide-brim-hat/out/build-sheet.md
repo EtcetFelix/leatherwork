@@ -25,7 +25,7 @@ band stands 105 mm high (usually 95 to 127 mm), its top 12 mm in from brim:openi
 
 - Backing strip, suede, 0.8 mm thick, 12.7 mm wide: back 99.3 mm, brim 607.1 mm
 - Hat band: none; it is optional trim round the crown's base, covering the join to the brim (https://leatherworker.net/forum/topic/122463-cowboy-hat-can-it-be-sewn-on-my-cobra-class-26/page/2), and this Design has none.
-- Sweatband, chrome 3 oz, 44 mm wide, 594 mm long (574 mm round the inside of band plus 20 mm to trim)
+- Sweatband, chrome 3 oz, 44 mm wide, 594 mm long, cut on band's curve from a piece at least 539 x 234 mm (574 mm round the inside of band plus 20 mm to trim)
 - Thread: waxed linen (Fil au Chinois Lin Cable), 0.4-0.6 mm (https://www.ianatkinson.net/leather/learn/leatherguide.htm); colour is the maker's choice; the Design states none
 - Finish: neatsfoot oil, then Resolene topcoat
 
@@ -66,7 +66,7 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 - Skiving knife or safety skiver
 - Stitch groover
 - Wing dividers
-- Stitching irons, 3.85 mm Pitch (6.6 SPI), cutting 0.6-0.9 mm holes: a 2-prong and a 4- or 6-prong
+- Stitching iron, 1-prong, cutting 0.6-0.9 mm holes
 - Mallet
 - Poundo board
 - Edge beveler
@@ -92,7 +92,7 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 
 1. **Print the Pattern** (**Provisional**: order not sourced; verify on a Mock-up)
    - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on every sheet must measure 25.00 mm and 1 in.
-   - Tape the sheets together at the blue alignment crosses.
+   - Tape the sheets of each tiled Piece together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
    - Lay each Piece's Pattern with its grain arrow along the hide's backbone, head to tail: leather stretches least that way, so the Piece keeps its size along the arrow, as belts and straps are cut along the backbone; keep clear of the stretchy belly and shoulder edges. (**Provisional**: method not sourced; verify on a Mock-up)
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: brim x1, band x1, crown x1.
@@ -108,7 +108,8 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
    - Seam 'crown': groove 3.20 mm in from the edge.
    - Seam 'brim': groove 3.20 mm in from the edge.
 6. **Punch the stitch holes** (https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/94311-stitching-chisel-selection)
-   - With every Piece still flat, punch each side of every Seam on its own at the holes pricked from the Pattern, the iron held upright; use the 2-prong on curves. The two sides of a butt Seam are spaced differently, so never punch them together.
+   - With every Piece still flat, punch each side of every Seam on its own at the holes pricked from the Pattern, the iron held upright. The two sides of a butt Seam are spaced differently, so never punch them together.
+   - Holes spaced off the 3.85 mm Pitch don't fall under a multi-prong iron's prongs: band:left 3.82 mm, band:right 3.82 mm, band:top 3.92 mm, crown:edge 3.75 mm, band:bottom 3.77 mm, brim:opening 3.92 mm, the sweatband row on band 3.84 mm. Punch each hole at its prick on its own with the 1-prong iron. (**Provisional**: method not sourced; verify on a Mock-up)
    - Holes are 1.5x the thread's diameter: 0.6 mm for 0.4 mm thread, 0.9 mm for 0.6 mm thread; with a round punch or another iron, use the size for your thread.
    - 765 holes in all: brim 153, band 483, crown 129.
    - Seam 'back': 54 holes.
@@ -128,7 +129,7 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
    - Dampen band: wipe its flesh side with a wet sponge until the grain side darkens evenly all over, then leave it 20 min in a plastic bag, until the grain is back nearly to its dry colour but still cool to the touch: then band:top bends without creasing. Keep crown dry and stiff. If band dries pale before it is turned, wipe it damp again. (**Provisional**: method not sourced; verify on a Mock-up)
    - Turn band inside out, grain side in, before crown goes in: the backing strip of Seam 'back' is then outside.
    - Set crown into the top of band, grain to grain, crown's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:top: band:top and crown:edge meet edge to edge at a right angle, crown lying across band's top.
-   - Seam 'crown' is not glued and has no backing strip: hold its edges together with binder clips every few holes, ticks matched, and move them along as the stitching reaches them. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Seam 'crown' is not glued and has no backing strip: hold its edges together with binder clips, each clip's jaws over the corner where they meet. Clip the BACK ticks together first, then the FRONT ticks, then each side 32 holes on from BACK, a quarter of the way round, then one between each pair; move each along as the stitching reaches it. (**Provisional**: method not sourced; verify on a Mock-up)
    - Work from the flesh side, now facing you: the stitches cross the join there and end up inside once it is turned. (**Provisional**: method not sourced; verify on a Mock-up)
    - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 258 holes (129 on band:top, 129 on crown:edge); 4496 mm of thread in 3 lengths of at most 1632 mm, each sewing in turn 86, 86, 86 holes. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
    - When a length runs out, backstitch it through the 3-4 holes before its last, then start the next length 3-4 holes back, sewing over those holes, and carry on; trim both old ends close. (**Provisional**: method not sourced; verify on a Mock-up)
@@ -157,10 +158,11 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
    - Wipe a light coat of neatsfoot oil over the grain side of the assembled Item with a sponge and let it soak in overnight. (**Provisional**: method not sourced; verify on a Mock-up)
    - Last, apply Resolene, a flexible, water resistant acrylic topcoat, in thin coats with a dauber, letting each dry.
 15. **Fit the sweatband** (https://hatalk.com/project/preparing-a-leather-sweatband)
-   - Cut the sweatband 44 mm wide and 594 mm long from the strip under Materials: 574 mm round the inside of band plus 20 mm to trim.
+   - Cut the sweatband on band's curve: band leans in, so for a sweatband lying 44 mm up its inside, its upper edge is 31.4 mm shorter than its lower, and a straight strip would stand that much too long along it.
+   - Lay band's Pattern on the sweatband leather, trace band:bottom, then mark 44 mm up from it, square to it, every few cm and join the marks. Carry both lines on past the Pattern's end by sliding it along its own curve, until the lower one is 594 mm long: 574 mm round the inside of band plus 20 mm to trim. Cut along both lines. (**Provisional**: method not sourced; verify on a Mock-up)
    - Last, stand it inside band, grain side towards the head, one long edge level with band:bottom and one end on Seam 'back'. Work it round the inside and trim the other end so the two ends butt on Seam 'back'; they are not joined to each other. (**Provisional**: method not sourced; verify on a Mock-up)
    - Hold it there with binder clips over its upper edge and band every few holes, a scrap of leather under each jaw so it doesn't mark the grain; move them round ahead of the stitching. (**Provisional**: method not sourced; verify on a Mock-up)
-   - Saddle stitch it to band by its own row of 147 holes (3.84 mm apart), punched flat with the rest 9.55 mm up from band:bottom: through two layers: band and the sweatband, clear of the backing strip and of Seam 'brim'. Starting at the row's end beside Seam 'back', push the scratch awl from outside through each hole and on through the sweatband, pass one needle through from each side and work round to the row's other end; backstitch 3-4 holes to finish; 2444 mm of thread in 2 lengths of at most 1330 mm, each sewing in turn 74, 73 holes. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Saddle stitch it to band by its own row of 147 holes (3.84 mm apart), punched flat with the rest 9.55 mm up from band:bottom: through two layers: band and the sweatband, clear of the backing strip and of Seam 'brim'; its stitches show on band's grain side, a ring round the outside of the crown just above the brim. Starting at the row's end beside Seam 'back', push the scratch awl from outside through each hole and on through the sweatband, pass one needle through from each side and work round to the row's other end; backstitch 3-4 holes to finish; 2444 mm of thread in 2 lengths of at most 1330 mm, each sewing in turn 74, 73 holes. (**Provisional**: method not sourced; verify on a Mock-up)
    - When a length runs out, backstitch it through the 3-4 holes before its last, then start the next length 3-4 holes back, sewing over those holes, and carry on; trim both old ends close. (**Provisional**: method not sourced; verify on a Mock-up)
 
 ## Rules used

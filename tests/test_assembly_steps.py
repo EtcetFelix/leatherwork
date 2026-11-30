@@ -49,7 +49,17 @@ def test_every_build_sheet_step_is_a_step_of_the_scene_that_shows_something(
     shown = [(step["number"], step["title"]) for step in data["steps"]]
     assert list(dict.fromkeys(shown)) == list(enumerate(sheet, start=1))
     for step in data["steps"]:
-        does = ("lays_out", "cuts", "punches", "lays", "bends", "threads", "folds", "works")
+        does = (
+            "lays_out",
+            "cuts",
+            "punches",
+            "lays",
+            "bends",
+            "threads",
+            "folds",
+            "works",
+            "fills",
+        )
         assert any(step[what] for what in does), step["title"]
 
 
@@ -110,7 +120,9 @@ def test_the_pattern_is_laid_out_then_cut_as_the_build_sheets_first_two_steps() 
     first, second = data["steps"][:2]
     assert (first["number"], first["title"], first["lays_out"]) == (1, "Print the Pattern", True)
     assert (second["number"], second["title"], second["cuts"]) == (2, "Cut", True)
-    assert second["note"] == "brim, band, crown"
+    assert (
+        second["note"] == "the Pattern laid on the leather and traced, then cut: brim, band, crown"
+    )
     assert [step["title"] for step in data["steps"] if step["lays_out"] or step["cuts"]] == [
         "Print the Pattern",
         "Cut",

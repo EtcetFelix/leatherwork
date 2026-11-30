@@ -50,6 +50,7 @@ def test_steps_follow_the_canonical_order_and_glue_before_punching(tmp_path: Pat
         "Punch the stitch holes",
         "Saddle stitch",
         "Finish the edges",
+        "Load the Pockets",
     ]
 
 

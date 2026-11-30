@@ -58,6 +58,7 @@ def test_the_checklist_lists_the_steps_whose_order_has_no_source(tmp_path: Path)
     assert unsourced_order == [
         ["1. Print the Pattern", ORDER],
         ["3. Finish the hidden edges", ORDER],
+        ["9. Load the Pockets", ORDER],
     ]
 
 

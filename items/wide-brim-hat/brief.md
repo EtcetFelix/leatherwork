@@ -19,4 +19,9 @@ front.
 - "Outdoors" means sun on the back of the neck while walking or working with the head down, and
   wind: so a long back brim and a short front one, and a 5 oz firm brim that holds its shape.
 - Worn front to back the usual way: the back seam of the band and the longest brim sit at the back.
-- Hand-stitched with one 3.85 mm iron; no machine, no hardware, no chin cord.
+- Hand-stitched with one 3.85 mm iron; no machine, no hardware.
+- No chin cord, and the Design offers none: the Brief asks for none, and a cord needs holes or
+  hardware through the band that the Design has no reason to place. Wind was weighed instead:
+  the head opening fits the head with no ease, the 5 oz brim is firm, and the 70 mm front lifts
+  less than an even brim would. In a gust strong enough to lift it the hat is held by hand or
+  taken off. A wearer who wants a cord can add one later; it is not part of this Design.

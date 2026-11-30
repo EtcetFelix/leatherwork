@@ -174,9 +174,24 @@ def test_a_hats_build_is_watched_from_where_each_step_shows(item: str, key_frame
 def test_each_pocket_is_loaded_in_its_own_phase(key_frames: Keys) -> None:
     captions = [key["caption"] for key in key_frames("card-holder")]
 
-    loading = [caption for caption in captions if caption.startswith("Load")]
+    loading = [caption for caption in captions if "Load the Pockets" in caption]
     # Lowest first: the quick slot lies under the main Pocket.
-    assert loading == ["Load Pocket 'quick slot': 2 cards", "Load Pocket 'main': 4 cards"]
+    assert [caption.split("\n")[1] for caption in loading] == [
+        "Pocket 'quick slot': 2 ID-1 cards",
+        "Pocket 'main': 4 ID-1 cards",
+    ]
+
+
+@pytest.mark.parametrize("item", ["card-holder", "card-holder-fresh"])
+def test_each_pocket_is_loaded_in_view_of_the_face_its_opening_is_on(
+    item: str, key_frames: Keys
+) -> None:
+    keys = key_frames(item)
+
+    # Both quick slots open on the back face (the bottom of the stack), the main Pockets on
+    # the front (its top).
+    assert key_named(keys, "Pocket 'quick slot'")["camera"][2] < 0
+    assert key_named(keys, "Pocket 'main'")["camera"][2] > 0
 
 
 @pytest.mark.parametrize("item", ALL_ITEMS)

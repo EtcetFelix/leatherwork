@@ -35,5 +35,7 @@ Generated from the Design by `leatherwork render`, which overwrites it: everythi
 | 2. Cut | Inside curves can't be cut along a rule: quick, the corner between step and mouth (4 mm radius: a round punch 8 mm across). Cut each with the round punch given where you have one, else freehand with the knife's point in short strokes, turning the leather into the blade. | Did the method work as written? Note what you changed. | |
 | 3. Finish the hidden edges | Its place in the order | Could it be done at this point, and did anything need doing first? | |
 | 4. Glue the Seams | Stack the Pieces in their Layer Order, back to front: quick, spine, front. quick's grain side faces out at the back and every other Piece lies grain side to the front, so front is the front face. Lay each on the one behind it as the Pattern draws them in one frame. | Did the method work as written? Note what you changed. | |
+| 4. Glue the Seams | Glue one layer at a time, back to front: spine onto quick, then front onto spine; press each down before spreading cement for the next. | Did the method work as written? Note what you changed. | |
 | 6. Punch the stitch holes | Punch from front's grain side, the front face, so the iron's cleaner entry holes show there. | Did the method work as written? Note what you changed. | |
 | 7. Saddle stitch | Sew from the front face (front), the side punched from. | Did the method work as written? Note what you changed. | |
+| 9. Load the Pockets | Its place in the order | Could it be done at this point, and did anything need doing first? | |

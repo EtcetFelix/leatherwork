@@ -20,4 +20,10 @@ hiking with a backpack in sun, whose brim is 100 mm over the ears and 72 mm at f
   So: widest brim at the sides, shorter at the back to clear the pack, shorter at the front to
   see up a slope.
 - Firm 5 oz single-layer brim, wet-formed, so it holds its shape in wind without wire.
-- Hand-stitched with one 3.85 mm iron; no machine, no hardware, no chin cord.
+- Hand-stitched with one 3.85 mm iron; no machine, no hardware.
+- No chin cord, and the Design offers none: the Brief asks for none, and a cord needs holes or
+  hardware through the band that the Design has no reason to place. Wind was weighed instead:
+  the head opening fits the head with no ease, the 5 oz brim is firm, and the 72 mm front and
+  back lift less than an even brim would, though the 100 mm sides catch a side wind more. In a
+  gust strong enough to lift it the hat is held by hand or taken off. A wearer who wants a cord
+  can add one later; it is not part of this Design.

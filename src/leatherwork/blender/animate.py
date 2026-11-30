@@ -48,10 +48,6 @@ def check_forms(scene):
             raise ValueError(f"Contents type {content['type']!r} is not one animate renders")
 
 
-def plural(n, one, many):
-    return f"{n} {one if n == 1 else many}"
-
-
 def material(name, colour, rough=0.6, bump=True, emit=None, metallic=0.0):
     m = bpy.data.materials.new(name)
     if hasattr(m, "use_nodes"):
@@ -330,17 +326,26 @@ def main():
     # Timeline: each of the scene's steps is a phase, then the contents and the finished Item.
     t = Timeline()
     cut_each = 20
+    # The printed Pattern is laid on the leather and traced, then lifted off before cutting.
+    trace = 30
     t_layout = t_cut = t_punch = None
     seen = {kind: set() for kind in TRACKS}
     plans = []
+    # A Pocket is loaded in a step of its own, so which cards sit where can be seen: the
+    # Pieces over it rise to make room, then its contents slide in.
+    rise = 15
+    loads = {}
     for shown in steps:
         planned = plan(shown, seen, wrapped)
         if shown["lays_out"]:
             planned["frames"] = 45
         if shown["cuts"]:
-            planned["frames"] = cut_each * len(pieces) + 30
+            planned["frames"] = trace + cut_each * len(pieces) + 30
         if shown["punches"]:
             planned["frames"] = max(planned["frames"], 50)
+        if shown["fills"]:
+            cards = [c for c in contents if c["pocket"] == shown["fills"]]
+            planned["frames"] = rise + 8 * len(cards) + 30
         note = f"\n{shown['note']}" if shown["note"] else ""
         planned["start"] = t.add(
             f"Build Sheet step {shown['number']}: {shown['title']}{note}", planned["frames"]
@@ -351,18 +356,9 @@ def main():
             t_cut = planned["start"]
         if shown["punches"]:
             t_punch = planned["start"]
+        if shown["fills"]:
+            loads[shown["fills"]] = planned["start"]
         plans.append(planned)
-    # Each Pocket is loaded in its own phase, so which cards sit where can be seen: the
-    # Pieces over it rise to make room, then its contents slide in.
-    rise = 15
-    loads = {}
-    for load in scene_data["loads"]:
-        cards = [c for c in contents if c["pocket"] == load["pocket"]]
-        loads[load["pocket"]] = t.add(
-            f"Load Pocket '{load['pocket']}': "
-            f"{plural(len(cards), *CONTENT_NOUNS[cards[0]['type']])}",
-            rise + 8 * len(cards) + 30,
-        )
     t_contents = min(loads.values(), default=None)
     t_finish = t.add(f"Finished: {scene_data['name']}", 60)
     # Straight down, the Item's outline reads as the Pattern draws it.
@@ -384,6 +380,7 @@ def main():
 
     # The hide: the Pattern's page with a ragged margin, under the Pieces.
     margin = 12.0
+    page = [(0, 0), (hide_w, 0), (hide_w, hide_h), (0, hide_h)]
     corners = [(-margin, -margin), (hide_w + margin * 0.6, -margin * 0.8)]
     corners += [(hide_w + margin * 1.1, hide_h + margin * 0.7), (-margin * 1.2, hide_h + margin)]
     hide = slab(
@@ -393,11 +390,29 @@ def main():
         material("hide", (0.30, 0.15, 0.06)),
     )
     hide.location.z = -1.6 * S
-    t_drop = t_cut + cut_each * len(pieces)
+    t_traced = t_cut + trace
+    t_drop = t_traced + cut_each * len(pieces)
     hide.keyframe_insert("location", frame=t_drop)
     hide.location.z -= 3.0
     hide.keyframe_insert("location", frame=t_drop + 30)
-    shown_between(hide, 0, t_drop + 30)
+    # The leather comes out once the Pattern is printed, to be laid on.
+    shown_between(hide, t_cut, t_drop + 30)
+
+    # The printed Pattern: the page, its outlines printed on in turn, then laid on the leather
+    # and lifted off again once traced.
+    paper = slab(
+        "paper",
+        [[tuple(design(u - page_cx + cx, v - page_cy + cy).xy) for u, v in page]],
+        0.1,
+        material("paper", (0.9, 0.9, 0.86), bump=False),
+    )
+    on_leather = Vector((0, 0, (max(p["thickness"] for p in pieces) + 0.2) * S))
+    key(paper, "location", t_layout, on_leather + Vector((0, 0, 40 * S)))
+    key(paper, "location", t_cut, on_leather + Vector((0, 0, 40 * S)))
+    key(paper, "location", t_cut + 10, on_leather)
+    key(paper, "location", t_cut + 15, on_leather)
+    key(paper, "location", t_traced, on_leather + Vector((-hide_w * S, 0, 60 * S)))
+    shown_between(paper, t_layout, t_traced)
 
     # Knife traces each outline in turn.
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=2.5 * S, radius2=0.0, depth=16 * S)
@@ -405,7 +420,10 @@ def main():
     knife.name = "knife"
     knife.data.materials.append(steel)
     knife.rotation_euler = (math.pi, 0, 0)
-    shown_between(knife, t_cut, t_drop)
+    shown_between(knife, t_traced, t_drop)
+    ink = material("ink", (0.03, 0.03, 0.04), bump=False)
+    # Printed lines widen with the page, so they still read when the camera frames a big one.
+    ink_mm = 0.35 * max(1.0, hide_w / 400)
 
     # A wrapped Piece's mesh is the first shape the steps give it: as cut, lifted off the hide.
     as_cut = {}
@@ -470,11 +488,21 @@ def main():
                 cyclic=True,
             )
             line.parent = obj
-            draw_on(line, t_layout + 4 * i, t_layout + 25 + 4 * i)
-            shown_between(line, 0, t_cut + cut_each * (i + 1))
+            draw_on(line, t_cut + 15, t_traced)
+            shown_between(line, t_cut + 15, t_traced + cut_each * (i + 1))
+            printed = polyline(
+                f"{piece['name']} print",
+                [tuple(design(x, y, 0.15) + on_hide(piece)) for x, y in loop],
+                ink_mm,
+                ink,
+                cyclic=True,
+            )
+            printed.parent = paper
+            draw_on(printed, t_layout + 4 * i, t_layout + 25 + 4 * i)
+            shown_between(printed, t_layout, t_traced)
 
         # The knife goes round the outline, then round each cutout.
-        f0 = t_cut + cut_each * i
+        f0 = t_traced + cut_each * i
         path = [p for loop in loops for p in [*loop, loop[0]]]
         for k, (x, y) in enumerate(path):
             knife.location = design(x, y, thick + 8) + on_hide(piece)
@@ -499,6 +527,9 @@ def main():
         moving[piece["name"], "holes"] = holes
 
         # On the hide, lifted once cut; the steps take it from there.
+        shown_between(obj, t_cut, t.end)
+        for allowance in piece["allowances"]:
+            shown_between(moving[allowance["name"]], t_cut, t.end)
         key(obj, "location", 1, layout)
         key(obj, "location", f0 + cut_each, layout)
         key(obj, "location", f0 + cut_each + 8, layout + Vector((0, 0, 6 * S)))
@@ -713,6 +744,19 @@ def main():
     if not building:
         build = []
     finished = ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))
+    # A Pocket is loaded in view of the face its opening is on, so its cards show going in.
+    facing = {"above": finished, "below": ((-4 * k, -12 * k, -9 * k), (0, 0.5 * k, top / 2))}
+    for shown, planned in zip(steps, plans, strict=True):
+        if shown["fills"]:
+            view = facing[shown["seen_from"]]
+            if build and build[-1][0] < planned["start"]:
+                # The camera holds its view through the steps before, then turns to the face.
+                build.append((planned["start"], build[-1][1]))
+            build += [
+                (planned["start"] + rise, view),
+                (planned["start"] + planned["frames"] - 1, view),
+            ]
+            settled = t_finish + 25
     shots = [
         (1, over),
         (t_build, over),
@@ -728,7 +772,7 @@ def main():
         key(target, "location", frame, aim)
 
     # Seen from above: a true plan, so the brim's outline reads as drawn, with
-    # its opening and its width at BACK and FRONT marked over everything.
+    # its opening and its width at BACK, FRONT and the SIDEs marked over everything.
     plan_cam = link(bpy.data.objects.new("plan", bpy.data.cameras.new("plan")))
     plan_cam.data.type = "ORTHO"
     # The whole Item in frame, its longest side across the frame's shorter one.

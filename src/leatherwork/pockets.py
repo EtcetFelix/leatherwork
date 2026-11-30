@@ -231,6 +231,8 @@ class Reach:
     """The face of the stack the Reveal is bare on: "front" or "back"."""
     covered_by: tuple[tuple[str, float], ...]
     """(Pocket, how far its cards rise above this opening) for each one lying over the Reveal."""
+    layer: int
+    """The index in the Layer Order of the lower of the two layers its contents lie between."""
 
 
 def _gap(design: Design, order: list[str], pocket: Pocket) -> tuple[int, int] | None:
@@ -280,5 +282,5 @@ def pocket_reaches(design: Design) -> list[Reach]:
             rise = max(-((x - ox) * nx + (y - oy) * ny) for x, y in corners)
             if rise > LENGTH_MM and across[0] < own[1] and own[0] < across[1]:
                 covered.append((other.name, rise))
-        reaches.append(Reach(pocket, -top, "front" if face > 0 else "back", tuple(covered)))
+        reaches.append(Reach(pocket, -top, "front" if face > 0 else "back", tuple(covered), layer))
     return reaches

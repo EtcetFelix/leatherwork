@@ -94,7 +94,7 @@ def test_the_sweatband_step_gives_its_size_ends_holes_stitch_and_how_it_goes_in(
     # The test hat's opening is the research's 570.0 mm oval, at the middle of its 1.40 mm
     # band; a 3 oz (1.20 mm) sweatband's middle runs 0.70 + 0.80 (backing strip) + 0.60 mm
     # inside it: 2 pi x 2.1 = 13.2 mm shorter, 557 mm, cut 20 mm long to trim.
-    assert "44 mm wide and 577 mm long" in step
+    assert "until the lower one is 577 mm long" in step
     assert "557 mm round the inside of band" in step
     assert "plus 20 mm to trim" in step
     assert "the two ends butt on Seam 'back'" in step

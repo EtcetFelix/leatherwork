@@ -37,4 +37,5 @@ def test_a_topcoat_alone_goes_on_last_on_a_flat_item(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, card_slot() + "finish: [topcoat]\n")
     titles = [title for title, _ in step_blocks(sheet)]
 
-    assert titles[-1] == "Topcoat"
+    # Only trying the cards in their Pockets comes after it.
+    assert titles[-2:] == ["Topcoat", "Load the Pockets"]

@@ -792,6 +792,8 @@
     <path d="M 81.998 194.456 L 73.998 194.456" fill="none" stroke="#0000ff" stroke-width="0.3"/>
     <text x="62.498" y="195.506" font-family="sans-serif" font-size="3.000" fill="#0000ff">FRONT</text>
     <path d="M 287.688 188.587 A 1.200 1.200 0 0 1 290.088 188.587 A 1.200 1.200 0 0 1 287.688 188.587 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="178.705" y="285.288" font-family="sans-serif" font-size="2.500" fill="#0000ff">opening</text>
+    <text x="181.706" y="12.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">rim</text>
     <text x="516.763" y="83.748" font-family="sans-serif" font-size="4.000" fill="#0000ff">band</text>
     <text x="516.763" y="88.748" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 483.793 46.874 L 831.436 46.874 M 485.293 45.374 L 483.793 46.874 L 485.293 48.374 M 829.936 45.374 L 831.436 46.874 L 829.936 48.374" fill="none" stroke="#0000ff" stroke-width="0.2"/>
@@ -807,6 +809,10 @@
     <path d="M 912.947 13.962 A 1.200 1.200 0 0 1 915.347 13.962 A 1.200 1.200 0 0 1 912.947 13.962 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
     <path d="M 910.363 14.700 A 1.200 1.200 0 0 1 912.763 14.700 A 1.200 1.200 0 0 1 910.363 14.700 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
     <path d="M 373.050 114.515 A 1.200 1.200 0 0 1 375.450 114.515 A 1.200 1.200 0 0 1 373.050 114.515 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="580.341" y="149.246" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom</text>
+    <text x="394.621" y="40.146" font-family="sans-serif" font-size="2.500" fill="#0000ff">end left</text>
+    <text x="919.029" y="80.033" font-family="sans-serif" font-size="2.500" fill="#0000ff">end right</text>
+    <text x="459.230" y="31.667" font-family="sans-serif" font-size="2.500" fill="#0000ff">top</text>
     <text x="1007.295" y="84.456" font-family="sans-serif" font-size="4.000" fill="#0000ff">crown</text>
     <text x="1007.295" y="89.456" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 1003.295 39.783 L 1003.295 129.130 M 1001.795 41.283 L 1003.295 39.783 L 1004.795 41.283 M 1001.795 127.630 L 1003.295 129.130 L 1004.795 127.630" fill="none" stroke="#0000ff" stroke-width="0.2"/>
@@ -815,5 +821,6 @@
     <path d="M 957.316 84.456 L 965.316 84.456" fill="none" stroke="#0000ff" stroke-width="0.3"/>
     <text x="966.316" y="85.506" font-family="sans-serif" font-size="3.000" fill="#0000ff">FRONT</text>
     <path d="M 1136.568 90.090 A 1.200 1.200 0 0 1 1138.968 90.090 A 1.200 1.200 0 0 1 1136.568 90.090 Z" fill="none" stroke="#0000ff" stroke-width="0.3"/>
+    <text x="1046.273" y="154.038" font-family="sans-serif" font-size="2.500" fill="#0000ff">edge</text>
   </g>
 </svg>

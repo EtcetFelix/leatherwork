@@ -184,11 +184,28 @@
     <text x="39.000" y="30.600" font-family="sans-serif" font-size="4.000" fill="#0000ff">quick</text>
     <text x="39.000" y="35.600" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 35.000 18.240 L 35.000 42.960 M 33.500 19.740 L 35.000 18.240 L 36.500 19.740 M 33.500 41.460 L 35.000 42.960 L 36.500 41.460" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <text x="33.000" y="46.575" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom</text>
+    <text x="14.250" y="26.675" font-family="sans-serif" font-size="2.500" fill="#0000ff">left</text>
+    <text x="46.500" y="18.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">mouth</text>
+    <text x="98.250" y="38.775" font-family="sans-serif" font-size="2.500" fill="#0000ff">right</text>
+    <text x="92.583" y="12.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">shoulder</text>
+    <text x="68.447" y="15.415" font-family="sans-serif" font-size="2.500" fill="#0000ff">step</text>
     <text x="149.000" y="41.000" font-family="sans-serif" font-size="4.000" fill="#0000ff">spine</text>
     <text x="149.000" y="46.000" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 145.000 22.400 L 145.000 59.600 M 143.500 23.900 L 145.000 22.400 L 146.500 23.900 M 143.500 58.100 L 145.000 59.600 L 146.500 58.100" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <text x="143.000" y="67.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom</text>
+    <text x="124.250" y="47.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">left lower</text>
+    <text x="124.250" y="31.875" font-family="sans-serif" font-size="2.500" fill="#0000ff">left upper</text>
+    <text x="199.250" y="59.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">right lower</text>
+    <text x="199.250" y="33.375" font-family="sans-serif" font-size="2.500" fill="#0000ff">right upper</text>
     <text x="259.000" y="33.600" font-family="sans-serif" font-size="4.000" fill="#0000ff">front</text>
     <text x="259.000" y="38.600" font-family="sans-serif" font-size="4.000" fill="#0000ff">Cut 1</text>
     <path d="M 255.000 19.440 L 255.000 47.760 M 253.500 20.940 L 255.000 19.440 L 256.500 20.940 M 253.500 46.260 L 255.000 47.760 L 256.500 46.260" fill="none" stroke="#0000ff" stroke-width="0.2"/>
+    <text x="253.000" y="52.575" font-family="sans-serif" font-size="2.500" fill="#0000ff">bottom</text>
+    <text x="234.250" y="32.825" font-family="sans-serif" font-size="2.500" fill="#0000ff">left lower</text>
+    <text x="234.250" y="16.925" font-family="sans-serif" font-size="2.500" fill="#0000ff">left upper</text>
+    <text x="299.750" y="12.625" font-family="sans-serif" font-size="2.500" fill="#0000ff">mouth</text>
+    <text x="309.250" y="44.825" font-family="sans-serif" font-size="2.500" fill="#0000ff">right lower</text>
+    <text x="309.250" y="18.525" font-family="sans-serif" font-size="2.500" fill="#0000ff">right upper</text>
   </g>
 </svg>
