@@ -12,3 +12,9 @@ Result: **pass** (every criterion 4 or more).
 | 5 | Proportions and weights | 4 | 100 mm wide sits in the 95-105 mm commercial range; 3 oz back / 2 oz pockets in the 2-4 oz exterior / 1.5-2.5 oz pocket defaults; 2.8 mm max stack gives 0.6-0.8 mm thread. Those weight defaults are UNVERIFIED in the research. |
 | 6 | Provisional Values flagged | 5 | Build Sheet flags all five Provisional Values and the two provisional steps; `mockup.md` lists each with a blank Measured column, plus the UNVERIFIED design assumptions. |
 | 7 | 3D demonstration | 4 | `assembly.mp4` is rendered from the current Design. `assembly-frames.png` shows all eight phases: back, middle, quick in Layer Order, one 59-hole run, 4 + 2 cards, and the shouldered mouth baring the blue quick card in the finished view. The thread is drawn on the top face only, and the turned-over view is framed slightly high. |
+
+## Blind review, 2026-11-30 (third round)
+
+An independent reviewer, shown only the files on disk and not this file, scored criteria 1-7: 5, 5, 5, 4, 5, 5, 4. Total 33/35, pass (every criterion 4 or more). Two earlier strict rounds the same day failed this Item or its sibling; the fixes they prompted are in the branch history.
+
+Still left for the maker to guess, per the reviewer: which face to groove, the gluing order of the three layers, the left-hand note's wording, and no step that tries the cards; the quick-slot loading frame showed no cards. These went into a final fix round before the PR.

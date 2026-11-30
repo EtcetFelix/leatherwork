@@ -50,18 +50,8 @@ const files = (slug: string, what: string) =>
     ["SVG", "pattern.svg"],
   ].map(([label, file]) => ({ label, href: `assets/${slug}/${file}`, name: `${what} pattern, ${label}` }));
 
-const notions = [
-  "Steel rule and scratch awl",
-  "Utility or round knife, cutting mat",
-  "Wing dividers",
-  "Stitching irons, 2-prong and 4- or 6-prong",
-  "Mallet and poundo board",
-  "Two harness needles, size 0–2",
-  "Thread, 0.6–0.8 mm",
-  "Stitching pony or clamp",
-  "Contact cement and spreader",
-  "Edge beveler, sandpaper, slicker, tokonole",
-];
+// The card holders' tool list, as their Build Sheet gives it.
+const notions = a.tools;
 
 // What each kind of Check measures, in the order the chart lists them. The results come from the engine.
 const checkCopy: Record<string, { name: string; measured: string; none?: string; prov?: boolean }> = {

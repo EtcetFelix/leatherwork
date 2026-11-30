@@ -95,10 +95,10 @@ def seam_hole_count(pattern: Pattern) -> list[CheckResult]:
             problems: list[str] = []
             fixes: list[str] = []
             if layout.off_pitch_pct > tolerance:
-                problems.append(f"{layout.off_pitch_pct:.0f}% off the Pitch")
+                problems.append(f"{layout.off_pitch_pct:.2f}% off the Pitch")
                 fixes.append("each Stitch Line a whole number of Pitches long")
             if layout.sides_punched_together and layout.apart_pct > tolerance:
-                problems.append(f"{layout.apart_pct:.0f}% apart between sides")
+                problems.append(f"{layout.apart_pct:.2f}% apart between sides")
                 fixes.append("the sides' edges the same length")
             message += (
                 f"{' and '.join(problems)} (allowed {tolerance:g}%); make {' and '.join(fixes)}"
@@ -143,10 +143,11 @@ def seam_allowance(pattern: Pattern) -> list[CheckResult]:
             continue
         worst = max(layout.lines, key=lambda line: line.strain)
         allowed = SEAM_STRAIN_MAX.value
-        passed = layout.strain_pct <= allowed
+        strain = round(layout.strain_pct, 2)
+        passed = strain <= allowed
         message = (
             f"Seam '{layout.seam.name}' ({layout.seam.kind}): {layout.offset:.2f} mm Allowance "
-            f"strained {layout.strain_pct:.2f}% on {worst.piece}:{worst.edge}; "
+            f"strained {strain:.2f}% on {worst.piece}:{worst.edge}; "
         )
         message += (
             f"within {allowed:g}%"

@@ -112,6 +112,14 @@ def test_a_closed_edge_allowance_is_strained_2pi_e_over_its_perimeter(
     assert result["passed"] is (strain <= 5)
 
 
+def test_a_strain_that_reports_as_the_limit_passes(tmp_path: Path) -> None:
+    # 4.8 / 95.999 is 5.00005%: the Check judges the 5.00% it reports, not a hidden digit.
+    [result] = _results(tmp_path, folded_discs(95.999, 4.8), "seam-allowance")
+
+    assert "strained 5.00%" in str(result["message"])
+    assert result["passed"] is True
+
+
 def test_a_straight_lap_carries_no_strain_and_passes(tmp_path: Path) -> None:
     [result] = _results(tmp_path, two_piece_seam("      kind: lap\n"), "seam-allowance")
 

@@ -91,7 +91,7 @@ def test_edges_too_different_to_share_a_hole_count_fail_check_2(tmp_path: Path) 
     assert (
         "FAIL [blocking] seam-hole-count: Seam 'side': 20 holes on each side, spaced "
         "2.82 mm on front:right, 3.87 mm on back:left against the 3.38 mm Pitch; "
-        "17% off the Pitch and 37% apart between sides (allowed 3%); make each Stitch Line "
+        "16.54% off the Pitch and 37.31% apart between sides (allowed 3%); make each Stitch Line "
         "a whole number of Pitches long and the sides' edges the same length" in out
     )
 
@@ -104,7 +104,7 @@ def test_holes_that_cannot_land_on_the_pitch_fail_check_2(tmp_path: Path) -> Non
     assert (
         "FAIL [blocking] seam-hole-count: Seam 'side': 4 holes on each side, spaced "
         "3.03 mm on front:right, 3.03 mm on back:left against the 3.38 mm Pitch; "
-        "10% off the Pitch (allowed 3%); make each Stitch Line a whole number of Pitches long"
+        "10.26% off the Pitch (allowed 3%); make each Stitch Line a whole number of Pitches long"
         in out
     )
 
@@ -118,7 +118,7 @@ def test_sides_a_little_apart_fail_check_2_although_each_is_near_the_pitch(
 
     assert "FAIL [blocking] seam-hole-count: Seam 'side'" in out
     assert "3.35 mm on front:right, 3.46 mm on back:left" in out
-    assert "3% apart between sides (allowed 3%)" in out
+    assert "3.36% apart between sides (allowed 3%)" in out
 
 
 def test_holes_within_weaver_offset_range_pass_check_3(tmp_path: Path) -> None:

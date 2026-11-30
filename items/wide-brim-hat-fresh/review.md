@@ -34,3 +34,9 @@ Assumptions made without the requester (see `brief.md`): regular oval head; open
 An independent reviewer, shown only the files on disk and not this self-review, scored criteria 1-7: 5, 5, 4, 4, 4, 4, 4. Total 30/35, pass (every criterion 4 or more). Both hats from the same request tied at 30.
 
 Still left for the maker to guess, per the reviewer: how the punched holes are transferred from the paper Pattern, the backing strip's thickness and how a straight strip follows the oval brim join, and three techniques (soaking only the brim once stitched, tying off baseball-stitch runs, holding the unglued crown join while stitching).
+
+## Blind review, 2026-11-30 (third round)
+
+An independent reviewer, shown only the files on disk and not this file, scored criteria 1-7: 4, 5, 4, 4, 5, 5, 4. Total 31/35, pass (every criterion 4 or more). Two earlier strict rounds the same day failed this Item or its sibling; the fixes they prompted are in the branch history.
+
+Still left for the maker to guess, per the reviewer: the same as the neck-shade hat; the top view labelled only the 72 mm front and back, not the 100 mm sides. These went into a final fix round before the PR.

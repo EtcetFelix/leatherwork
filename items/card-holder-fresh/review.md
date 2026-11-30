@@ -28,3 +28,9 @@ front pocket; either hand, so the feature is centred rather than handed.
 Both limits are since lifted (skill-followups 01 and 02): the window is the quick slot's declared
 Gap, an undeclared one fails the pocket-closed Check, and the Build Sheet now finishes
 `rear:window` in step 3, before gluing.
+
+## Blind review, 2026-11-30 (third round)
+
+An independent reviewer, shown only the files on disk and not this file, scored criteria 1-7: 4, 4, 4, 4, 5, 5, 4. Total 30/35, pass (every criterion 4 or more). Two earlier strict rounds the same day failed this Item or its sibling; the fixes they prompted are in the branch history.
+
+Still left for the maker to guess, per the reviewer: the same Build Sheet gaps as the shouldered holder, plus where the bottom grooves stop either side of the window; the quick-slot loading frame showed no cards. These went into a final fix round before the PR.

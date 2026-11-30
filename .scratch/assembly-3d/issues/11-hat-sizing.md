@@ -8,7 +8,7 @@
 
 ## Answer
 
-A Design with a Head Opening states `head: {circumference, length?, width?}` (mm); ADR 0006. `src/leatherwork/sizing.py` measures the drawn Pieces against it for the Checks and the Build Sheet's Fit section:
+A Design with a Head Opening states `head: {circumference, length?, width?}` (mm); ADR 0009. `src/leatherwork/sizing.py` measures the drawn Pieces against it for the Checks and the Build Sheet's Fit section:
 
 - `head-opening` (blocking; R2, R5): the opening's perimeter against `circumference + 2 pi (sweatband + half band)`, within 1 mm. Also fails when a Head Opening has no `head`, or a `head` has no Head Opening.
 - `head-oval` (blocking; R3, R4): a four-arc oval, as long and wide as the Regular Oval (or the stated head) moved out to the band, within 1 mm.

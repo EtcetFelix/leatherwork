@@ -193,6 +193,9 @@ def item_facts(slug: str) -> dict[str, object]:
         "pitch": one(r"^Pitch: ([\d.]+) mm", sheet)[1],
         "holeSize": one(r"cutting ([\d.]+-[\d.]+) mm holes", sheet)[1],
         "threadSize": one(r"^- Thread, ([\d.]+-[\d.]+) mm", sheet)[1],
+        "tools": re.findall(
+            r"^- (.+)$", one(r"^## Tools\n\n((?:- .+\n)+)", sheet)[1], re.MULTILINE
+        ),
         "runs": len(runs),
         "holes": in_all[1] if in_all else str(sum(int(holes) for holes, _ in runs)),
         "threadMm": sum(int(thread) for _, thread in runs),
