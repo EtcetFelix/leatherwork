@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -22,3 +23,27 @@ def test_rendering_an_items_design_reproduces_its_committed_outputs(
             f"{item}/out/{name} is stale; re-render with "
             f"`uv run leatherwork render items/{item}/design.yaml -o items/{item}/out`"
         )
+
+
+DIMENSION = re.compile(r"(\d+\.\d+)(?: x (\d+\.\d+))? mm")
+
+
+def _dimensions(text: str) -> set[str]:
+    return {n for found in DIMENSION.findall(text) for n in found if n}
+
+
+@pytest.mark.parametrize("item", sorted(p.name for p in ITEMS.iterdir()), ids=str)
+def test_an_items_mockup_notes_state_no_dimension_the_build_sheet_does_not(item: str) -> None:
+    folder = ITEMS / item
+    sheet = [float(n) for n in _dimensions((folder / "out" / "build-sheet.md").read_text())]
+
+    def on_sheet(stated: str) -> bool:
+        places = len(stated.split(".")[1])
+        return any(round(n, places) == float(stated) for n in sheet)
+
+    stale = sorted(n for n in _dimensions((folder / "mockup.md").read_text()) if not on_sheet(n))
+    assert not stale, (
+        f"items/{item}/mockup.md states {', '.join(f'{n} mm' for n in stale)}, which "
+        f"items/{item}/out/build-sheet.md does not: cite the Build Sheet (or the generated "
+        "out/mockup-checklist.md) instead of copying its dimensions by hand"
+    )

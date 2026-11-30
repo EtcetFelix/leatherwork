@@ -17,7 +17,7 @@ from leatherwork.geometry import (
     path_bounds,
     path_length,
 )
-from leatherwork.pockets import Break, pocket_closures, pocket_fits
+from leatherwork.pockets import Break, pocket_closures, pocket_fits, pocket_reaches
 from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
 from leatherwork.rules import (
@@ -257,7 +257,8 @@ def head_opening(pattern: Pattern) -> list[CheckResult]:
             f"{opening.piece}:{opening.edge} is {band.opening_mm:.2f} mm round; a "
             f"{fit.head.circumference:g} mm head needs {fit.needed_round:.2f} mm "
             f"({fit.head.circumference:g} + 2 pi x ({band.band_mm / 2:.2f} mm half "
-            f"{band.wrap.piece} + {band.thickness:.2f} mm sweatband))"
+            f"{band.wrap.piece} + {band.strip:.2f} mm backing strip + {band.thickness:.2f} mm "
+            "sweatband))"
         )
         if not passed:
             message += (
@@ -436,6 +437,32 @@ def pocket_closed(pattern: Pattern) -> list[CheckResult]:
     return results
 
 
+def pocket_reach(pattern: Pattern) -> list[CheckResult]:
+    """Each Pocket's Reveal is left bare so its contents can be gripped: no other Pocket's cards
+    lie over it on the face of the stack it is bare on."""
+    results: list[CheckResult] = []
+    for reach in pocket_reaches(pattern.design):
+        pocket = reach.pocket
+        opening = f"{pocket.opening.piece}:{pocket.opening.edge}"
+        message = (
+            f"Pocket '{pocket.name}': its {pocket.contents.describe()} "
+            f"stand{'s' if pocket.contents.count == 1 else ''} {reach.stands:.1f} mm out of "
+            f"{opening}, bare on the {reach.face}"
+        )
+        if reach.covered_by:
+            message += "".join(
+                f", but Pocket '{name}''s cards lie over that face, {rise:.1f} mm above {opening}"
+                for name, rise in reach.covered_by
+            ) + (
+                ", so they must come out before these can be gripped: put the Pockets on "
+                "opposite faces of a layer, or keep the other cards below this opening"
+            )
+        else:
+            message += "; no other Pocket's cards lie over it"
+        results.append(CheckResult("pocket-reach", True, not reach.covered_by, message))
+    return results
+
+
 def _where(paper: Paper, sheets: list[Sheet], index: int, fits: bool) -> tuple[bool, str]:
     """Whether the Piece at `index` is printed usably on `paper`, and how."""
     shown = [(n, s.pieces[index]) for n, s in enumerate(sheets, start=1) if index in s.pieces]
@@ -519,6 +546,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     crown_and_brim,
     pocket_fit_check,
     pocket_closed,
+    pocket_reach,
     mockup_sheet,
     test_square,
 )

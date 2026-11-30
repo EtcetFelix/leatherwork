@@ -112,6 +112,11 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
                 gaps = re.findall(r"\(([\d.]+) mm between", message)
                 cells.append(f"{name}: closed" + "".join(f", {g} mm gap declared" for g in gaps))
             return cells
+        if kind == "pocket-reach":
+            reaches = re.findall(
+                r"Pocket '(.+?)': .*? stand ([\d.]+) mm out of \S+, bare on the (\w+)", text
+            )
+            return [f"{name}: {mm} mm bare on the {face}" for name, mm, face in reaches]
         if kind == "wrap-ends":
             ends = one(r"\(([\d.]+) and ([\d.]+) mm\)", text)
             return [f"Ends {ends[1]} and {ends[2]} mm"]
@@ -211,7 +216,7 @@ def main() -> None:
     }
     designs = {slug: load_design(REPO / "items" / slug / "design.yaml") for slug in SHOWN}
     art = {
-        "view-a.svg": view(designs["card-holder"], back=False),
+        "view-a.svg": view(designs["card-holder"], back=True),
         "view-b.svg": view(designs["card-holder-fresh"], back=True),
         "pieces-a.svg": pieces(designs["card-holder"]),
         "pieces-b.svg": pieces(designs["card-holder-fresh"]),

@@ -410,6 +410,12 @@ class Design(_Model):
         "'oil' (neatsfoot oil), 'topcoat' (Resolene, flexible and water resistant: for an "
         "Item worn in rain). Empty: the leather is left natural, and the Build Sheet says so.",
     )
+    handed: Literal["right", "left"] | None = Field(
+        default=None,
+        description="The hand the Pattern as drawn suits, when the Item has a handed feature. "
+        "The Build Sheet tells a maker of the other hand to trace every Piece with its Pattern "
+        "face down, which mirrors the Item. Unset: the Item works in either hand.",
+    )
     layer_order: list[str] | None = Field(
         default=None,
         description="The Layer Order: every Piece's name once, from the back layer to the "

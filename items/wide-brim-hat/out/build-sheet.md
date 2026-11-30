@@ -24,6 +24,7 @@ band stands 105 mm high (usually 95 to 127 mm), its top 12 mm in from brim:openi
 | vegetable | 3.5 oz (1.40 mm) | medium | band, crown | 784.8 cm² (0.84 ft²) | 902.5 cm² (0.97 ft²) |
 
 - Backing strip, suede, 0.8 mm thick, 12.7 mm wide: back 99.3 mm, brim 607.1 mm
+- Hat band: none; it is optional trim round the crown's base, covering the join to the brim (https://leatherworker.net/forum/topic/122463-cowboy-hat-can-it-be-sewn-on-my-cobra-class-26/page/2), and this Design has none.
 - Sweatband, chrome 3 oz, 44 mm wide, 594 mm long (574 mm round the inside of band plus 20 mm to trim)
 - Finish: neatsfoot oil, then Resolene topcoat
 
@@ -111,22 +112,26 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
    - band:top, crown:edge: bevel, sand and burnish them now, while the Pieces are flat. Seam 'crown' is sewn inside out and turned, so these edges end up inside band where no tool reaches.
 8. **Close band into a ring** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://www.leatherworker.net/BeaverslayerHat.pdf, https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
    - Bend band round, grain side out. The two ends marked BACK meet.
-   - Seam 'back' (band:left, band:right): spread contact cement on the edges and on a 12.7 mm backing strip; butt the edges together and glue the backing strip behind the join, flesh side to flesh side, centred on it.
+   - Seam 'back' (band:left, band:right): spread contact cement on the edges and on the 12.7 mm backing strip; butt the edges together and glue the backing strip behind the join, flesh side to flesh side, centred on it.
+   - Work from the grain side: the stitches cross the join there. (**Provisional**: method not sourced; verify on a Mock-up)
    - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 54 holes (27 on band:left, 27 on band:right); 1099 mm of thread. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
    - At the run's last hole, tie off: take each needle back through the 3-4 holes before it, pull the threads snug and trim them close. (**Provisional**: method not sourced; verify on a Mock-up)
    - The backing strip has no holes: open each one through it with the scratch awl as the stitching reaches it. (**Provisional**: method not sourced; verify on a Mock-up)
 9. **Sew crown into band inside out** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://sites.google.com/site/leatherlearn/Home/tophat)
    - Dampen band:top so it bends without creasing; keep crown dry and stiff.
-   - With band inside out (grain side in), set crown into it grain to grain, crown's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:top, and sew Seam 'crown' edge to edge.
-   - The Seam is not glued: hold its edges level with binder clips every few holes, ticks matched, and move them along as the stitching reaches them. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Turn band inside out, grain side in, before crown goes in: the backing strip of Seam 'back' is then outside.
+   - Set crown into the top of band, grain to grain, crown's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:top: band:top and crown:edge meet edge to edge at a right angle, crown lying across band's top.
+   - Seam 'crown' is not glued and has no backing strip: hold its edges together with binder clips every few holes, ticks matched, and move them along as the stitching reaches them. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Work from the flesh side, now facing you: the stitches cross the join there and end up inside once it is turned. (**Provisional**: method not sourced; verify on a Mock-up)
    - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 260 holes (130 on band:top, 130 on crown:edge); 4529 mm of thread. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
    - At the run's last hole, tie off: take each needle back through the 3-4 holes before it, pull the threads snug and trim them close. (**Provisional**: method not sourced; verify on a Mock-up)
 10. **Turn band right side out** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://sites.google.com/site/leatherlearn/Home/tophat)
    - While the leather is still damp, turn band right side out through band:bottom, working it round evenly so no creases set; the stitching is now inside.
 11. **Join band to brim** (https://americanhatmakers.com/blogs/how-to/make-a-leather-hat, https://www.leatherworker.net/BeaverslayerHat.pdf, https://leatherworker.net/forum/topic/7713-hats-and-visors, https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
    - Seam 'brim' curves, so cut its backing strip into 25 lengths of at most 25 mm and lay them end to end round the join, butted, as each is glued. (**Provisional**: method not sourced; verify on a Mock-up)
-   - Lay brim grain side up and stand band in brim:opening, brim's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:bottom.
-   - Seam 'brim' (band:bottom, brim:opening): spread contact cement on the edges and on a 12.7 mm backing strip; butt the edges together and glue the backing strip behind the join, flesh side to flesh side, centred on it.
+   - Lay brim grain side up and stand band in brim:opening, brim's BACK tick on Seam 'back' and its FRONT tick on the FRONT tick of band:bottom: brim:opening against band's grain face, band's bottom edge level with brim's skived flesh side.
+   - Seam 'brim' (band:bottom, brim:opening): spread contact cement on the edges and on the 12.7 mm backing strip; fold each length of backing strip lengthwise into an L, 6.35 mm each way, and glue one half up band's flesh side inside the crown and the other out under brim's flesh side, the fold under the join. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Work from the grain side: the stitches cross the join there. (**Provisional**: method not sourced; verify on a Mock-up)
    - Baseball stitch across the join: a needle on each end of the thread, each passing from a hole on one side to its partner on the other, through all 308 holes (154 on band:bottom, 154 on brim:opening); 5328 mm of thread. Start at the two ringed holes, which are partners, and pair each next hole with the next one on the other side.
    - At the run's last hole, tie off: take each needle back through the 3-4 holes before it, pull the threads snug and trim them close. (**Provisional**: method not sourced; verify on a Mock-up)
    - The backing strip has no holes: open each one through it with the scratch awl as the stitching reaches it. (**Provisional**: method not sourced; verify on a Mock-up)
@@ -144,7 +149,8 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 15. **Fit the sweatband** (https://hatalk.com/project/preparing-a-leather-sweatband)
    - Cut the sweatband 44 mm wide and 594 mm long from the strip under Materials: 574 mm round the inside of band plus 20 mm to trim.
    - Last, stand it inside band, grain side towards the head, one long edge level with band:bottom and one end on Seam 'back'. Work it round the inside and trim the other end so the two ends butt on Seam 'back'; they are not joined to each other. (**Provisional**: method not sourced; verify on a Mock-up)
-   - Its holes are not punched flat. Saddle stitch it to band through the 154 holes already on band:bottom (3.78 mm apart; Seam 'brim' uses the same row), starting beside Seam 'back' and working round: push the scratch awl from outside through each hole, the backing strip and the sweatband, pass one needle through from each side, and backstitch 3-4 holes to finish; 2513 mm of thread. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Its holes are not punched flat. It has no row of its own: it shares band:bottom's 154 holes (3.78 mm apart) with Seam 'brim', so each of those holes carries both threads.
+   - Saddle stitch it to band through those holes, starting beside Seam 'back' and working round, through three layers: band, the backing strip's upright half and the sweatband, 3.20 mm up from the sweatband's lower edge. Push the scratch awl from outside through each hole and on through the strip and the sweatband, pass one needle through from each side, and backstitch 3-4 holes to finish; 2513 mm of thread. (**Provisional**: method not sourced; verify on a Mock-up)
 
 ## Rules used
 

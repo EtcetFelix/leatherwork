@@ -18,7 +18,7 @@ def test_a_stacked_item_with_no_layer_order_is_warned_about_but_still_renders(
     tmp_path: Path,
 ) -> None:
     text = (ITEMS / "card-holder" / "design.yaml").read_text()
-    design = write_design(tmp_path, text.replace("layer_order: [back, middle, quick]\n", ""))
+    design = write_design(tmp_path, text.replace("layer_order: [quick, spine, front]\n", ""))
 
     checked = run_cli("check", design)
 
@@ -38,7 +38,7 @@ def test_a_piece_with_no_material_is_named_by_the_assembly_check(tmp_path: Path)
 
     [line] = [x for x in checked.out.splitlines() if " assembly: " in x]
     assert line.startswith("WARN [warning] assembly: ")
-    assert "Piece 'back' has no material; set its material" in line
+    assert "Piece 'quick' has no material; set its material" in line
 
 
 def test_a_wrapped_item_that_cannot_assemble_is_blocked(tmp_path: Path) -> None:

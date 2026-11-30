@@ -27,3 +27,6 @@ Generated from the Design by `leatherwork render`, which overwrites it: everythi
 |---|---|---|---|
 | 1. Print the Pattern | Its place in the order | Could it be done at this point, and did anything need doing first? | |
 | 3. Finish the hidden edges | Its place in the order | Could it be done at this point, and did anything need doing first? | |
+| 4. Glue the Seams | Stack the Pieces in their Layer Order, back to front: rear, spine, front. rear's grain side faces out at the back and every other Piece lies grain side to the front, so front is the front face. Lay each on the one behind it as the Pattern draws them in one frame. | Did the method work as written? Note what you changed. | |
+| 6. Punch the stitch holes | Punch from front's grain side, the front face, so the iron's cleaner entry holes show there. | Did the method work as written? Note what you changed. | |
+| 7. Saddle stitch | Sew from the front face (front), the side punched from. | Did the method work as written? Note what you changed. | |

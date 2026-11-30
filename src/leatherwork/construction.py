@@ -232,10 +232,32 @@ def _print_step() -> Step:
 
 def _cut_step(design: Design) -> Step:
     pieces = ", ".join(f"{piece.name} x{piece.quantity}" for piece in design.pieces)
+    other = {"right": "left", "left": "right"}
+    hands = (
+        [
+            f"The Pattern as drawn suits the {design.handed} hand. For the "
+            f"{other[design.handed]} hand, turn every Pattern Piece over from the way it is "
+            "laid here before tracing, so every Piece, and the Item, comes out mirrored; "
+            "everything else is unchanged."
+        ]
+        if design.handed
+        else []
+    )
+    order = design.layer_order
+    faces = (
+        [
+            f"Lay the Pattern face down for {order[0]}, whose grain side faces the back, so "
+            "the Piece still lies as the Pattern draws it; face up for the rest."
+        ]
+        if order
+        else []
+    )
     return Step(
         "Cut",
         (_ATKINSON,),
         (
+            *faces,
+            *hands,
             "Trace each Piece on the grain side with a scratch awl and cut along a steel "
             f"rule: {pieces}.",
         ),
@@ -445,7 +467,10 @@ def _glue_action(layout: SeamLayout, pocket_note: str) -> str:
                 f"{pocket_note}."
             )
         case "stacked":
-            return f"{seam}: glue {layout.offset:.2f} mm in from the edge{pocket_note}."
+            return (
+                f"{seam}: lay the edges flush, one on another, and glue {layout.offset:.2f} mm "
+                f"in from the edge{pocket_note}."
+            )
 
 
 def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
@@ -465,6 +490,18 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
 
     runs = stitch_runs(layouts)
     thread = _thread(layouts)
+    order = design.layer_order or []
+    front = order[-1] if order else None
+    stacking = (
+        [
+            f"Stack the Pieces in their Layer Order, back to front: {', '.join(order)}. "
+            f"{order[0]}'s grain side faces out at the back and every other Piece lies grain "
+            f"side to the front, so {front} is the front face. Lay each on the one behind it "
+            f"as the Pattern draws them in one frame.{_UNSOURCED}"
+        ]
+        if order
+        else []
+    )
     butts = ", ".join(layout.seam.name for layout in layouts if layout.seam.kind == "butt")
     pitch = layouts[0].pitch
     spi = 25.4 / pitch
@@ -489,6 +526,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
             "Rough up any grain to be glued. Spread a thin coat of contact cement on both "
             "surfaces, only between the edge and the Stitch Line; wait until tacky, then "
             "press together.",
+            *stacking,
             *(_glue_action(layout, pocket_note(layout)) for layout in layouts),
         ),
         ("Contact cement", "Glue spreader", "Roller or hammer", "Binder clips"),
@@ -510,6 +548,14 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         (
             "Punch through the glued layers with the iron held upright, starting at the "
             "corners and working outward; use the 2-prong on curves.",
+            *(
+                [
+                    f"Punch from {front}'s grain side, the front face, so the iron's cleaner "
+                    f"entry holes show there.{_UNSOURCED}"
+                ]
+                if front
+                else []
+            ),
             holes,
             *(
                 [
@@ -537,6 +583,11 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         (
             "Thread a needle on each end, cross both through every hole, backstitch 3-4 "
             "holes to finish, then hammer the stitches flat.",
+            *(
+                [f"Sew from the front face ({front}), the side punched from.{_UNSOURCED}"]
+                if front
+                else []
+            ),
             *(
                 [
                     f"Butt Seams ({butts}): baseball stitch across the join, from a hole on "
@@ -815,6 +866,7 @@ _TOP_HAT = "https://sites.google.com/site/leatherlearn/Home/tophat"
 _HATS_AND_VISORS = "https://leatherworker.net/forum/topic/7713-hats-and-visors"
 _SWEATBAND = "https://hatalk.com/project/preparing-a-leather-sweatband"
 _HAT_SHAPING = "https://americanhatmakers.com/pages/hat-shaping"
+_HAT_BAND = "https://leatherworker.net/forum/topic/122463-cowboy-hat-can-it-be-sewn-on-my-cobra-class-26/page/2"
 
 
 _UNSOURCED = " (**Provisional**: method not sourced; verify on a Mock-up)"
@@ -895,13 +947,12 @@ def _wrapped_steps(
     strip = BACKING_STRIP_WIDTH.value
     glue_tools = ("Contact cement", "Glue spreader", "Roller or hammer")
 
-    def backed_join(layout: SeamLayout, placing: str) -> tuple[str, ...]:
-        edges = _edges(layout)
+    def backed_join(layout: SeamLayout, placing: str, backing: str) -> tuple[str, ...]:
         return (
             placing,
-            f"Seam '{layout.seam.name}' ({edges}): spread contact cement on the edges and on a "
-            f"{strip:g} mm backing strip; butt the edges together and glue the backing strip "
-            "behind the join, flesh side to flesh side, centred on it.",
+            f"Seam '{layout.seam.name}' ({_edges(layout)}): spread contact cement on the edges "
+            f"and on the {strip:g} mm backing strip; {backing}",
+            f"Work from the grain side: the stitches cross the join there.{_UNSOURCED}",
             _baseball(run_of[layout.seam.name]),
             _TIE_OFF,
             "The backing strip has no holes: open each one through it with the scratch awl as "
@@ -978,6 +1029,8 @@ def _wrapped_steps(
                 backed_join(
                     wrap.ends,
                     f"Bend {wrap.piece} round, grain side out. The two ends marked {BACK} meet.",
+                    "butt the edges together and glue the backing strip behind the join, flesh "
+                    "side to flesh side, centred on it.",
                 ),
                 (*glue_tools, *sewing),
                 (BACKING_STRIP_WIDTH, *sewn),
@@ -994,12 +1047,17 @@ def _wrapped_steps(
                     (
                         f"Dampen {rim.piece}:{rim.edge} so it bends without creasing; keep "
                         f"{top.piece} dry and stiff.",
-                        f"With {wrap.piece} inside out (grain side in), set {top.piece} into it "
-                        f"grain to grain, {meeting(top.piece, wrap, rim)}, and sew Seam "
-                        f"'{layout.seam.name}' edge to edge.",
-                        "The Seam is not glued: hold its edges level with binder clips every "
-                        "few holes, ticks matched, and move them along as the stitching reaches "
-                        f"them.{_UNSOURCED}",
+                        f"Turn {wrap.piece} inside out, grain side in, before {top.piece} goes "
+                        f"in: the backing strip of Seam '{wrap.ends.seam.name}' is then outside.",
+                        f"Set {top.piece} into the top of {wrap.piece}, grain to grain, "
+                        f"{meeting(top.piece, wrap, rim)}: {rim.piece}:{rim.edge} and "
+                        f"{top.piece}:{top.edge} meet edge to edge at a right angle, "
+                        f"{top.piece} lying across {wrap.piece}'s top.",
+                        f"Seam '{layout.seam.name}' is not glued and has no backing strip: hold "
+                        "its edges together with binder clips every few holes, ticks matched, "
+                        f"and move them along as the stitching reaches them.{_UNSOURCED}",
+                        "Work from the flesh side, now facing you: the stitches cross the join "
+                        f"there and end up inside once it is turned.{_UNSOURCED}",
                         _baseball(run_of[layout.seam.name]),
                         _TIE_OFF,
                     ),
@@ -1036,7 +1094,14 @@ def _wrapped_steps(
                             wrap.base,
                             f"Lay {brim.piece} grain side up and stand {wrap.piece} in "
                             f"{brim.piece}:{brim.edge}, "
-                            f"{meeting(brim.piece, wrap, _own_side(wrap.base, wrap.piece))}.",
+                            f"{meeting(brim.piece, wrap, _own_side(wrap.base, wrap.piece))}: "
+                            f"{brim.piece}:{brim.edge} against {wrap.piece}'s grain face, "
+                            f"{wrap.piece}'s bottom edge level with {brim.piece}'s skived flesh "
+                            "side.",
+                            f"fold each length of backing strip lengthwise into an L, "
+                            f"{strip / 2:g} mm each way, and glue one half up {wrap.piece}'s "
+                            f"flesh side inside the crown and the other out under {brim.piece}'s "
+                            f"flesh side, the fold under the join.{_UNSOURCED}",
                         ),
                     ),
                     (*glue_tools, *sewing),
@@ -1063,12 +1128,16 @@ def _sweatband_step(band: Sweatband, thread: _Thread) -> Step:
             f"level with {row} and one end on Seam '{back}'. Work it round the inside and trim "
             f"the other end so the two ends butt on Seam '{back}'; they are not joined to each "
             f"other.{_UNSOURCED}",
-            f"Its holes are not punched flat. Saddle stitch it to {wrap.piece} through the "
-            f"{len(band.row.holes)} holes already on {row} ({band.row.spacing or 0:.2f} mm "
-            f"apart; Seam '{band.base.seam.name}' uses the same row), starting beside Seam "
-            f"'{back}' and working round: push the scratch awl from outside through each hole, "
-            "the backing strip and the sweatband, pass one needle through from each side, and "
-            f"backstitch 3-4 holes to finish; {band.thread:.0f} mm of thread.{_UNSOURCED}",
+            f"Its holes are not punched flat. It has no row of its own: it shares {row}'s "
+            f"{len(band.row.holes)} holes ({band.row.spacing or 0:.2f} mm apart) with Seam "
+            f"'{band.base.seam.name}', so each of those holes carries both threads.",
+            f"Saddle stitch it to {wrap.piece} through those holes, starting beside Seam "
+            f"'{back}' and working round, through three layers: {wrap.piece}, the backing "
+            "strip's upright half and the sweatband, "
+            f"{band.base.offset:.2f} mm up from the sweatband's lower edge. Push the scratch awl "
+            "from outside through each hole and on through the strip and the sweatband, pass "
+            "one needle through from each side, and backstitch 3-4 holes to finish; "
+            f"{band.thread:.0f} mm of thread.{_UNSOURCED}",
         ),
         ("Scratch awl", thread.needles, thread.description, "Scissors"),
         (
@@ -1130,6 +1199,10 @@ def supplies(design: Design) -> tuple[list[str], tuple[Rule, ...]]:
             f"{BACKING_STRIP_WIDTH.value:g} mm wide: {strips}"
         )
         rules += (BACKING_STRIP_THICKNESS, BACKING_STRIP_WIDTH)
+        lines.append(
+            "- Hat band: none; it is optional trim round the crown's base, covering the join to "
+            f"the brim ({_HAT_BAND}), and this Design has none."
+        )
     for band in sweatbands(design):
         lines.append(
             f"- Sweatband, {band.tannage} {band.weight_oz:g} oz, "
