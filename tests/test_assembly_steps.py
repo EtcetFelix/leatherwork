@@ -18,13 +18,6 @@ from tests.test_wrap import distance_to_loop, hat_scene, hats, length, pieces, t
 
 ITEMS = Path(__file__).parent.parent / "items"
 
-TOOLS_ONLY = ("Print", "Cut", "Transfer", "Skive", "Mark", "Punch", "Finish", "Oil", "Topcoat")
-"""How the titles of Build Sheet steps start that add no leather and move none into place:
-they mark, cut, punch, finish or oil Pieces where they lie (the animation's cutting and
-punching phases show those)."""
-TURNS = "Skive the Allowances"
-"""Starts like TOOLS_ONLY, but turns any fold-over Allowance under its Piece."""
-
 
 def steps_named(data: dict[str, Any], title: str) -> list[dict[str, Any]]:
     found = [step for step in data["steps"] if step["title"] == title]
@@ -47,23 +40,81 @@ ALLOWANCE_DESIGNS = [laid("lap"), laid("fold-over"), sandwiched()]
 @pytest.mark.parametrize(
     "text", [*ITEM_DESIGNS, hat(), *ALLOWANCE_DESIGNS], ids=lambda text: text[:40]
 )
-def test_every_build_sheet_step_that_adds_or_moves_leather_is_a_step_of_the_scene(
+def test_every_build_sheet_step_is_a_step_of_the_scene_that_shows_something(
     text: str, tmp_path: Path
 ) -> None:
     sheet = [title for title, _ in step_blocks(render_build_sheet(tmp_path, text))]
     data = hat_scene(text)
 
     shown = [(step["number"], step["title"]) for step in data["steps"]]
-    assert shown == sorted(shown, key=lambda s: s[0]), "in the Build Sheet's order"
-    for number, title in shown:
-        assert sheet[number - 1] == title
-    moving = [
-        (number, title)
-        for number, title in enumerate(sheet, start=1)
-        if title == TURNS or not title.startswith(TOOLS_ONLY)
+    assert list(dict.fromkeys(shown)) == list(enumerate(sheet, start=1))
+    for step in data["steps"]:
+        does = ("lays_out", "cuts", "punches", "lays", "bends", "threads", "folds", "works")
+        assert any(step[what] for what in does), step["title"]
+
+
+def test_a_step_that_works_pieces_where_they_lie_marks_the_edges_it_works(
+    tmp_path: Path,
+) -> None:
+    blocks = dict(step_blocks(render_build_sheet(tmp_path, hat())))
+    data = hat_scene(hat())
+    brim = pieces(data)["brim"]
+
+    [skive] = steps_named(data, "Skive brim:opening")
+    [[piece, [edge]]] = [(work["piece"], work["edges"]) for work in skive["works"]]
+    opening = to_world(brim["cutouts"][0], 0.0)
+    assert piece == "brim"
+    assert all(distance_to_loop([x, -y, 0.0], opening) < 0.01 for x, y in edge)
+    round_the_opening = [list(point) for point in [*opening, opening[0]]]
+    assert length([*edge, edge[0]]) == pytest.approx(length(round_the_opening), abs=0.5)
+
+    # Marks go on every Piece, so each is marked whole.
+    [transfer] = steps_named(data, "Transfer the Pattern's marks")
+    assert [(work["piece"], work["edges"]) for work in transfer["works"]] == [
+        ("brim", []),
+        ("band", []),
+        ("crown", []),
     ]
-    assert moving, sheet
-    assert [step for step in moving if step not in shown] == []
+
+    # The scene names the edges the Build Sheet's own step names.
+    [finish] = steps_named(data, "Finish the edges")
+    assert finish["note"] == "brim:rim"
+    assert "brim:rim: bevel" in blocks["Finish the edges"]
+    assert [work["piece"] for work in finish["works"]] == ["brim"]
+
+
+@pytest.mark.parametrize("item", ["card-holder", "card-holder-fresh"])
+def test_a_stacked_items_punch_step_counts_holes_as_its_build_sheet_does(item: str) -> None:
+    sheet = (ITEMS / item / "out" / "build-sheet.md").read_text()
+    data = hat_scene((ITEMS / item / "design.yaml").read_text())
+
+    [punch] = steps_named(data, "Punch the stitch holes")
+    stated = re.search(r": (\d+) holes in one run", dict(step_blocks(sheet))[punch["title"]])
+    assert stated is not None
+    assert punch["note"] == f"{stated[1]} stitch holes through the glued layers, 3 mm Pitch"
+
+
+def test_a_hats_punch_step_counts_holes_as_its_build_sheet_does(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    data = hat_scene(hat())
+
+    [punch] = steps_named(data, "Punch the stitch holes")
+    stated = re.search(r"(\d+) holes in all: (.+)\.", dict(step_blocks(sheet))[punch["title"]])
+    assert stated is not None
+    assert punch["note"] == f"{stated[1]} stitch holes: {stated[2]}, 3.85 mm Pitch"
+
+
+def test_the_pattern_is_laid_out_then_cut_as_the_build_sheets_first_two_steps() -> None:
+    data = hat_scene(hat())
+
+    first, second = data["steps"][:2]
+    assert (first["number"], first["title"], first["lays_out"]) == (1, "Print the Pattern", True)
+    assert (second["number"], second["title"], second["cuts"]) == (2, "Cut", True)
+    assert second["note"] == "brim, band, crown"
+    assert [step["title"] for step in data["steps"] if step["lays_out"] or step["cuts"]] == [
+        "Print the Pattern",
+        "Cut",
+    ]
 
 
 def test_a_stacked_item_is_laid_in_layer_order_then_stitched() -> None:
@@ -114,9 +165,8 @@ def test_the_hats_backing_strips_and_sweatband_are_the_build_sheets(tmp_path: Pa
 
     [fit] = steps_named(data, "Fit the sweatband")
     # It goes in from below, through the head opening, so that is where the step is seen from.
-    assert [step["seen_from"] for step in data["steps"]] == [
-        "below" if step is fit else "above" for step in data["steps"]
-    ]
+    assert fit["seen_from"] == "below"
+    assert "below" not in [step["seen_from"] for step in data["steps"] if step is not fit]
     offered, sweatband = track(fit, "bends", "band sweatband")["moments"]
     assert all(point[2] < brim["assembled"]["z"] for ruling in offered for point in ruling)
     assert all(length(ruling) == pytest.approx(44, abs=0.01) for ruling in sweatband)
@@ -133,6 +183,8 @@ def test_the_hats_crown_is_sewn_in_inside_out_then_turned_through_the_bottom_edg
     crown = pieces(data)["crown"]
 
     inside_out, set_in = steps_named(data, "Sew crown into band inside out")
+    # The crown top goes down inside the band, so setting it in is seen from overhead.
+    assert (inside_out["seen_from"], set_in["seen_from"]) == ("above", "overhead")
     bottom = track(inside_out, "bends", "band")["moments"][-1][0][0][2]
     # Inside out, the band hangs below its bottom edge and the crown top closes it there.
     assert all(

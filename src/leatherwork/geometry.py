@@ -278,10 +278,9 @@ ARC_STEP_MM = 1.0
 """Arcs are walked in steps of at most this when an outline is turned into a polygon."""
 
 
-def sampled(outline: Outline) -> list[Point]:
-    """The outline as a closed polygon, its start not repeated: corners rounded, arcs walked in
-    steps of at most ARC_STEP_MM."""
-    path = outline_path(outline)
+def walked(path: Path) -> list[Point]:
+    """The path as a line of points from its start to its end, arcs walked in steps of at
+    most ARC_STEP_MM."""
     points, current = [path.start], path.start
     for op in path.ops:
         if isinstance(op, ArcTo):
@@ -297,6 +296,13 @@ def sampled(outline: Outline) -> list[Point]:
             ]
         points.append(op.to)
         current = op.to
+    return points
+
+
+def sampled(outline: Outline) -> list[Point]:
+    """The outline as a closed polygon, its start not repeated: corners rounded, arcs walked in
+    steps of at most ARC_STEP_MM."""
+    points = walked(outline_path(outline))
     if math.dist(points[0], points[-1]) <= LENGTH_MM:
         points.pop()
     return points

@@ -476,7 +476,8 @@ def test_a_turning_allowance_keeps_its_lengths_and_passes_through_no_piece(
                     assert h <= -half + 1e-4, "inside its own Piece"
     # Flat under its Piece, on the other one's top face.
     bottom = piece["assembled"]["z"] + min(p[2] for ruling in moments[-1] for p in ruling) - half
-    assert bottom == pytest.approx(other["assembled"]["z"] + other["thickness"], abs=1e-4)
+    # Four heights, each written to 0.1 micron.
+    assert bottom == pytest.approx(other["assembled"]["z"] + other["thickness"], abs=2.5e-4)
 
 
 def sandwiched(order: str = "[under, tab, upper]", tab_x: float = 92.8) -> str:

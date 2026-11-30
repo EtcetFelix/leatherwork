@@ -1,14 +1,16 @@
 import json
+import math
 import re
 import struct
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from leatherwork.animate import AnimateError, animate_scene_file, render_frames
-from tests.hat import hat
-from tests.helpers import render_build_sheet, run_cli, step_blocks, write_design
+from tests.helpers import run_cli, step_blocks
 
 ITEMS = Path(__file__).parent.parent / "items"
 
@@ -86,90 +88,105 @@ def test_an_assembled_form_the_renderer_does_not_know_is_an_error(tmp_path: Path
         animate_scene_file(scene_file, tmp_path / "a.mp4", (320, 180), frame_step=40)
 
 
-def test_the_last_key_frames_show_the_finished_item_from_above_then_from_below(
-    tmp_path: Path,
+ALL_ITEMS = sorted(item.name for item in ITEMS.iterdir())
+HATS = [item for item in ALL_ITEMS if "hat" in item]
+
+Keys = Callable[[str], list[dict[str, Any]]]
+
+
+@pytest.fixture(scope="module")
+def key_frames(tmp_path_factory: pytest.TempPathFactory) -> Keys:
+    """Each Item's key frames, rendered small and once: every phase's caption and where the
+    camera stands (mm, the assembled Item's centre at x = y = 0, its bottom face at z = 0)."""
+    rendered: dict[str, list[dict[str, Any]]] = {}
+
+    def of(item: str) -> list[dict[str, Any]]:
+        if item not in rendered:
+            out = tmp_path_factory.mktemp(item)
+            scene_file = out / "scene.json"
+            assert run_cli("scene", ITEMS / item / "design.yaml", "-o", scene_file).code == 0
+            render_frames(scene_file, out, (160, 90), frame_step=5000)
+            rendered[item] = json.loads((out / "keys.json").read_text())
+            assert len(rendered[item]) == len(list(out.glob("key_*.png")))
+        return rendered[item]
+
+    return of
+
+
+def build_sheet(item: str) -> str:
+    return (ITEMS / item / "out" / "build-sheet.md").read_text()
+
+
+def key_named(keys: list[dict[str, Any]], words: str) -> dict[str, Any]:
+    [found] = [key for key in keys if words in key["caption"]]
+    return found
+
+
+@pytest.mark.parametrize("item", ALL_ITEMS)
+def test_every_build_sheet_step_has_a_phase_under_its_number_and_title(
+    item: str, key_frames: Keys
 ) -> None:
-    scene_file = tmp_path / "scene.json"
-    design = ITEMS / "card-holder-fresh" / "design.yaml"
-    assert run_cli("scene", design, "-o", scene_file).code == 0
-    top = max(
-        p["assembled"]["z"] + p["thickness"] for p in json.loads(scene_file.read_text())["pieces"]
-    )
+    titles = [title for title, _ in step_blocks(build_sheet(item))]
 
-    render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
+    captions = [key["caption"] for key in key_frames(item)]
 
-    keys = json.loads((tmp_path / "keys.json").read_text())
-    assert len(keys) == len(list(tmp_path.glob("key_*.png")))
-    finished, back = keys[-2], keys[-1]
-    assert "Finished" in finished["caption"]
-    assert finished["camera"][2] > top
-    assert "back" in back["caption"]
-    assert back["camera"][2] < 0
+    named = [re.match(r"Build Sheet step (\d+): ([^\n]+)", caption) for caption in captions]
+    shown = [(int(m[1]), m[2]) for m in named if m]
+    assert list(dict.fromkeys(shown)) == list(enumerate(titles, start=1))
+    # Then the contents go in, and the finished Item is shown.
+    after = [caption for caption, m in zip(captions, named, strict=True) if not m]
+    assert captions[-len(after) :] == after
 
 
-def test_a_hat_animates_the_build_sheets_steps_in_its_order_under_its_numbers(
-    tmp_path: Path,
-) -> None:
-    scene_file = tmp_path / "scene.json"
-    assert run_cli("scene", write_design(tmp_path, hat()), "-o", scene_file).code == 0
+@pytest.mark.parametrize("item", ALL_ITEMS)
+def test_every_number_in_a_caption_is_on_the_build_sheet(item: str, key_frames: Keys) -> None:
+    number = r"\d+(?:\.\d+)?"
+    stated = set(re.findall(number, build_sheet(item)))
 
-    render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
+    for key in key_frames(item):
+        for found in re.findall(number, key["caption"]):
+            assert found in stated, key["caption"]
 
-    keys = json.loads((tmp_path / "keys.json").read_text())
-    captions = [k["caption"] for k in keys]
-    in_build_sheet_order(captions, render_build_sheet(tmp_path, hat()))
-    assert "Cut out brim, band, crown" in captions[1]
-    assert captions[2].endswith("\n610 stitch holes (3.85 mm Pitch)")
-    assert captions[3:-2] == [
-        "Build Sheet step 8: Close band into a ring",
-        "Build Sheet step 8: Close band into a ring\n"
-        "a backing strip glued behind Seam 'back', then stitched",
-        "Build Sheet step 9: Sew crown into band inside out\nband turned inside out, grain side in",
-        "Build Sheet step 9: Sew crown into band inside out\n"
-        "crown set into band grain to grain, then stitched",
-        "Build Sheet step 10: Turn band right side out",
-        "Build Sheet step 11: Join band to brim\nbrim laid grain side up",
-        "Build Sheet step 11: Join band to brim\n"
-        "band stood in brim, backed with a strip, then stitched",
-        "Build Sheet step 12: Wet-form brim\nbrim is cut and worn flat; forming only sets it flat",
-        "Build Sheet step 14: Fit the sweatband",
-    ]
-    # The build is watched from between the back Seam and the front: the test hat's band ends
-    # meet on +x (the opening's start point), so the camera stands on that side, to the front.
-    # The sweatband goes in from below, so that step is watched from under the brim.
-    for key in keys[3:-2]:
+
+@pytest.mark.parametrize("item", HATS)
+def test_a_hats_build_is_watched_from_where_each_step_shows(item: str, key_frames: Keys) -> None:
+    keys = key_frames(item)
+    first = keys.index(key_named(keys, "Close band into a ring\n"))
+    last = keys.index(key_named(keys, "Fit the sweatband"))
+
+    for key in keys[first : last + 1]:
         x, y, z = key["camera"]
+        # The band's ends meet on +x (where the opening's outline starts), so the build is
+        # watched from that side, to the front.
         assert x > 0
         assert y < 0
-        assert (z < 0) == ("sweatband" in key["caption"])
+        # The sweatband goes in from below; the crown top goes down inside the band, so it
+        # is seen from overhead; the rest from above and to one side.
+        caption = key["caption"]
+        if "sweatband" in caption:
+            assert z < 0
+        elif "set into band" in caption:
+            assert z > 3 * math.hypot(x, y)
+        else:
+            assert 0 < z < math.hypot(x, y)
 
 
-def in_build_sheet_order(captions: list[str], sheet: str) -> None:
-    """Every phase that names a Build Sheet step names it rightly, in the Build Sheet's order,
-    and the stitch holes are punched in the phase of the step that punches them."""
-    titles = [title for title, _ in step_blocks(sheet)]
-    named = [re.match(r"Build Sheet step (\d+): ([^\n]+)", c) for c in captions]
-    numbers = [int(m[1]) for m in named if m]
-    assert numbers == sorted(numbers), captions
-    for m in filter(None, named):
-        assert titles[int(m[1]) - 1] == m[2]
-    punch = titles.index("Punch the stitch holes") + 1
-    [punching] = [c for c in captions if "stitch holes" in c]
-    assert punching.startswith(f"Build Sheet step {punch}: Punch the stitch holes\n")
+def test_each_pocket_is_loaded_in_its_own_phase(key_frames: Keys) -> None:
+    captions = [key["caption"] for key in key_frames("card-holder")]
+
+    loading = [caption for caption in captions if caption.startswith("Load")]
+    assert loading == ["Load Pocket 'main': 4 cards", "Load Pocket 'quick slot': 2 cards"]
 
 
-def test_a_card_holder_animates_gluing_then_punching_then_stitching(tmp_path: Path) -> None:
-    scene_file = tmp_path / "scene.json"
-    design = ITEMS / "card-holder" / "design.yaml"
-    assert run_cli("scene", design, "-o", scene_file).code == 0
+@pytest.mark.parametrize("item", ALL_ITEMS)
+def test_the_finished_item_is_shown_from_the_side_from_overhead_and_from_below(
+    item: str, key_frames: Keys
+) -> None:
+    finished, above, back = key_frames(item)[-3:]
 
-    render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
-
-    captions = [k["caption"] for k in json.loads((tmp_path / "keys.json").read_text())]
-    in_build_sheet_order(captions, render_build_sheet(tmp_path, design.read_text()))
-    assert captions[2:5] == [
-        "Build Sheet step 4: Glue the Seams",
-        "Build Sheet step 6: Punch the stitch holes\n171 stitch holes (3 mm Pitch)",
-        "Build Sheet step 7: Saddle stitch",
-    ]
-    assert "Load the cards" in captions[5]
+    assert finished["caption"].startswith("Finished: ")
+    assert 0 < finished["camera"][2] < math.hypot(*finished["camera"][:2])
+    assert above["caption"].startswith("Seen from above: ")
+    assert above["camera"][2] > 50 * math.hypot(*above["camera"][:2])
+    assert back["caption"].startswith("Turned over: the back of the ")
+    assert back["camera"][2] < 0

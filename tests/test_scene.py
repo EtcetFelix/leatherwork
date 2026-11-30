@@ -217,3 +217,15 @@ def test_scene_needs_a_layer_order(tmp_path: Path) -> None:
     assert result.code == 2
     assert "layer_order" in result.err
     assert not (tmp_path / "s.json").exists()
+
+
+@pytest.mark.parametrize("item", CARD_HOLDERS)
+def test_each_pockets_cards_are_drawn_in_that_pockets_own_colour(item: str, tmp_path: Path) -> None:
+    data = scene(tmp_path, ITEMS / item / "design.yaml")
+
+    colours: dict[str, set[tuple[float, ...]]] = {}
+    for card in data["contents"]:
+        colours.setdefault(card["pocket"], set()).add(tuple(card["colour"]))
+    assert sorted(colours) == ["main", "quick slot"]
+    assert all(len(found) == 1 for found in colours.values())
+    assert colours["main"] != colours["quick slot"]

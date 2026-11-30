@@ -23,14 +23,9 @@ from mathutils import Matrix, Vector
 S = 0.1
 """Blender units per mm: 1 unit = 10 mm keeps camera distances in a comfortable range."""
 HOLE_RADIUS_MM = 0.55
-CARD_COLOURS = [
-    (0.85, 0.85, 0.9),
-    (0.15, 0.15, 0.17),
-    (0.1, 0.45, 0.25),
-    (0.75, 0.55, 0.1),
-    (0.6, 0.08, 0.1),
-    (0.05, 0.2, 0.55),
-]
+MARK_COLOUR = (1.0, 0.62, 0.1)
+"""What a step works where it lies is lit in this colour while the step is on screen."""
+MARK_GLOW = 0.6
 CONTENT_NOUNS = {"id-1-card": ("card", "cards")}
 FORMS = ("flat", "wrap")
 """Assembled forms animate renders. A form not listed here is an error, never skipped."""
@@ -180,6 +175,16 @@ def draw_on(curve, first, last):
     key(curve.data, "bevel_factor_end", last, 1.0)
 
 
+def glow(mat, first, last):
+    """Light `mat` up in the mark colour from frame `first` to `last`."""
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Emission Color"].default_value = (*MARK_COLOUR, 1)
+    strength = bsdf.inputs["Emission Strength"]
+    for frame, value in ((first, 0.0), (first + 6, MARK_GLOW), (last, MARK_GLOW), (last + 1, 0.0)):
+        strength.default_value = value
+        strength.keyframe_insert("default_value", frame=frame)
+
+
 class Timeline:
     """Phases in order, each a caption over a frame range."""
 
@@ -247,7 +252,6 @@ def main():
     steps = scene_data["steps"]
     supplies = {supply["name"]: supply for supply in scene_data["supplies"]}
     contents = scene_data["contents"]
-    n_holes = sum(len(p["holes"]) for p in pieces)
     wrapped = {p["name"] for p in pieces if p["assembled"]["form"] == "wrap"}
 
     # Frames: the assembled Item's centre is the world origin; the hide is centred under it.
@@ -282,40 +286,43 @@ def main():
         dx, dy = piece["hide_offset"]
         return Vector(((dx - page_cx + cx) * S, -(dy - page_cy + cy) * S, 0.0))
 
-    # Timeline, sized by what the scene holds; phases the Item doesn't need are left out.
+    # Timeline: each of the scene's steps is a phase, then the contents and the finished Item.
     t = Timeline()
-    names = ", ".join(p["name"] for p in pieces)
-    t_layout = t.add(f"Pattern laid out on the hide: {plural(len(pieces), 'Piece', 'Pieces')}", 45)
     cut_each = 20
-    t_cut = t.add(f"Cut out {names}", cut_each * len(pieces) + 30)
-    # The holes are punched in the phase of the Build Sheet step that punches them.
-    t_punch = None
+    t_layout = t_cut = t_punch = None
     seen = {kind: set() for kind in TRACKS}
     plans = []
     for shown in steps:
         planned = plan(shown, seen, wrapped)
-        note = f"\n{shown['note']}" if shown["note"] else ""
+        if shown["lays_out"]:
+            planned["frames"] = 45
+        if shown["cuts"]:
+            planned["frames"] = cut_each * len(pieces) + 30
         if shown["punches"]:
-            note = (
-                f"\n{plural(n_holes, 'stitch hole', 'stitch holes')}"
-                f" ({scene_data['pitch']:g} mm Pitch)"
-            )
             planned["frames"] = max(planned["frames"], 50)
+        note = f"\n{shown['note']}" if shown["note"] else ""
         planned["start"] = t.add(
             f"Build Sheet step {shown['number']}: {shown['title']}{note}", planned["frames"]
         )
+        if shown["lays_out"]:
+            t_layout = planned["start"]
+        if shown["cuts"]:
+            t_cut = planned["start"]
         if shown["punches"]:
             t_punch = planned["start"]
         plans.append(planned)
-    t_contents = None
-    if contents:
-        counts = {}
-        for c in contents:
-            counts[c["pocket"]] = counts.get(c["pocket"], 0) + 1
-        noun = CONTENT_NOUNS[contents[0]["type"]][1]
-        loaded = ", ".join(f"{pocket} {n}" for pocket, n in counts.items())
-        t_contents = t.add(f"Load the {noun}: {loaded}", 8 * len(contents) + 25)
+    # Each Pocket is loaded in its own phase, so which cards sit where can be seen.
+    loads = {}
+    for pocket in dict.fromkeys(c["pocket"] for c in contents):
+        cards = [c for c in contents if c["pocket"] == pocket]
+        loads[pocket] = t.add(
+            f"Load Pocket '{pocket}': {plural(len(cards), *CONTENT_NOUNS[cards[0]['type']])}",
+            8 * len(cards) + 30,
+        )
+    t_contents = min(loads.values(), default=None)
     t_finish = t.add(f"Finished: {scene_data['name']}", 60)
+    # Straight down, the Item's outline reads as the Pattern draws it.
+    t_above = t.add(f"Seen from above: {scene_data['name']}", 50)
     # A feature can sit on any face (a thumb window in the rear layer), so the camera ends under it.
     t_back = t.add(f"Turned over: the back of the {scene_data['name']}", 60)
 
@@ -328,6 +335,7 @@ def main():
     chalk = material("chalk", (0.95, 0.95, 0.9), bump=False, emit=(0.9, 0.9, 0.85))
     hole_mat = material("hole", (0.02, 0.015, 0.01), bump=False)
     thread_mat = material("thread", (0.92, 0.88, 0.75), rough=0.4, bump=False)
+    mark_mat = material("mark", MARK_COLOUR, bump=False, emit=MARK_COLOUR)
     steel = material("steel", (0.8, 0.8, 0.82), rough=0.2, bump=False, metallic=1.0)
 
     # The hide: the Pattern's page with a ragged margin, under the Pieces.
@@ -362,6 +370,9 @@ def main():
             as_cut.setdefault(bend["name"], bend)
     moving = {}
     """Per Piece or supply in the build: its object. Per wrapped Piece's holes: theirs."""
+    leathers = {}
+    bases = {}
+    """Per Piece: its material, and how high its bottom face is in its own mesh, in mm."""
     for i, piece in enumerate(pieces):
         thick = piece["thickness"]
         loops = [piece["outline"], *piece["cutouts"]]
@@ -385,6 +396,7 @@ def main():
                 leather,
             )
         moving[piece["name"]] = obj
+        leathers[piece["name"]], bases[piece["name"]] = leather, base
         # A turned Allowance is part of its Piece: it moves with it, in its own frame.
         for allowance in piece["allowances"]:
             strip = band(allowance["name"], local(allowance["rulings"]), thick, leather)
@@ -453,6 +465,24 @@ def main():
         f1 = f0 + planned["motion"]
         f2 = f1 + planned["added"]
         fresh = planned["fresh"]
+        last = planned["start"] + planned["frames"] - 1
+
+        # What the step works where it lies: its edges drawn on the Piece, or the Piece lit.
+        for work in shown["works"]:
+            high = bases[work["piece"]] + next(
+                p["thickness"] for p in pieces if p["name"] == work["piece"]
+            )
+            for edge in work["edges"]:
+                line = polyline(
+                    f"{work['piece']} mark",
+                    [tuple(design(x, y, high + 0.15)) for x, y in edge],
+                    0.7,
+                    mark_mat,
+                )
+                line.parent = moving[work["piece"]]
+                shown_between(line, planned["start"], last)
+            if not work["edges"]:
+                glow(leathers[work["piece"]], planned["start"], last)
 
         for bend in shown["bends"]:
             name, moments, holes = bend["name"], bend["moments"], bend["holes"]
@@ -525,12 +555,13 @@ def main():
             tops[lay["piece"]] = lay["z"][-1] * S
         peaks.append(max(tops.values(), default=0.0))
 
+    loaded = dict.fromkeys(loads, 0)
     for c, content in enumerate(contents):
         bpy.ops.mesh.primitive_cube_add(size=1)
         card = bpy.context.active_object
         card.name = f"{content['pocket']} {c}"
         card.data.materials.append(
-            material(card.name, CARD_COLOURS[c % len(CARD_COLOURS)], rough=0.3, bump=False)
+            material(card.name, tuple(content["colour"]), rough=0.3, bump=False)
         )
         across, inward = Vector(content["across"]), Vector(content["inward"])
         normal = across.cross(inward)
@@ -539,7 +570,8 @@ def main():
         card.rotation_euler = basis.to_euler()
         card.scale = (sx * S, sy * S, sz * 0.92 * S)
         final = world(content["centre"])
-        f = t_contents + 8 * c
+        f = loads[content["pocket"]] + 8 * loaded[content["pocket"]]
+        loaded[content["pocket"]] += 1
         key(card, "location", f, final - inward * (sy + 20) * S)
         key(card, "location", f + 14, final)
         shown_between(card, f, t.end)
@@ -564,8 +596,15 @@ def main():
         )
         * S
     )
-    t_build = plans[0]["start"] if plans else t_contents or t_finish
+    # The build starts with the first step that brings a Piece off the hide.
+    building = [
+        p["start"] for shown, p in zip(steps, plans, strict=True) if shown["lays"] or shown["bends"]
+    ]
+    t_build = building[0] if building else t_contents or t_finish
     settled = t_contents or t_finish
+    views = {"above": (14, 9), "overhead": (3, 19), "below": (8, -14)}
+    """Where a step is seen from: how far out from the Item and how high, in sevenths of
+    its size."""
     ends = [p["assembled"]["bent"][0] for p in pieces if p["name"] in wrapped]
     if ends:
         # A wrapped Piece's ends meet on one side of the Item (a hat's back Seam): the build
@@ -580,8 +619,9 @@ def main():
         )
         build = []
         for shown, planned, peak in zip(steps, plans, peaks, strict=True):
-            # From below, close under the Item to see up inside it.
-            out, up = (8, -14) if shown["seen_from"] == "below" else (14, 9)
+            if planned["start"] < t_build:
+                continue
+            out, up = views[shown["seen_from"]]
             view = ((out * k * side.x, out * k * side.y, up * k), (0, 0, 0.75 * peak))
             first = max(planned["start"] + max(planned["flight"], 15), t_build + 40)
             build += [(first, view), (max(first, planned["start"] + planned["frames"] - 1), view)]
@@ -595,12 +635,18 @@ def main():
                 ((7 * k, -11 * k, 9 * k), (0, 0.3 * k, top / 2)),
             ),
         ]
+    if not building:
+        build = []
+    finished = ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))
+    overhead = ((0, -0.02 * k, top + 2.4 * size), (0, 0, top / 2))
     shots = [
         (1, over),
         (t_build, over),
         *build,
-        (settled, ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))),
-        (t_back - 1, ((-10 * k, -7 * k, 8 * k), (0, 0.5 * k, top / 2))),
+        (settled, finished),
+        (t_above - 1, finished),
+        (t_above + 25, overhead),
+        (t_back - 1, overhead),
         (t_back + 25, ((-14 * k, -10 * k, top / 2), (0, 0.5 * k, top / 2))),
         (t.end - 15, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),
         (t.end, ((-9 * k, -7 * k, -9 * k), (0, 0.5 * k, top / 2))),
@@ -622,19 +668,23 @@ def main():
 
     sun = link(bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")))
     sun.data.energy = 3.5
-    sun.rotation_euler = (0.6, 0.2, 0.5)
+    sun.data.angle = math.radians(12)
+    sun.rotation_euler = (0.35, 0.15, 0.5)
+    # The area lights stand off in proportion to the Item, so a hat is lit as a card holder is
+    # and the shadow its crown casts on its brim is filled in, not black.
+    far = size / 10
     fill = link(bpy.data.objects.new("fill", bpy.data.lights.new("fill", "AREA")))
-    fill.data.energy = 4000
-    fill.data.size = 30
-    fill.location = (-15, -10, 25)
+    fill.data.energy = 4000 * far**2
+    fill.data.size = 30 * far
+    fill.location = Vector((-15, -10, 25)) * far
     fill.constraints.new("TRACK_TO").target = target
     under = link(bpy.data.objects.new("under", bpy.data.lights.new("under", "AREA")))
-    under.data.energy = 4000
-    under.data.size = 30
-    under.location = (10, -10, -25)
+    under.data.energy = 4000 * far**2
+    under.data.size = 30 * far
+    under.location = Vector((10, -10, -25)) * far
     under.constraints.new("TRACK_TO").target = target
-    key(fill, "location", t_back, Vector((-15, -10, 25)))
-    key(fill, "location", t.end - 15, Vector((-15, -10, -25)))
+    key(fill, "location", t_back, Vector((-15, -10, 25)) * far)
+    key(fill, "location", t.end - 15, Vector((-15, -10, -25)) * far)
     scene.world = scene.world or bpy.data.worlds.new("world")
     if hasattr(scene.world, "use_nodes"):
         scene.world.use_nodes = True

@@ -6,7 +6,7 @@ needs it, and its tools are the tool kit.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from leatherwork.design import Design, Piece, Pocket, Tannage
 from leatherwork.geometry import covers, edge_path, path_length, point_along
@@ -57,18 +57,44 @@ _IDENTITY_CHROME = (
 
 
 @dataclass(frozen=True)
+class Print:
+    """The Pattern is printed and laid out on the leather."""
+
+
+@dataclass(frozen=True)
+class Cut:
+    """Every Piece is cut out."""
+
+
+@dataclass(frozen=True)
+class Work:
+    """Pieces are worked where they lie (marked, skived, finished, oiled): the whole of each of
+    `pieces`, and each of `edges`, written `piece:edge` as the Build Sheet writes them."""
+
+    pieces: tuple[str, ...] = ()
+    edges: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Stack:
     """Every Piece is laid in its Layer Order."""
 
 
 @dataclass(frozen=True)
 class Fold:
-    """Every fold-over Allowance is turned at its Stitch Line, under its own Piece."""
+    """The Allowances along `edges` (written `piece:edge`) are skived, and every fold-over one
+    is turned at its Stitch Line, under its own Piece."""
+
+    edges: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class Punch:
-    """Every stitch hole is punched where the Pieces lie."""
+    """Every stitch hole is punched where the Pieces lie. `holes`: how many, as the step states
+    them and the maker counts them: for each Piece punched on its own, by name, or for each
+    stitching run punched through the glued layers, unnamed."""
+
+    holes: tuple[tuple[str | None, int], ...]
 
 
 @dataclass(frozen=True)
@@ -128,10 +154,9 @@ class Line:
     band: "Sweatband"
 
 
-Act = Stack | Fold | Punch | Sew | Close | SewIn | Turn | Stand | Form | Line
-"""What a step does to the leather: adds some, moves Pieces into place, or punches the stitch
-holes. The scene shows each (`leatherwork.scene`), so the animation is the build the Build Sheet
-describes, in its order."""
+Act = Print | Cut | Work | Stack | Fold | Punch | Sew | Close | SewIn | Turn | Stand | Form | Line
+"""What a step does to the leather. The scene shows each (`leatherwork.scene`), so the animation
+is the build the Build Sheet describes, step for step, in its order."""
 
 
 @dataclass(frozen=True)
@@ -143,9 +168,8 @@ class Step:
     tools: tuple[str, ...]
     rules: tuple[Rule, ...] = ()
     """Rules the step applies, for the Build Sheet to cite or flag."""
-    shows: Act | None = None
-    """What the step does to the leather; None when it adds none, moves none into place and
-    punches none (it marks, cuts or finishes Pieces where they lie)."""
+    shows: Act = field(kw_only=True)
+    """What the step does to the leather, for the animation to show."""
 
 
 def _cited(*rules: Rule) -> tuple[str, ...]:
@@ -232,6 +256,7 @@ def _print_step() -> Step:
             "Tape the sheets together at the blue alignment crosses.",
         ),
         ("Printer", "Steel rule"),
+        shows=Print(),
     )
 
 
@@ -245,6 +270,7 @@ def _cut_step(design: Design) -> Step:
             f"rule: {pieces}.",
         ),
         ("Scratch awl", "Utility or round knife", "Steel rule", "Cutting mat"),
+        shows=Cut(),
     )
 
 
@@ -339,7 +365,10 @@ def _hidden_edges_step(design: Design) -> Step | None:
             f"{'they are' if many else 'it is'} hard to reach."
         )
         tools += finish.tools
-    return Step("Finish the hidden edges", (), tuple(actions), tuple(tools))
+    edges = tuple(edge for found in hidden for edge in found.edges)
+    return Step(
+        "Finish the hidden edges", (), tuple(actions), tuple(tools), shows=Work(edges=edges)
+    )
 
 
 def shared_holes_note(layouts: list[SeamLayout]) -> str | None:
@@ -355,10 +384,14 @@ def shared_holes_note(layouts: list[SeamLayout]) -> str | None:
     )
 
 
+def _holes_per_piece(design: Design) -> list[tuple[str, int]]:
+    holes = holes_by_piece(design)
+    return [(piece.name, len(holes[piece.name])) for piece in design.pieces if piece.name in holes]
+
+
 def _punch_totals(design: Design, layouts: list[SeamLayout]) -> list[str]:
     """Every hole to punch, by Piece: the count the scene and animation show."""
-    holes = holes_by_piece(design)
-    each = [(piece.name, len(holes[piece.name])) for piece in design.pieces if piece.name in holes]
+    each = _holes_per_piece(design)
     note = shared_holes_note(layouts)
     return [
         f"{sum(n for _, n in each)} holes in all: {', '.join(f'{name} {n}' for name, n in each)}.",
@@ -422,7 +455,7 @@ def _allowance_step(layouts: list[SeamLayout]) -> Step | None:
         tuple(action for layout in turning for action in _allowance_actions(layout)),
         ("Skiving knife or safety skiver", *(("Sponge",) if folds else ())),
         rules,
-        Fold(),
+        shows=Fold(tuple(_side_names(turning))),
     )
 
 
@@ -499,7 +532,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         ),
         ("Contact cement", "Glue spreader", "Roller or hammer", "Binder clips"),
         (BACKING_STRIP_WIDTH,) if butts else (),
-        Stack(),
+        shows=Stack(),
     )
     mark = Step(
         "Mark the Stitch Lines",
@@ -509,6 +542,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
             for layout in layouts
         ),
         ("Stitch groover", "Wing dividers"),
+        shows=Work(edges=tuple(_side_names(layouts))),
     )
     punch = Step(
         "Punch the stitch holes",
@@ -535,7 +569,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         ),
         (iron, "Mallet", "Poundo board"),
         (HOLE_PER_THREAD,),
-        Punch(),
+        shows=Punch(tuple((None, run.holes) for run in runs)),
     )
     stitch = Step(
         "Saddle stitch",
@@ -560,7 +594,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         ),
         (thread.needles, thread.description, "Stitching pony or clamp", "Scissors"),
         (THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN, *thread.rules),
-        Sew(),
+        shows=Sew(),
     )
     wraps = _wraps(design, layouts)
     if wraps:
@@ -666,6 +700,7 @@ def _wrapped_edges_step(design: Design, wraps: list[_Wrap]) -> Step:
             ),
         ),
         tuple(tool for finish, _ in ordered for tool in finish.tools),
+        shows=Work(edges=tuple(edge for _, edges in ordered for edge in edges)),
     )
 
 
@@ -689,6 +724,7 @@ def _edges_step(design: Design, wraps: list[_Wrap]) -> Step:
         tuple(finish.source for finish, _ in ordered),
         tuple(actions),
         tuple(tool for finish, _ in ordered for tool in finish.tools),
+        shows=Work(pieces=tuple(piece.name for piece in design.pieces)),
     )
 
 
@@ -812,6 +848,7 @@ def _finish_step(design: Design) -> Step | None:
             {"oil": "Neatsfoot oil and sponge", "topcoat": "Resolene and dauber"}[f]
             for f in design.finish
         ),
+        shows=Work(pieces=tuple(piece.name for piece in design.pieces)),
     )
 
 
@@ -871,6 +908,7 @@ def _inside_edges_step(design: Design, wrap: _Wrap) -> Step | None:
             for finish, found in finishes.items()
         ),
         tuple(tool for finish in finishes for tool in finish.tools),
+        shows=Work(edges=tuple(edges)),
     )
 
 
@@ -940,6 +978,7 @@ def _wrapped_steps(
                 "holes, one on each side.",
             ),
             ("Scratch awl", "Masking tape"),
+            shows=Work(pieces=tuple(piece.name for piece in design.pieces)),
         )
     ]
     for wrap in wraps:
@@ -956,6 +995,7 @@ def _wrapped_steps(
                     ),
                     ("Skiving knife or safety skiver",),
                     (SKIVE_WIDTH,),
+                    shows=Work(edges=(f"{brim.piece}:{brim.edge}",)),
                 )
             )
     steps += [
@@ -972,7 +1012,7 @@ def _wrapped_steps(
             ),
             kit,
             (HOLE_PER_THREAD,),
-            Punch(),
+            shows=Punch(tuple(_holes_per_piece(design))),
         ),
     ]
     steps += [step for wrap in wraps if (step := _inside_edges_step(design, wrap))]
@@ -987,7 +1027,7 @@ def _wrapped_steps(
                 ),
                 (*glue_tools, *sewing),
                 (BACKING_STRIP_WIDTH, *sewn),
-                Close(wrap.piece, wrap.ends.seam.name, strip),
+                shows=Close(wrap.piece, wrap.ends.seam.name, strip),
             )
         )
         for layout in wrap.carried:
@@ -1011,7 +1051,7 @@ def _wrapped_steps(
                     ),
                     ("Binder clips", *sewing),
                     sewn,
-                    SewIn(top.piece, wrap.piece, layout.seam.name),
+                    shows=SewIn(top.piece, wrap.piece, layout.seam.name),
                 )
             )
         if wrap.carried:
@@ -1047,7 +1087,7 @@ def _wrapped_steps(
                     ),
                     (*glue_tools, *sewing),
                     (BACKING_STRIP_WIDTH, BACKING_STRIP_LENGTH, *sewn),
-                    Stand(wrap.piece, brim.piece, wrap.base.seam.name, strip),
+                    shows=Stand(wrap.piece, brim.piece, wrap.base.seam.name, strip),
                 )
             )
     return steps
@@ -1085,7 +1125,7 @@ def _sweatband_step(band: Sweatband, thread: _Thread) -> Step:
             THREAD_TAIL_PER_RUN,
             *thread.rules,
         ),
-        Line(band),
+        shows=Line(band),
     )
 
 
@@ -1115,7 +1155,7 @@ def _forming_steps(wraps: list[_Wrap]) -> list[Step]:
                 ),
                 ("Basin of hot water", "Flat board", "Cloth and weights"),
                 (BRIM_CURL, BRIM_DRYING_DAYS),
-                Form(brim, BRIM_CURL.value),
+                shows=Form(brim, BRIM_CURL.value),
             )
         )
     return steps
