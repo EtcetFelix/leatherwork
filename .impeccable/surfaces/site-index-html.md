@@ -7,7 +7,7 @@ related_targets: ["site/src/pages/index.astro","site/src/pages/guide.astro"]
 
 # Surface: Leatherwork marketing site and guide
 
-Scope: `site/` (Astro). Landing page `/` is Persuade; `/guide` is Read. Audience: hobby leatherworkers, many new to Claude Code. Primary action: follow the guide to a printed Pattern. Proof: one Brief, two original card holders (View A shouldered, View B push-out), their real Pattern sheets and Build Sheet figures, the seven Checks; animation supports. Avoid terminal/dev-tool looks, AI hype, generic SaaS.
+Scope: `site/` (Astro). Landing page `/` is Persuade; `/guide` is Read. Audience: hobby leatherworkers, many new to Claude Code. Primary action: follow the guide to a printed Pattern. Proof: one Brief, two original card holders (View A shouldered, View B push-out), their real Pattern sheets and Build Sheet figures, every Check's measured result in a ruled chart, and the original wide-brim hat with its Pattern and assembly animation. Figures, Check results, command lists, line art and Pattern copies are generated from the engine and the Items by `site/scripts/site_facts.py` (guarded by `tests/test_site_facts.py`); never hand-copy them. Avoid terminal/dev-tool looks, AI hype, generic SaaS.
 
 ## Direction contract
 
