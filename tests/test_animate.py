@@ -175,7 +175,8 @@ def test_each_pocket_is_loaded_in_its_own_phase(key_frames: Keys) -> None:
     captions = [key["caption"] for key in key_frames("card-holder")]
 
     loading = [caption for caption in captions if caption.startswith("Load")]
-    assert loading == ["Load Pocket 'main': 4 cards", "Load Pocket 'quick slot': 2 cards"]
+    # Lowest first: the quick slot lies under the main Pocket.
+    assert loading == ["Load Pocket 'quick slot': 2 cards", "Load Pocket 'main': 4 cards"]
 
 
 @pytest.mark.parametrize("item", ALL_ITEMS)

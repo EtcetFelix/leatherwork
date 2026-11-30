@@ -32,6 +32,7 @@ from leatherwork.construction import (
 )
 from leatherwork.design import Design, EdgeRef, Material, Piece, Point, Seam, Tannage
 from leatherwork.geometry import (
+    ARC_STEP_MM,
     Path,
     direction_along,
     distance_to_path,
@@ -128,10 +129,24 @@ class Hide(_Model):
 
 
 class Flat(_Model):
-    """Lies flat: Design point (x, y) spans world (x, -y, z) up to (x, -y, z + thickness)."""
+    """Lies flat: Design point (x, y) spans world (x, -y, z) up to (x, -y, z + thickness). Over
+    full Pockets its middle has risen to that height while its stitched edges stay where they
+    were glued, `swell` lower."""
 
     form: Literal["flat"] = "flat"
     z: float = Field(description="Height of the Piece's bottom face in mm.")
+    swell: float = Field(
+        description="How far full Pockets under the Piece have lifted its middle to `z`."
+    )
+    rim: list[Point] = Field(
+        description="The first loop of the Piece's `body` again, in points at most 1 mm "
+        "apart. None when nothing lifts the Piece."
+    )
+    inside: list[Point] = Field(
+        description="Where the Piece's middle begins, per point of `rim`: that point where "
+        "the edge is free to rise, or the point square in from it on the Stitch Line where "
+        "the edge is stitched down."
+    )
 
 
 class Wrapped(_Model):
@@ -260,6 +275,26 @@ class Sewn(_Model):
     )
 
 
+class Lift(_Model):
+    piece: str
+    swell: float = Field(
+        description="How far the Piece's middle stands above where it was glued, once the "
+        "Pocket is full."
+    )
+
+
+class Load(_Model):
+    """A Pocket being filled: its contents go in, and the Pieces over it rise to make room,
+    staying down along their stitched edges."""
+
+    pocket: str
+    lifts: list[Lift]
+    threads: list[Sewn] = Field(
+        description="Each stitching run's thread that has risen with them, once the Pocket "
+        "is full: one moment."
+    )
+
+
 class Supply(_Model):
     """Leather a Build Sheet step adds that the Pattern does not draw: a backing strip, a
     sweatband. A band, like a wrapped Piece; a step's `bends` say where it goes."""
@@ -315,6 +350,10 @@ class Scene(_Model):
     pieces: list[ScenePiece] = Field(description="In Design order, the order laid on the hide.")
     stitch_runs: list[SceneRun]
     contents: list[SceneContent]
+    loads: list[Load] = Field(
+        description="The Pockets in the order they are filled, lowest first, once the build "
+        "is done."
+    )
     supplies: list[Supply]
     steps: list[SceneStep] = Field(
         description="The build: every step of the Build Sheet, in its order, some in several parts."
@@ -775,11 +814,12 @@ def _steps(
     thickness: dict[str, float],
     bands: dict[str, _Band],
     hops: dict[str, list[Hop]],
-    runs: list[SceneRun],
+    sewn: dict[str, list[Point3]],
     folded: list[Folded],
 ) -> tuple[list[Supply], list[SceneStep]]:
     """What every Build Sheet step does in 3D, in the Build Sheet's order and under its numbers
-    and titles (some in several parts), and the leather those steps add."""
+    and titles (some in several parts), and the leather those steps add. `z`: each flat Piece's
+    bottom face as it is glued or joined; `sewn`: each stitching run's thread as it is sewn."""
     supplies: list[Supply] = []
     steps: list[SceneStep] = []
     bent: set[str] = set()
@@ -840,7 +880,7 @@ def _steps(
                     + f", {pitch:g} mm Pitch",
                 )
             case Sew():
-                show(at, threads=[Sewn(run=run.name, moments=[run.front]) for run in runs])
+                show(at, threads=[Sewn(run=run, moments=[front]) for run, front in sewn.items()])
             case Close(piece=name, seam=seam, backing=width):
                 band = bands[name]
                 half = band.work.length / 2
@@ -896,13 +936,12 @@ def _steps(
                     Supply(name=strip, thickness=BACKING_STRIP_THICKNESS.value, colour=SUEDE_COLOUR)
                 )
                 under = Bent(name=strip, moments=[band.base_strip(width, z[base])], holes=[[]])
-                front = next(run.front for run in runs if run.name == seam)
                 show(
                     at,
                     f"{name} stood in {base}, backed with a strip, then stitched",
                     lays,
                     [*bends, under],
-                    [*threads, Sewn(run=seam, moments=[front])],
+                    [*threads, Sewn(run=seam, moments=[sewn[seam]])],
                 )
             case Form(piece=piece, lift=lift):
                 if lift:
@@ -998,40 +1037,79 @@ def _thread(
     return front, back
 
 
+@dataclass(frozen=True)
+class _Stacked:
+    """Every Piece flat in its Layer Order."""
+
+    glued: dict[str, float]
+    """Each Piece's bottom face as the stack is glued: layer on layer."""
+    swell: dict[str, float]
+    """How far the full Pockets under each Piece lift its middle above that."""
+    runs: list[SceneRun]
+    sewn: dict[str, list[Point3]]
+    """Each run's thread on the glued stack, as it is sewn."""
+    contents: list[SceneContent]
+    loads: list[Load]
+
+
 def _stacked_assembly(
     design: Design, layouts: list[SeamLayout], thickness: dict[str, float]
-) -> tuple[dict[str, float], list[SceneRun], list[SceneContent]]:
-    """Every Piece flat in its Layer Order: bottom-face heights, saddle-stitch runs, cards."""
+) -> _Stacked:
+    """The stack as glued, saddle-stitch runs, and the cards that then lift it."""
     order = _layer_order(design)
     rank = {name: i for i, name in enumerate(order)}
     _laid_as_drawn(layouts, rank)
     gaps = _pocket_gaps(design, order)
     card = ID1_CARD_THICKNESS.value
-    gap_after: dict[int, float] = {}
-    for pocket, (below, _) in zip(design.pockets, gaps, strict=True):
-        gap_after[below] = gap_after.get(below, 0.0) + pocket.contents.count * card
+    under: dict[int, float] = {}
     for first, _ in _turned(layouts):
         # The turned Allowance lies under its own Piece, on the layer below.
         below = rank[first.piece] - 1
-        gap_after[below] = gap_after.get(below, 0.0) + thickness[first.piece]
-    z: dict[str, float] = {}
+        under[below] = under.get(below, 0.0) + thickness[first.piece]
+    glued: dict[str, float] = {}
     height = 0.0
     for i, name in enumerate(order):
-        z[name] = height
-        height += thickness[name] + gap_after.get(i, 0.0)
-    top = {name: z[name] + thickness[name] for name in order}
-    runs: list[SceneRun] = []
-    for run in stitch_runs(layouts):
-        front, back = _thread(run.layouts, rank, z, top)
-        runs.append(
-            SceneRun(
-                name=run.name,
-                seams=[lay.seam.name for lay in run.layouts],
-                stitch=run.stitch,
-                front=front,
-                back=back,
+        glued[name] = height
+        height += thickness[name] + under.get(i, 0.0)
+    stitched = stitch_runs(layouts)
+
+    def threads(risen: dict[str, float]) -> dict[str, tuple[list[Point3], list[Point3]]]:
+        """Each run's front and back thread, the Pieces' middles risen so far."""
+        z = {name: glued[name] + risen[name] for name in order}
+        top = {name: z[name] + thickness[name] for name in order}
+        return {run.name: _thread(run.layouts, rank, z, top) for run in stitched}
+
+    risen = dict.fromkeys(order, 0.0)
+    sewn = {run: front for run, (front, _) in threads(risen).items()}
+    # Filled lowest first, so each Pocket's contents go in on a layer that has done rising.
+    loads: list[Load] = []
+    filling = sorted(zip(design.pockets, gaps, strict=True), key=lambda found: found[1][0])
+    for pocket, (below, _) in filling:
+        before = threads(risen)
+        for name in order[below + 1 :]:
+            risen[name] += pocket.contents.count * card
+        loads.append(
+            Load(
+                pocket=pocket.name,
+                lifts=[Lift(piece=name, swell=_r(risen[name])) for name in order[below + 1 :]],
+                threads=[
+                    Sewn(run=run, moments=[front])
+                    for run, (front, _) in threads(risen).items()
+                    if front != before[run][0]
+                ],
             )
         )
+    top = {name: glued[name] + risen[name] + thickness[name] for name in order}
+    runs = [
+        SceneRun(
+            name=run.name,
+            seams=[lay.seam.name for lay in run.layouts],
+            stitch=run.stitch,
+            front=front,
+            back=back,
+        )
+        for run, (front, back) in zip(stitched, threads(risen).values(), strict=True)
+    ]
     contents: list[SceneContent] = []
     for pocket, (below, before) in zip(design.pockets, gaps, strict=True):
         frame, (across, deep) = card_rest(design, pocket)
@@ -1049,7 +1127,41 @@ def _stacked_assembly(
             )
             for k in range(pocket.contents.count)
         ]
-    return z, runs, contents
+    return _Stacked(glued, risen, runs, sewn, contents, loads)
+
+
+def _lifted(
+    loop: list[Point], lines: list[tuple[StitchLine, float]], pitch: float
+) -> tuple[list[Point], list[Point]]:
+    """A flat Piece's outline in points at most ARC_STEP_MM apart and, per point, where the
+    middle that Pockets lift begins: the point itself where the edge is free to rise, or the
+    point `offset` in from it, on the Stitch Line, where the edge is stitched down. `lines`:
+    the Piece's Stitch Lines, each with its offset. Stitched down reaches half a Pitch past a
+    line's holes, so the round of a corner between two Seams stays down with them."""
+    ring: list[Point] = []
+    for a, b in zip(loop, loop[1:] + loop[:1], strict=True):
+        steps = max(1, math.ceil(math.dist(a, b) / ARC_STEP_MM))
+        ring += [
+            _p((a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps))
+            for k in range(steps)
+        ]
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1], strict=True))
+    side = 1 if area > 0 else -1
+    inside: list[Point] = []
+    for i, point in enumerate(ring):
+        held = [
+            offset
+            for line, offset in lines
+            if any(math.dist(point, hole) <= offset + pitch / 2 for hole in line.holes)
+        ]
+        if not held:
+            inside.append(point)
+            continue
+        before, after = ring[i - 1], ring[(i + 1) % len(ring)]
+        span = math.dist(before, after)
+        nx, ny = inward_normal(side, ((after[0] - before[0]) / span, (after[1] - before[1]) / span))
+        inside.append(_p((point[0] + nx * min(held), point[1] + ny * min(held))))
+    return ring, inside
 
 
 def _laid_as_drawn(layouts: list[SeamLayout], rank: dict[str, int]) -> None:
@@ -1187,8 +1299,13 @@ def build_scene(design: Design) -> Scene:
             runs.append(_baseball(run, on_a, on_b, partners))
             hops[layout.seam.name] = _hops(layout, partners, bands)
         contents: list[SceneContent] = []
+        glued, swell, loads = z, dict.fromkeys(z, 0.0), list[Load]()
+        sewn = {run.name: run.front for run in runs}
     else:
-        z, runs, contents = _stacked_assembly(design, layouts, thickness)
+        stacked = _stacked_assembly(design, layouts, thickness)
+        glued, swell, loads = stacked.glued, stacked.swell, stacked.loads
+        z = {name: glued[name] + swell[name] for name in glued}
+        runs, sewn, contents = stacked.runs, stacked.sewn, stacked.contents
     strips = [_strip(design, line, allowance_depth(layout)) for line, layout in _turned(layouts)]
     folded = [
         Folded(
@@ -1200,11 +1317,23 @@ def build_scene(design: Design) -> Scene:
         )
         for strip in strips
     ]
-    supplies, steps = _steps(design, z, thickness, bands, hops, runs, folded)
+    supplies, steps = _steps(design, glued, thickness, bands, hops, sewn, folded)
+    bodies = {
+        piece.name: _body(piece, [strip for strip in strips if strip.piece == piece.name])
+        for piece in design.pieces
+    }
 
     def assembled(name: str) -> Flat | Wrapped:
         if name not in bends:
-            return Flat(z=_r(z[name]))
+            lines = [
+                (line, layout.offset)
+                for layout in layouts
+                for line in layout.lines
+                if line.piece == name
+            ]
+            pitch = design.stitching.pitch if design.stitching else 0.0
+            rim, inside = _lifted(bodies[name][0], lines, pitch) if swell[name] else ([], [])
+            return Flat(z=_r(z[name]), swell=_r(swell[name]), rim=rim, inside=inside)
         bend = bends[name]
         flat: list[tuple[Point, Point]] = []
         bent: list[tuple[Point3, Point3]] = []
@@ -1226,7 +1355,7 @@ def build_scene(design: Design) -> Scene:
             name=piece.name,
             outline=[_p(q) for q in outlines[piece.name]],
             cutouts=[[_p(q) for q in sampled(cutout)] for cutout in piece.cutouts],
-            body=_body(piece, [strip for strip in strips if strip.piece == piece.name]),
+            body=bodies[piece.name],
             allowances=[
                 Allowance(name=strip.name, rulings=_turning(strip, thickness[piece.name] / 2, 0))
                 for strip in strips
@@ -1247,6 +1376,7 @@ def build_scene(design: Design) -> Scene:
         pieces=pieces,
         stitch_runs=runs,
         contents=contents,
+        loads=loads,
         supplies=supplies,
         steps=steps,
     )

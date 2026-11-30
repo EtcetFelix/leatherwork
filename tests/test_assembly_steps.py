@@ -117,21 +117,99 @@ def test_the_pattern_is_laid_out_then_cut_as_the_build_sheets_first_two_steps() 
     ]
 
 
-def test_a_stacked_item_is_laid_in_layer_order_then_stitched() -> None:
-    data = hat_scene((ITEMS / "card-holder" / "design.yaml").read_text())
+STACKED_ITEMS = ["card-holder", "card-holder-fresh"]
 
+
+@pytest.mark.parametrize("item", STACKED_ITEMS)
+def test_a_stacked_item_is_glued_tight_stitched_then_lifted_by_what_its_pockets_hold(
+    item: str,
+) -> None:
+    data = hat_scene((ITEMS / item / "design.yaml").read_text())
+    layers = sorted(data["pieces"], key=lambda piece: piece["assembled"]["z"])
+    names = [piece["name"] for piece in layers]
+
+    # Each Piece is carried in above the stack and set down in its Layer Order, layer on
+    # layer: nothing holds the layers apart until the Pockets are filled.
     [glue] = steps_named(data, "Glue the Seams")
-    # Each Piece is carried in above the stack, then set down in its Layer Order.
-    stack_top = max(p["assembled"]["z"] + p["thickness"] for p in data["pieces"])
-    assert [(lay["piece"], lay["z"][-1]) for lay in glue["lays"]] == [
-        (p["name"], p["assembled"]["z"]) for p in data["pieces"]
-    ]
+    glued = {lay["piece"]: lay["z"][-1] for lay in glue["lays"]}
+    stack_top = max(piece["assembled"]["z"] + piece["thickness"] for piece in layers)
+    assert list(glued) == names
     assert all(lay["z"][0] > stack_top for lay in glue["lays"])
+    assert glued[names[0]] == 0
+    for lower, upper in itertools.pairwise(layers):
+        assert glued[upper["name"]] == pytest.approx(
+            glued[lower["name"]] + lower["thickness"], abs=1e-3
+        )
+
+    # The thread is sewn on the glued stack: on glued top faces.
     [stitch] = steps_named(data, "Saddle stitch")
-    assert [(t["run"], t["moments"]) for t in stitch["threads"]] == [
-        (run["name"], [run["front"]]) for run in data["stitch_runs"]
+    tops = [glued[piece["name"]] + piece["thickness"] for piece in layers]
+    assert [thread["run"] for thread in stitch["threads"]] == [
+        run["name"] for run in data["stitch_runs"]
     ]
+    for thread in stitch["threads"]:
+        [front] = thread["moments"]
+        assert all(min(abs(z - top) for top in tops) < 1e-3 for _, _, z in front)
+
+    # Filling the Pockets, lowest first, lifts the layers over each by the thickness of what
+    # it holds, to where the finished Item has them, and the thread on them with them.
+    risen = dict.fromkeys(names, 0.0)
+    floors: list[float] = []
+    for load in data["loads"]:
+        held = [card for card in data["contents"] if card["pocket"] == load["pocket"]]
+        floors.append(min(card["centre"][2] - card["size"][2] / 2 for card in held))
+        over = [piece["name"] for piece in layers if piece["assembled"]["z"] > floors[-1] - 1e-3]
+        assert [lift["piece"] for lift in load["lifts"]] == over
+        for lift in load["lifts"]:
+            stack = sum(card["size"][2] for card in held)
+            assert lift["swell"] == pytest.approx(risen[lift["piece"]] + stack, abs=1e-3)
+            risen[lift["piece"]] = lift["swell"]
+    assert floors == sorted(floors)
+    assert sorted(load["pocket"] for load in data["loads"]) == sorted(
+        {card["pocket"] for card in data["contents"]}
+    )
+    for piece in layers:
+        flat = piece["assembled"]
+        assert flat["swell"] == pytest.approx(risen[piece["name"]], abs=1e-3)
+        assert flat["z"] == pytest.approx(glued[piece["name"]] + flat["swell"], abs=1e-3)
+    fronts = {thread["run"]: thread["moments"][-1] for thread in stitch["threads"]}
+    fronts.update(
+        (thread["run"], thread["moments"][-1])
+        for load in data["loads"]
+        for thread in load["threads"]
+    )
+    assert fronts == {run["name"]: run["front"] for run in data["stitch_runs"]}
     assert data["supplies"] == []
+
+
+@pytest.mark.parametrize("item", STACKED_ITEMS)
+def test_a_piece_lifted_by_full_pockets_stays_down_along_its_stitch_lines(item: str) -> None:
+    data = hat_scene((ITEMS / item / "design.yaml").read_text())
+
+    lifted = [piece for piece in data["pieces"] if piece["assembled"]["swell"]]
+    assert lifted
+    for piece in data["pieces"]:
+        flat = piece["assembled"]
+        if piece not in lifted:
+            assert (flat["rim"], flat["inside"]) == ([], [])
+            continue
+        rim, inside = flat["rim"], flat["inside"]
+        assert len(rim) == len(inside)
+        # The rim is the Piece's outline, in small steps.
+        outline = [(x, y, 0.0) for x, y in piece["body"][0]]
+        assert all(distance_to_loop([x, y, 0.0], outline) < 1e-3 for x, y in rim)
+        assert all(math.dist(a, b) <= 1.001 for a, b in zip(rim, rim[1:] + rim[:1], strict=True))
+        # The middle begins on the Stitch Lines, so every hole is on its boundary, held down ...
+        boundary = [(x, y, 0.0) for x, y in inside]
+        assert all(distance_to_loop([x, y, 0.0], boundary) < 0.05 for x, y in piece["holes"])
+        # ... and on the edge itself wherever no hole is near, so an open edge rises whole.
+        free = [
+            (at, to)
+            for at, to in zip(rim, inside, strict=True)
+            if min(math.dist(at, hole) for hole in piece["holes"]) > 8
+        ]
+        assert free
+        assert all(at == to for at, to in free)
 
 
 def test_the_hats_backing_strips_and_sweatband_are_the_build_sheets(tmp_path: Path) -> None:

@@ -119,6 +119,47 @@ def slab(name, polygons, thickness_mm, mat):
     return obj
 
 
+def swelling(name, ring, inside, cutouts, thickness_mm, mat):
+    """A flat Piece whose middle full Pockets lift: its bottom face is a strip from its outline
+    (`ring`) to where its middle begins (`inside`, point for point, the same point where the
+    edge is free to rise), then the middle, with any cutouts (Blender units, z = 0). Returns the
+    object and, per vertex of its mesh, 1 where it rises with the middle and 0 where it stays."""
+    bm = bmesh.new()
+    rises = bm.verts.layers.float.new("rises")
+
+    def vert(xy, up):
+        made = bm.verts.new((*xy, 0.0))
+        made[rises] = up
+        return made
+
+    outer = [vert(at, float(at == to)) for at, to in zip(ring, inside, strict=True)]
+    inner = [vert(to, 1.0) for to in inside]
+    for i in range(len(ring)):
+        bm.faces.new((outer[i - 1], outer[i], inner[i], inner[i - 1]))
+    if cutouts:
+        edges = [bm.edges.get((v, inner[i - 1])) for i, v in enumerate(inner)]
+        for cutout in cutouts:
+            holes = [vert(at, 1.0) for at in cutout]
+            edges += [bm.edges.new((v, holes[i - 1])) for i, v in enumerate(holes)]
+        bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges)
+    else:
+        bm.faces.new(inner)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(face.normal.z * face.calc_area() for face in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    rising = [v[rises] for v in bm.verts]
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = link(bpy.data.objects.new(name, mesh))
+    obj.data.materials.append(mat)
+    solid = obj.modifiers.new("thickness", "SOLIDIFY")
+    solid.thickness = thickness_mm * S
+    solid.offset = 1.0
+    return obj, rising
+
+
 def band(name, rulings, thickness_mm, mat):
     """A band of leather: quads between the points of neighbouring rulings (Blender units, on
     its mid-surface), given its thickness."""
@@ -311,13 +352,16 @@ def main():
         if shown["punches"]:
             t_punch = planned["start"]
         plans.append(planned)
-    # Each Pocket is loaded in its own phase, so which cards sit where can be seen.
+    # Each Pocket is loaded in its own phase, so which cards sit where can be seen: the
+    # Pieces over it rise to make room, then its contents slide in.
+    rise = 15
     loads = {}
-    for pocket in dict.fromkeys(c["pocket"] for c in contents):
-        cards = [c for c in contents if c["pocket"] == pocket]
-        loads[pocket] = t.add(
-            f"Load Pocket '{pocket}': {plural(len(cards), *CONTENT_NOUNS[cards[0]['type']])}",
-            8 * len(cards) + 30,
+    for load in scene_data["loads"]:
+        cards = [c for c in contents if c["pocket"] == load["pocket"]]
+        loads[load["pocket"]] = t.add(
+            f"Load Pocket '{load['pocket']}': "
+            f"{plural(len(cards), *CONTENT_NOUNS[cards[0]['type']])}",
+            rise + 8 * len(cards) + 30,
         )
     t_contents = min(loads.values(), default=None)
     t_finish = t.add(f"Finished: {scene_data['name']}", 60)
@@ -373,6 +417,8 @@ def main():
     leathers = {}
     bases = {}
     """Per Piece: its material, and how high its bottom face is in its own mesh, in mm."""
+    rising = {}
+    """Per flat Piece that full Pockets lift: which vertices of its mesh rise with its middle."""
     for i, piece in enumerate(pieces):
         thick = piece["thickness"]
         loops = [piece["outline"], *piece["cutouts"]]
@@ -386,6 +432,16 @@ def main():
                 [[tuple(world(p)) for p in ruling] for ruling in cut["moments"][0]],
                 thick,
                 leather,
+            )
+        elif piece["assembled"]["swell"]:
+            base = 0.0
+            flat = piece["assembled"]
+            ring, inside, *cutouts = (
+                [tuple(design(x, y).xy) for x, y in loop]
+                for loop in (flat["rim"], flat["inside"], *piece["body"][1:])
+            )
+            obj, rising[piece["name"]] = swelling(
+                piece["name"], ring, inside, cutouts, thick, leather
             )
         else:
             base = 0.0
@@ -570,11 +626,30 @@ def main():
         card.rotation_euler = basis.to_euler()
         card.scale = (sx * S, sy * S, sz * 0.92 * S)
         final = world(content["centre"])
-        f = loads[content["pocket"]] + 8 * loaded[content["pocket"]]
+        f = loads[content["pocket"]] + rise + 8 * loaded[content["pocket"]]
         loaded[content["pocket"]] += 1
         key(card, "location", f, final - inward * (sy + 20) * S)
         key(card, "location", f + 14, final)
         shown_between(card, f, t.end)
+
+    # A Pocket filling lifts the middles of the Pieces over it, with their holes and thread.
+    for load in scene_data["loads"]:
+        first = loads[load["pocket"]]
+        for lift in load["lifts"]:
+            obj, up = moving[lift["piece"]], lift["swell"] * S
+            lifted = [
+                (v.co.x, v.co.y, up * r)
+                for v, r in zip(obj.data.vertices, rising[obj.name], strict=True)
+            ]
+            morph(obj, lifted, first, first + rise)
+            half = next(p["thickness"] for p in pieces if p["name"] == lift["piece"]) / 2 * S
+            for hole in moving[lift["piece"], "holes"]:
+                hole.keyframe_insert("location", frame=first)
+                key(hole, "location", first + rise, Vector((*hole.location.xy, half + up)))
+        for thread in load["threads"]:
+            [points] = thread["moments"]
+            thread = moving["thread", thread["run"]]
+            morph(thread, [tuple(world(p)) for p in points], first, first + rise)
 
     # Camera: over the hide until the build starts, then three-quarter views of the Item.
     target = link(bpy.data.objects.new("target", None))

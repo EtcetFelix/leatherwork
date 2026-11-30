@@ -200,6 +200,7 @@ def test_scene_schema_describes_the_output() -> None:
         "pieces",
         "stitch_runs",
         "contents",
+        "loads",
         "supplies",
         "steps",
     }
