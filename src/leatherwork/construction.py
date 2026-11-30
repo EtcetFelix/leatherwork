@@ -62,6 +62,11 @@ class Stack:
 
 
 @dataclass(frozen=True)
+class Fold:
+    """Every fold-over Allowance is turned at its Stitch Line, under its own Piece."""
+
+
+@dataclass(frozen=True)
 class Punch:
     """Every stitch hole is punched where the Pieces lie."""
 
@@ -123,7 +128,7 @@ class Line:
     band: "Sweatband"
 
 
-Act = Stack | Punch | Sew | Close | SewIn | Turn | Stand | Form | Line
+Act = Stack | Fold | Punch | Sew | Close | SewIn | Turn | Stand | Form | Line
 """What a step does to the leather: adds some, moves Pieces into place, or punches the stitch
 holes. The scene shows each (`leatherwork.scene`), so the animation is the build the Build Sheet
 describes, in its order."""
@@ -439,6 +444,7 @@ def _allowance_step(layouts: list[SeamLayout]) -> Step | None:
         tuple(action for layout in turning for action in _allowance_actions(layout)),
         ("Skiving knife or safety skiver", *(("Sponge",) if folds else ())),
         rules,
+        Fold(),
     )
 
 

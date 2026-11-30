@@ -213,6 +213,7 @@ def plan(step, seen, wrapped):
     # A wrapped Piece is carried in as cut (its first moment), then bent through the rest.
     carried = [bend for bend in fresh["bends"] if bend["name"] in wrapped]
     moments += [len(bend["moments"]) - 1 for bend in carried]
+    moments += [len(fold["moments"]) for fold in step["folds"]]
     most = max(moments, default=0)
     motion = max(40, 10 * most) if most > 1 else 30 * most
     if fresh["lays"]:
@@ -272,6 +273,10 @@ def main():
     def world(point):
         x, y, z = point
         return Vector(((x - cx) * S, (y + cy) * S, z * S))
+
+    def local(rulings):
+        """A shape in its Piece's own frame, as the Piece's mesh is built."""
+        return [[tuple(design(x, -y, h)) for x, y, h in ruling] for ruling in rulings]
 
     def on_hide(piece):
         dx, dy = piece["hide_offset"]
@@ -375,11 +380,16 @@ def main():
             base = 0.0
             obj = slab(
                 piece["name"],
-                [[tuple(design(x, y).xy) for x, y in loop] for loop in loops],
+                [[tuple(design(x, y).xy) for x, y in loop] for loop in piece["body"]],
                 thick,
                 leather,
             )
         moving[piece["name"]] = obj
+        # A turned Allowance is part of its Piece: it moves with it, in its own frame.
+        for allowance in piece["allowances"]:
+            strip = band(allowance["name"], local(allowance["rulings"]), thick, leather)
+            strip.parent = obj
+            moving[allowance["name"]] = strip
         layout = on_hide(piece) - Vector((0, 0, base * S))
 
         # Pattern lines drawn on the leather, gone once the Piece is cut.
@@ -472,6 +482,12 @@ def main():
                 hole.keyframe_insert("location", frame=f0)
                 for at, (_, last) in zip(holes, spans, strict=True):
                     key(hole, "location", last, world(at[j]))
+
+        for fold in shown["folds"]:
+            spans = through(len(fold["moments"]), f0, f1)
+            for moment, (first, last) in zip(fold["moments"], spans, strict=True):
+                points = [co for ruling in local(moment) for co in ruling]
+                morph(moving[fold["name"]], points, first, last)
 
         carried = 0
         for lay in shown["lays"]:
