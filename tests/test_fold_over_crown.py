@@ -12,6 +12,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from leatherwork.rules import HOLE_PAIR_TOLERANCE
 from tests.hat import FOLD_OFFSET, REGULAR_OVAL, fold_hat, hat
 from tests.helpers import render_build_sheet, run_cli, step_blocks, write_design
 from tests.test_allowance_seams import inside
@@ -158,6 +159,25 @@ def test_the_allowance_turns_in_at_its_fold_keeping_its_lengths_and_passing_thro
         assert edge[2] == pytest.approx(fold_point[2], abs=1e-3)
         assert math.hypot(*edge[:2]) < math.hypot(*fold_point[:2])
         assert crown["assembled"]["z"] == pytest.approx(fold_point[2] + half, abs=1e-3)
+
+
+@settings(max_examples=10, deadline=None)
+@given(text=st.just(fold_hat()) | fold_hats())
+def test_every_band_hole_lies_on_its_crown_partner_once_assembled(text: str) -> None:
+    data = hat_scene(text)
+    band, crown = pieces(data)["band"], pieces(data)["crown"]
+
+    # The band's holes at its fold, just under the crown, within half a stitch of a crown
+    # hole: its folded row. Any further are its back Seam's, running up beside its ends.
+    fold = crown["assembled"]["z"] - band["thickness"]
+    bent = [(x, y) for x, y, z in band["assembled"]["holes"] if z > fold]
+    under = [(x, -y) for x, y in crown["holes"]]
+    pitch = data["pitch"]
+    folded = [hole for hole in bent if min(math.dist(hole, c) for c in under) < pitch / 2]
+    partners = [min(under, key=lambda c: math.dist(hole, c)) for hole in folded]
+    assert len(set(partners)) == len(folded) == len(under)
+    for hole, partner in zip(folded, partners, strict=True):
+        assert math.dist(hole, partner) <= HOLE_PAIR_TOLERANCE.value
 
 
 def test_the_crown_is_stitched_through_the_folded_allowance() -> None:

@@ -9,6 +9,8 @@ Decision: one Pitch per Item stands; no second iron. A Seam's hole count is one 
 
 A Seam whose strain pushes a side beyond its allowance fails Check 2 and the Design changes (smaller offset, another join), not the iron. Fold-over and sandwich (flanged) Seams fall under the same per-side allowance (ADR 0007).
 
+A Seam joining a wrapped Piece's edge to a Closed Edge (a band's bottom to the head opening, its top to the crown) is a ring on both sides once the band is bent, so its holes are placed as a ring's, not end to end: each side spaces them evenly round its whole Stitch Line (the band's untrimmed, as it closes up), half a space either side of BACK, and the holes that would fall within the band's corner trim of its ends are left out on both sides, the gap its back Seam runs up through. The two sides then pair hole for hole where they meet; spread end to end, the band's open row and the closed row drifted up to a Stitch Line offset apart round the back. On a fold-over Seam, whose holes are stitched through together, Check `assembly` blocks any pair more than HOLE_PAIR_TOLERANCE (0.2 mm, Provisional) apart once assembled.
+
 ## Consequences
 
 Card holders are unaffected (all their Seams are stacked). The 5% figure is a Provisional Value until a Mock-up of a butt-jointed band confirms the maker can punch and stitch it.

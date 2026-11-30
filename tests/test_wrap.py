@@ -115,11 +115,12 @@ def test_each_butt_seam_is_a_baseball_run_crossing_its_join() -> None:
     data = hat_scene(hat())
 
     runs = {run["name"]: run for run in data["stitch_runs"]}
-    # Check 2 counts 28 holes a side on the back seam, 129 round the crown, 150 round the brim.
+    # Check 2 counts 28 holes a side on the back seam; the crown and brim rings space 129 and
+    # 150 round, less the two either side of the back seam, which runs up between them.
     assert {n: len(r["front"]) for n, r in runs.items()} == {
         "back": 56,
-        "crown": 258,
-        "brim": 300,
+        "crown": 254,
+        "brim": 296,
     }
     for run in runs.values():
         assert run["stitch"] == "baseball"

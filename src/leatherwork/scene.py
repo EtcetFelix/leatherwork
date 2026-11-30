@@ -52,6 +52,7 @@ from leatherwork.pockets import card_rest
 from leatherwork.renderers.svg import hide_layout
 from leatherwork.rules import (
     BACKING_STRIP_THICKNESS,
+    HOLE_PAIR_TOLERANCE,
     ID1_CARD_HEIGHT,
     ID1_CARD_THICKNESS,
     ID1_CARD_WIDTH,
@@ -503,9 +504,10 @@ def _turned_in(surface: Surface, rim: _Rim, bend: Bend, fraction: float) -> Surf
     return folded
 
 
-def _rim_meets(name: str, rim: _Rim, placed: list[Point3], layout: SeamLayout) -> None:
-    """The flat Piece's Stitch Line lies on the fold once the band is bent, so the two sides'
-    holes are stitched through together (`placed`: the fold in the world)."""
+def _rim_meets(name: str, rim: _Rim, placed: list[Point3], layout: SeamLayout, bend: Bend) -> None:
+    """The flat Piece's Stitch Line lies on the fold once the band is bent, and each of its
+    holes on one of the band's, so the two are stitched through together (`placed`: the fold
+    in the world)."""
     fold = Path((placed[0][0], -placed[0][1]), [LineTo((x, -y)) for x, y, _ in placed[1:]])
     own, top = layout.lines
     off = max(distance_to_path(fold, hole) for hole in top.holes)
@@ -515,6 +517,19 @@ def _rim_meets(name: str, rim: _Rim, placed: list[Point3], layout: SeamLayout) -
             f"{name}:{own.edge}'s fold once {name} is bent; the Allowance folds in at its "
             f"Stitch Line and {top.piece} lies on it, so draw {top.piece} with its Stitch Line "
             f"along the fold, its edge the {rim.depth:.2f} mm offset outside it"
+        )
+    bent = [(x, -y) for (x, y, _), _ in bend.place(list(own.holes))]
+    apart = max(
+        max(min(math.dist(a, b) for b in theirs) for a in ours)
+        for ours, theirs in ((bent, top.holes), (top.holes, bent))
+    )
+    if len(bent) != len(top.holes) or apart > HOLE_PAIR_TOLERANCE.value:
+        raise SceneError(
+            f"Seam '{rim.seam}': once {name} is bent, {own.piece}:{own.edge}'s "
+            f"{len(bent)} holes and {top.piece}:{top.edge}'s {len(top.holes)} lie up to "
+            f"{apart:.2f} mm apart (allowed {HOLE_PAIR_TOLERANCE.value:g} mm), so they can't be "
+            f"stitched through together; start {top.piece}'s outline where {name}'s ends meet "
+            "(BACK)"
         )
 
 
@@ -623,7 +638,7 @@ def _wrapped_assembly(
                 placed = [bend.at(u, v)[0] for u, v in rim.fold]
                 # It lies on the top face of the Allowance turned level at the fold.
                 under = thickness[name] / 2
-                _rim_meets(name, rim, placed, layout_of[rim.seam])
+                _rim_meets(name, rim, placed, layout_of[rim.seam], bend)
             else:
                 path = edge_path(band.loop_of(own.edge), own.edge)
                 n = max(2, math.ceil(path_length(path) / STEP_MM))

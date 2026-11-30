@@ -73,16 +73,15 @@ def test_a_hats_build_sheet_and_scene_count_the_same_holes(item: str, tmp_path: 
     assert total == sum(in_scene.values())
 
 
-def test_holes_shared_by_two_seams_are_punched_once_and_said_so(tmp_path: Path) -> None:
+def test_the_rings_round_the_band_leave_its_corners_to_the_back_seam(tmp_path: Path) -> None:
     sheet = render_build_sheet(tmp_path, hat())
     total, _ = punched(sheet)
     runs = [int(n) for n in re.findall(r"^\| \w+ \| (\d+) \|", section(sheet, "Stitching"), re.M)]
 
-    # The band's four corner holes each end two Seams: the back Seam and the crown or brim Seam.
-    assert sum(runs) - total == 4
-    step = dict(step_blocks(sheet))["Punch the stitch holes"]
-    assert "4 holes on band are shared by two Seams" in step
-    assert "4 holes on band are shared by two Seams" in section(sheet, "Stitching")
+    # The crown and brim Seams' holes stop short of where the band's ends meet, so no hole
+    # ends two Seams: every hole is punched for one.
+    assert sum(runs) == total
+    assert "shared by two Seams" not in sheet
 
 
 def test_the_sweatband_step_gives_its_size_ends_holes_stitch_and_how_it_goes_in(

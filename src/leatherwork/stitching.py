@@ -54,9 +54,14 @@ class StitchLine:
     strain: float
     """How much longer or shorter the edge is than its inset at the Stitch Line, over the
     edge: what its Allowance takes up when lapped or turned (2 pi e / P round a Closed Edge)."""
+    ring: float | None = None
+    """On a Seam round a wrapped Piece's closed-up edge (`ring_sides`), the spacing its holes
+    keep all the way round, the gap at the wrapped Piece's ends included; None otherwise."""
 
     @property
     def spacing(self) -> float | None:
+        if self.ring is not None:
+            return self.ring
         gaps = len(self.holes) - (0 if self.closed else 1)
         return self.length / gaps if gaps > 0 else None
 
@@ -307,25 +312,66 @@ def inset_length(piece: Piece, name: str, offset: float) -> float:
     return 0.0 if full is None else path_length(full)
 
 
-def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, float]:
+def _inset_edge(piece: Piece, name: str, offset: float) -> tuple[Path | None, float, float]:
     """The named edge moved `offset` into the Piece and, unless closed, trimmed short of both
-    corners."""
+    corners; its length; and how far it is trimmed at its start."""
     outline = piece.loop_of(name)
     inward = interior_side(piece, name)
     full = _full_inset(piece, name, offset)
     if full is None:
-        return None, 0.0
+        return None, 0.0, 0.0
     length = path_length(full)
     if outline.edge_closed(name):
-        return full, length
+        return full, length, 0.0
     first, last = outline.edge_span(name) or (0, 0)
     before = first - 1 if first else len(outline.segments) - 1
     t0 = _corner_trim(outline, before, offset, inward, at_start=True)
     t1 = _corner_trim(outline, last, offset, inward, at_start=False)
     remaining = length - t0 - t1
     if remaining <= 0:
-        return None, remaining
-    return sub_path(full, t0, length - t1), remaining
+        return None, remaining, t0
+    return sub_path(full, t0, length - t1), remaining, t0
+
+
+def ring_sides(design: Design, seam: Seam) -> tuple[int, int] | None:
+    """For a Seam joining an edge of a wrapped Piece (not one of its ends) to a Closed Edge:
+    which side is the wrapped Piece's and which the Closed Edge. Bent round, the wrapped
+    Piece's edge closes up into a ring too, so its holes are placed as a ring's (`_ring`)."""
+    if len(seam.edges) != 2:
+        return None
+    for own, far in ((0, 1), (1, 0)):
+        ref, other = seam.edges[own], seam.edges[far]
+        ends = design.wrap_seam(ref.piece)
+        if (
+            ends is not None
+            and ends is not seam
+            and ref not in ends.edges
+            and other.piece != ref.piece
+            and design.piece(other.piece).loop_of(other.edge).edge_closed(other.edge)
+        ):
+            return own, far
+    return None
+
+
+def _ring(
+    rounds: list[float], lead: float, tail: float, pitch: float
+) -> tuple[int, list[list[float]]]:
+    """Where a ring Seam's holes go along each side's Stitch Line. `rounds`: each side's Stitch
+    Line all the way round (the wrapped Piece's untrimmed, as it closes up once bent), the
+    wrapped Piece's first. Every side spaces its holes evenly round its own ring, half a space
+    either side of where the wrapped Piece's ends meet (the start of a Closed Edge, BACK), so
+    the sides' holes pair up hole for hole once it is bent, whichever way each runs. Holes
+    falling short of the wrapped Piece's trimmed Stitch Line (within `lead` or `tail` of its
+    ends) are left out on every side: the gap the ends' own Seam runs up through. Returns
+    the spaces round the ring, and each side's holes as distances along it."""
+    gaps = max(1, round(sum(rounds) / len(rounds) / pitch))
+    wrapped = rounds[0]
+    kept = [
+        k
+        for k in range(gaps)
+        if lead - LENGTH_MM <= wrapped * (k + 0.5) / gaps <= wrapped - tail + LENGTH_MM
+    ]
+    return gaps, [[length * (k + 0.5) / gaps for k in kept] for length in rounds]
 
 
 def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
@@ -333,12 +379,41 @@ def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
     offset = seam.offset or default_offset(stack)
     insets: list[tuple[str, str, Path | None, float, bool]] = []
     strains: list[float] = []
+    leads: list[float] = []
     for ref in seam.edges:
         piece = design.piece(ref.piece)
-        path, length = _inset_edge(piece, ref.edge, offset)
+        path, length, lead = _inset_edge(piece, ref.edge, offset)
         closed = piece.loop_of(ref.edge).edge_closed(ref.edge)
         insets.append((ref.piece, ref.edge, path, length, closed))
         strains.append(_strain(piece, ref.edge, offset))
+        leads.append(lead)
+    ring = ring_sides(design, seam)
+    if ring and all(path for _, _, path, _, _ in insets):
+        own, far = ring
+        ref = seam.edges[own]
+        round_own = inset_length(design.piece(ref.piece), ref.edge, offset)
+        lead, length = leads[own], insets[own][3]
+        gaps, along = _ring([round_own, insets[far][3]], lead, round_own - lead - length, pitch)
+        rounds = {own: round_own, far: insets[far][3]}
+        shifts = {own: lead, far: 0.0}
+        lines = tuple(
+            StitchLine(
+                piece,
+                edge,
+                path,
+                length,
+                closed,
+                tuple(point_along(path, s - shifts[i]) for s in along[0 if i == own else 1])
+                if path
+                else (),
+                strain,
+                rounds[i] / gaps,
+            )
+            for i, ((piece, edge, path, length, closed), strain) in enumerate(
+                zip(insets, strains, strict=True)
+            )
+        )
+        return SeamLayout(seam, pitch, offset, stack, lines)
     # Every side gets the same hole count, chosen from the sides' mean length; each side spreads
     # those holes evenly over its own Stitch Line, so a longer side gets wider spacing. A closed
     # side has a gap after its last hole too; with one, every side carries that many holes.
@@ -387,7 +462,7 @@ def allowance_lines(design: Design) -> dict[str, list[Path]]:
             continue
         refs = layout.seam.edges if layout.seam.kind == "lap" else layout.seam.edges[:1]
         for ref in refs:
-            path, _ = _inset_edge(design.piece(ref.piece), ref.edge, allowance_depth(layout))
+            path, _, _ = _inset_edge(design.piece(ref.piece), ref.edge, allowance_depth(layout))
             if path:
                 lines.setdefault(ref.piece, []).append(path)
     return lines

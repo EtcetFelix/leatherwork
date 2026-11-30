@@ -200,7 +200,7 @@
       "name": "neck-shade wide-brim hat",
       "brief": "An original wide-brim leather hat for my 57 cm head. Something I'd actually wear outdoors.",
       "difficulty": "Beginner",
-      "time": "10 h 15 min",
+      "time": "10 h 10 min",
       "head": {
         "cm": "57.0",
         "usSize": "7 1/8"
@@ -222,7 +222,7 @@
       "threadSize": "0.4-0.6",
       "runs": 3,
       "holes": "618",
-      "threadMm": 10956,
+      "threadMm": 10890,
       "pieces": [
         {
           "name": "brim",
@@ -246,7 +246,7 @@
           "4 outlines closed"
         ],
         "seam-hole-count": [
-          "3 Seams, holes 3.78 to 3.94 mm apart",
+          "3 Seams, holes 3.75 to 3.92 mm apart",
           "3.85 mm Pitch, within 5%"
         ],
         "stitch-line-offset": [

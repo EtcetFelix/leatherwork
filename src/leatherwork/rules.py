@@ -88,6 +88,16 @@ HOLE_SPACING_TOLERANCE = Rule(
     ),
 )
 
+HOLE_PAIR_TOLERANCE = Rule(
+    "how far apart two holes stitched through together may lie once assembled",
+    0.2,
+    "mm",
+    Measure(
+        "Fold a punched Mock-up's Allowance onto the Piece it lies on and push an awl through "
+        "each hole pair: does it pass both without reaming either?"
+    ),
+)
+
 SEAM_STRAIN_MAX = Rule(
     # docs/research/05 R8 and ADR 0004: the strain (2 pi e / P) a curved Seam's sides carry.
     "stitch hole spacing allowed off the Pitch on each side of a butt Seam",
