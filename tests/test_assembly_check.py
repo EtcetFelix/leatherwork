@@ -6,8 +6,9 @@ from pathlib import Path
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from tests.hat import hat
+from tests.hat import allowance_hat, hat
 from tests.helpers import run_cli, write_design
+from tests.test_allowance_seams import laid, sandwiched
 from tests.test_scene import stacks
 from tests.test_wrap import hats
 
@@ -52,7 +53,17 @@ def test_a_wrapped_item_that_cannot_assemble_is_blocked(tmp_path: Path) -> None:
 @st.composite
 def designs(draw: st.DrawFn) -> str:
     """Stacked Items and hats, some missing what the scene needs: a layer_order, a Piece's
-    material, or the Seam kind the scene can lay."""
+    material, or the Seam kind the scene can lay; and Items lapping or turning an Allowance,
+    some not drawn or ordered as it lies."""
+    kind = draw(st.sampled_from(["lap", "fold-over", "sandwich", None]))
+    if kind == "sandwich":
+        order = draw(st.permutations(["under", "tab", "upper"]))
+        return sandwiched(f"[{', '.join(order)}]", draw(st.sampled_from([92.8, 95.0])))
+    if kind:
+        order = draw(st.sampled_from(["[back, front]", "[front, back]"]))
+        return laid(kind, order, draw(st.sampled_from([6.4, 0.0])))
+    if draw(st.booleans()):
+        return allowance_hat()
     if draw(st.booleans()):
         return draw(st.just(hat()) | hats()).replace(
             "kind: butt", f"kind: {draw(st.sampled_from(['butt', 'stacked']))}"
@@ -67,7 +78,7 @@ def designs(draw: st.DrawFn) -> str:
     return text
 
 
-@settings(max_examples=12, deadline=None)
+@settings(max_examples=20, deadline=None)
 @given(text=designs())
 def test_the_assembly_check_passes_exactly_when_scene_takes_the_design(text: str) -> None:
     with tempfile.TemporaryDirectory() as tmp:

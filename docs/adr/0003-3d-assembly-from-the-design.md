@@ -17,4 +17,6 @@ The scene's `steps` come from the Build Sheet's own construction steps (`leather
 
 Blender only plays the steps: it carries Pieces in from the hide, moves them through the moments the scene gives, shows supplies and draws thread. Motion is geometric, not simulated, but it is possible motion: a Wrapped Piece rolls round as two flat ends carrying on from a bent middle, and turns inside out along a crease that travels up it, keeping every length at every moment, held clear of the Piece it will stand in until it is stood there. A shape the scene has no geometry for is refused, not approximated: a wet-formed brim is drawn flat only because the Build Sheet forms it flat.
 
+A flat Item is laid as drawn: every Piece keeps the Design frame and lies flat at its Layer Order height, so a lapped, turned or sandwiched join is drawn where it lies (ADR 0007). The one part of a flat Piece that moves on its own is a fold-over Allowance, a strip of the Piece beyond its fold given in the Piece's own frame, which turns under it as one rigid strip per ruling.
+
 Cutting and punching stay fixed opening phases. A stacked Item is therefore punched on screen before it is glued, where its Build Sheet punches through the glued layers.

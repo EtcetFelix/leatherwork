@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from leatherwork.construction import (
     Close,
+    Fold,
     Form,
     Line,
     Punch,
@@ -25,9 +26,11 @@ from leatherwork.construction import (
     Turn,
     construction_steps,
 )
-from leatherwork.design import Design, EdgeRef, Material, Point, Seam, Tannage
+from leatherwork.design import Design, EdgeRef, Material, Piece, Point, Seam, Tannage
 from leatherwork.geometry import (
+    Path,
     direction_along,
+    distance_to_path,
     edge_path,
     interior_side,
     inward_normal,
@@ -50,6 +53,7 @@ from leatherwork.stitching import (
     SeamLayout,
     StitchLine,
     StitchRun,
+    allowance_depth,
     holes_by_piece,
     seam_layouts,
     stitch_runs,
@@ -90,6 +94,8 @@ STAND_MOMENTS = 3
 """Moments a Wrapped Piece takes to stand up from lying as cut."""
 ROLL_MOMENTS = 8
 """Moments a Wrapped Piece takes to roll round from flat until its ends meet."""
+FOLD_MOMENTS = 6
+"""Moments a fold-over Allowance takes to turn right under its Piece."""
 TURN_MOMENTS = 4
 """Moments a Wrapped Piece takes to turn inside out, or back; its shapes have a point
 this many times up each ruling, where the crease stands at each."""
@@ -132,6 +138,18 @@ class Wrapped(_Model):
     )
 
 
+class Allowance(_Model):
+    """The strip of a Piece beyond a fold-over Seam's Stitch Line, which a step turns under the
+    Piece (ADR 0007). A band, like a wrapped Piece, in its Piece's own frame: Design point
+    (x, y) at height h above the Piece's bottom face is (x, -y, h), so it moves with the Piece."""
+
+    name: str
+    rulings: list[list[Point3]] = Field(
+        description="As cut, on its mid-surface: per ruling, the point on the fold, then the "
+        "point on the edge."
+    )
+
+
 class ScenePiece(_Model):
     name: str
     outline: list[Point] = Field(
@@ -139,6 +157,11 @@ class ScenePiece(_Model):
         "the start point not repeated."
     )
     cutouts: list[list[Point]] = Field(description="Each Cutout as a polygon, like `outline`.")
+    body: list[list[Point]] = Field(
+        description="The leather that stays flat, as polygons like `outline` then `cutouts`: "
+        "those, each Allowance (`allowances`) cut off at its fold."
+    )
+    allowances: list[Allowance]
     holes: list[Point] = Field(description="Stitch hole centres in the Design frame.")
     thickness: float
     colour: Point3 = Field(description="Linear RGB, 0-1, from the tannage and weight.")
@@ -202,6 +225,15 @@ class Bent(_Model):
     )
 
 
+class Folded(_Model):
+    """An Allowance turning through a step."""
+
+    name: str
+    moments: list[list[list[Point3]]] = Field(
+        description="Its mid-surface at each moment, like the Allowance's `rulings`."
+    )
+
+
 class Sewn(_Model):
     """A stitching run's thread through a step."""
 
@@ -239,6 +271,7 @@ class SceneStep(_Model):
     lays: list[Laid]
     bends: list[Bent]
     threads: list[Sewn]
+    folds: list[Folded]
 
 
 class Scene(_Model):
@@ -336,8 +369,8 @@ def _wrapped_assembly(
     for seam in design.seams:
         if seam.kind != "butt":
             raise SceneError(
-                f"Seam '{seam.name}' is stacked; on an Item with a wrapped Piece the scene lays "
-                "only butt Seams (set kind: butt)"
+                f"Seam '{seam.name}' is a {seam.kind} Seam; on an Item with a wrapped Piece the "
+                "scene lays only butt Seams (set kind: butt)"
             )
     z: dict[str, float] = {}
     stands: dict[str, _Stand] = {}
@@ -687,6 +720,7 @@ def _steps(
     bands: dict[str, _Band],
     hops: dict[str, list[Hop]],
     runs: list[SceneRun],
+    folded: list[Folded],
 ) -> tuple[list[Supply], list[SceneStep]]:
     """What each Build Sheet step that adds or moves leather does in 3D, in the Build Sheet's
     order and under its numbers and titles, and the leather those steps add."""
@@ -703,7 +737,7 @@ def _steps(
                 order = sorted(z, key=lambda name: z[name])
                 lays = [Laid(piece=name, z=[_r(carry), _r(z[name])]) for name in order]
                 shown.append((None, lays, [], []))
-            case Punch():
+            case Fold() | Punch():
                 shown.append((None, [], [], []))
             case Sew():
                 threads = [Sewn(run=run.name, moments=[run.front]) for run in runs]
@@ -812,6 +846,7 @@ def _steps(
                 lays=lays,
                 bends=bends,
                 threads=threads,
+                folds=folded if isinstance(step.shows, Fold) else [],
             )
             for note, lays, bends, threads in shown
         ]
@@ -883,18 +918,23 @@ def _stacked_assembly(
 ) -> tuple[dict[str, float], list[SceneRun], list[SceneContent]]:
     """Every Piece flat in its Layer Order: bottom-face heights, saddle-stitch runs, cards."""
     order = _layer_order(design)
+    rank = {name: i for i, name in enumerate(order)}
+    _laid_as_drawn(layouts, rank)
     gaps = _pocket_gaps(design, order)
     card = ID1_CARD_THICKNESS.value
     gap_after: dict[int, float] = {}
     for pocket, (below, _) in zip(design.pockets, gaps, strict=True):
         gap_after[below] = gap_after.get(below, 0.0) + pocket.contents.count * card
+    for first, _ in _turned(layouts):
+        # The turned Allowance lies under its own Piece, on the layer below.
+        below = rank[first.piece] - 1
+        gap_after[below] = gap_after.get(below, 0.0) + thickness[first.piece]
     z: dict[str, float] = {}
     height = 0.0
     for i, name in enumerate(order):
         z[name] = height
         height += thickness[name] + gap_after.get(i, 0.0)
     top = {name: z[name] + thickness[name] for name in order}
-    rank = {name: i for i, name in enumerate(order)}
     runs: list[SceneRun] = []
     for run in stitch_runs(layouts):
         front, back = _thread(run.layouts, rank, z, top)
@@ -926,14 +966,108 @@ def _stacked_assembly(
     return z, runs, contents
 
 
+def _laid_as_drawn(layouts: list[SeamLayout], rank: dict[str, int]) -> None:
+    """A flat Item is laid as drawn, so a lap, fold-over or sandwich Seam's Stitch Lines must
+    lie on each other in the Design, and its Layer Order must put each side where the kind
+    puts it (ADR 0007)."""
+    for layout in layouts:
+        if not layout.has_allowance:
+            continue
+        name, (first, *rest) = layout.seam.name, layout.lines
+        for line in rest:
+            off = max(min(math.dist(h, o) for o in line.holes) for h in first.holes)
+            if off > MEET_MM:
+                raise SceneError(
+                    f"Seam '{name}': {first.piece}:{first.edge}'s Stitch Line lies {off:.2f} mm "
+                    f"off {line.piece}:{line.edge}'s in the Design; a flat Item is laid as drawn, "
+                    f"so draw {first.piece} where it lies once joined, its Stitch Line on "
+                    f"{line.piece}:{line.edge}'s"
+                )
+        under = [rank[line.piece] for line in rest]
+        match layout.seam.kind:
+            case "lap" if rank[first.piece] < under[0]:
+                reason = f"{first.piece} laps over {rest[0].piece}; list {first.piece} after"
+            case "fold-over" if rank[first.piece] != under[0] + 1:
+                reason = (
+                    f"{first.piece}'s Allowance turns onto {rest[0].piece}; list {first.piece} "
+                    "straight after"
+                )
+            case "sandwich" if not min(under) < rank[first.piece] < max(under):
+                reason = f"{first.piece}'s flange lies between the layers; list it between"
+            case _:
+                continue
+        layers = " and ".join(line.piece for line in rest)
+        raise SceneError(f"Seam '{name}': {reason} {layers} in layer_order")
+
+
+def _turned(layouts: list[SeamLayout]) -> list[tuple[StitchLine, SeamLayout]]:
+    """The Allowances a flat Item turns: each fold-over Seam's first side, folded under its own
+    Piece at its Stitch Line onto the second. A sandwich flange lies flat between its layers,
+    where it is drawn."""
+    return [(layout.lines[0], layout) for layout in layouts if layout.seam.kind == "fold-over"]
+
+
+@dataclass(frozen=True)
+class _Strip:
+    """A turned Allowance: per ruling square across it, its point on the fold and the point
+    on the edge it runs out to."""
+
+    name: str
+    piece: str
+    edge: Path
+    rulings: list[tuple[Point, Point]]
+
+
+def _strip(design: Design, line: StitchLine, depth: float) -> _Strip:
+    piece = design.piece(line.piece)
+    edge = edge_path(piece.loop_of(line.edge), line.edge)
+    side, length = interior_side(piece, line.edge), path_length(edge)
+    n = max(2, math.ceil(length / MOMENT_STEP_MM))
+    rulings: list[tuple[Point, Point]] = []
+    for k in range(n + 1):
+        (px, py), (nx, ny) = (
+            point_along(edge, length * k / n),
+            inward_normal(side, direction_along(edge, length * k / n)),
+        )
+        rulings.append(((px + nx * depth, py + ny * depth), (px, py)))
+    return _Strip(f"{line.piece}:{line.edge} Allowance", line.piece, edge, rulings)
+
+
+def _turning(strip: _Strip, half: float, angle: float) -> list[list[Point3]]:
+    """The Allowance's mid-surface turned `angle` about its fold, down and back under its Piece
+    (pi: flat under it), in the Piece's own frame; `half` is half its thickness. Each ruling
+    turns as one rigid piece about the fold's line on the Piece's bottom face."""
+    s, c = math.sin(angle), math.cos(angle)
+    shape: list[list[Point3]] = []
+    for (fx, fy), (px, py) in strip.rulings:
+        depth = math.dist((fx, fy), (px, py))
+        nx, ny = (px - fx) / depth, (fy - py) / depth
+        x, y, h = fx + half * s * nx, -fy + half * s * ny, half * c
+        shape.append([_p3(x, y, h), _p3(x + depth * c * nx, y + depth * c * ny, h - depth * s)])
+    return shape
+
+
+def _body(piece: Piece, strips: list[_Strip]) -> list[list[Point]]:
+    """The Piece's loops as polygons, each turned Allowance cut off along its fold."""
+    loops: list[list[Point]] = []
+    for loop in piece.loops:
+        polygon = sampled(loop)
+        for strip in strips:
+            on = [distance_to_path(strip.edge, p) <= MEET_MM for p in polygon]
+            folds = [fold for fold, _ in strip.rulings]
+            if all(on):
+                polygon = folds[:-1]
+            elif any(on):
+                start = next(i for i in range(len(on)) if on[i] and not on[i - 1])
+                turn = range(start, start + len(on))
+                polygon = folds + [polygon[i % len(on)] for i in turn if not on[i % len(on)]]
+        loops.append([_p(q) for q in polygon])
+    return loops
+
+
 def _stitchable_layouts(design: Design) -> list[SeamLayout]:
     layouts = seam_layouts(design)
     for layout in layouts:
-        if layout.has_allowance:
-            raise SceneError(
-                f"Seam '{layout.seam.name}' is a {layout.seam.kind} Seam; the scene does not lay "
-                "lap, fold-over or sandwich Seams yet (ADR 0007)"
-            )
         if not layout.stitchable:
             raise SceneError(
                 f"Seam '{layout.seam.name}' is too short to stitch; `leatherwork check` says why"
@@ -969,7 +1103,18 @@ def build_scene(design: Design) -> Scene:
         contents: list[SceneContent] = []
     else:
         z, runs, contents = _stacked_assembly(design, layouts, thickness)
-    supplies, steps = _steps(design, z, thickness, bands, hops, runs)
+    strips = [_strip(design, line, allowance_depth(layout)) for line, layout in _turned(layouts)]
+    folded = [
+        Folded(
+            name=strip.name,
+            moments=[
+                _turning(strip, thickness[strip.piece] / 2, math.pi * k / FOLD_MOMENTS)
+                for k in range(1, FOLD_MOMENTS + 1)
+            ],
+        )
+        for strip in strips
+    ]
+    supplies, steps = _steps(design, z, thickness, bands, hops, runs, folded)
 
     def assembled(name: str) -> Flat | Wrapped:
         if name not in bends:
@@ -995,6 +1140,12 @@ def build_scene(design: Design) -> Scene:
             name=piece.name,
             outline=[_p(q) for q in outlines[piece.name]],
             cutouts=[[_p(q) for q in sampled(cutout)] for cutout in piece.cutouts],
+            body=_body(piece, [strip for strip in strips if strip.piece == piece.name]),
+            allowances=[
+                Allowance(name=strip.name, rulings=_turning(strip, thickness[piece.name] / 2, 0))
+                for strip in strips
+                if strip.piece == piece.name
+            ],
             holes=[_p(h) for h in holes.get(piece.name, [])],
             thickness=_r(thickness[piece.name]),
             colour=_colour(materials[piece.name].tannage, materials[piece.name].weight_oz),

@@ -13,6 +13,7 @@ from hypothesis import strategies as st
 
 from tests.hat import hat
 from tests.helpers import render_build_sheet, section, step_blocks
+from tests.test_allowance_seams import laid, sandwiched
 from tests.test_wrap import distance_to_loop, hat_scene, hats, length, pieces, to_world
 
 ITEMS = Path(__file__).parent.parent / "items"
@@ -21,6 +22,8 @@ TOOLS_ONLY = ("Print", "Cut", "Transfer", "Skive", "Mark", "Punch", "Finish", "O
 """How the titles of Build Sheet steps start that add no leather and move none into place:
 they mark, cut, punch, finish or oil Pieces where they lie (the animation's cutting and
 punching phases show those)."""
+TURNS = "Skive the Allowances"
+"""Starts like TOOLS_ONLY, but turns any fold-over Allowance under its Piece."""
 
 
 def steps_named(data: dict[str, Any], title: str) -> list[dict[str, Any]]:
@@ -38,7 +41,12 @@ def track(step: dict[str, Any], kind: str, name: str) -> dict[str, Any]:
 ITEM_DESIGNS = [(ITEMS / item.name / "design.yaml").read_text() for item in sorted(ITEMS.iterdir())]
 
 
-@pytest.mark.parametrize("text", [*ITEM_DESIGNS, hat()], ids=lambda text: text[:40])
+ALLOWANCE_DESIGNS = [laid("lap"), laid("fold-over"), sandwiched()]
+
+
+@pytest.mark.parametrize(
+    "text", [*ITEM_DESIGNS, hat(), *ALLOWANCE_DESIGNS], ids=lambda text: text[:40]
+)
 def test_every_build_sheet_step_that_adds_or_moves_leather_is_a_step_of_the_scene(
     text: str, tmp_path: Path
 ) -> None:
@@ -52,7 +60,7 @@ def test_every_build_sheet_step_that_adds_or_moves_leather_is_a_step_of_the_scen
     moving = [
         (number, title)
         for number, title in enumerate(sheet, start=1)
-        if not title.startswith(TOOLS_ONLY)
+        if title == TURNS or not title.startswith(TOOLS_ONLY)
     ]
     assert moving, sheet
     assert [step for step in moving if step not in shown] == []
