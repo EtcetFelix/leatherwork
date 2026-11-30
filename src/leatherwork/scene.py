@@ -8,12 +8,23 @@ assembled, so a Seam's holes line up through the stack.
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Any, Literal
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, assert_never
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from leatherwork.design import Design, EdgeRef, Material, Point, Seam
+from leatherwork.construction import (
+    Close,
+    Form,
+    Line,
+    Sew,
+    SewIn,
+    Stack,
+    Stand,
+    Turn,
+    construction_steps,
+)
+from leatherwork.design import Design, EdgeRef, Material, Point, Seam, Tannage
 from leatherwork.geometry import (
     direction_along,
     edge_path,
@@ -26,7 +37,14 @@ from leatherwork.geometry import (
 )
 from leatherwork.pockets import card_rest
 from leatherwork.renderers.svg import hide_layout
-from leatherwork.rules import ID1_CARD_HEIGHT, ID1_CARD_THICKNESS, ID1_CARD_WIDTH, OZ_TO_MM
+from leatherwork.rules import (
+    ID1_CARD_HEIGHT,
+    ID1_CARD_THICKNESS,
+    ID1_CARD_WIDTH,
+    OZ_TO_MM,
+    SWEATBAND_WEIGHT,
+    SWEATBAND_WIDTH,
+)
 from leatherwork.stitching import (
     SeamLayout,
     StitchLine,
@@ -36,7 +54,17 @@ from leatherwork.stitching import (
     stitch_runs,
 )
 from leatherwork.tolerances import LENGTH_MM, MEET_MM
-from leatherwork.wrapping import BACK, FRONT, STEP_MM, Bend, Marks, Tick, WrapError, end_ruling
+from leatherwork.wrapping import (
+    BACK,
+    FRONT,
+    STEP_MM,
+    Bend,
+    Marks,
+    Surface,
+    Tick,
+    WrapError,
+    end_ruling,
+)
 
 Point3 = tuple[float, float, float]
 
@@ -50,6 +78,22 @@ TANNAGE_COLOURS: dict[str, Point3] = {
 }
 COLOUR_WEIGHT_OZ = 2.0
 """The weight shown at the tannage's own colour; heavier leather is drawn darker."""
+SUEDE_COLOUR: Point3 = (0.55, 0.40, 0.26)
+"""A backing strip: the Build Sheet says suede, no tannage or weight."""
+BACKING_STRIP_MM = 0.8
+"""How thick a backing strip is drawn; the Build Sheet gives it a width only."""
+BENCH_CLEARANCE_MM = 20.0
+"""How far clear of what lies below it a Piece is carried, and a Wrapped Piece is held
+while it is closed, sewn and turned, even where it hangs inside out."""
+MOMENT_STEP_MM = 4.0
+"""About how far apart the rulings of a band's shapes through the steps are."""
+STAND_MOMENTS = 3
+"""Moments a Wrapped Piece takes to stand up from lying as cut."""
+ROLL_MOMENTS = 8
+"""Moments a Wrapped Piece takes to roll round from flat until its ends meet."""
+TURN_MOMENTS = 4
+"""Moments a Wrapped Piece takes to turn inside out, or back; its shapes have a point
+this many times up each ruling, where the crease stands at each."""
 
 
 class _Model(BaseModel):
@@ -74,7 +118,7 @@ class Wrapped(_Model):
     """Bent round until its end edges meet, standing in the Cutout its bottom edge is joined
     to (`leatherwork.wrapping`). The bent band is a strip of straight rulings, each running up
     from its bottom edge; `flat` and `bent` list the same rulings, from one end edge to the
-    other, so a renderer can bend the flat strip into place."""
+    other. The steps' `bends` give the shapes it takes on the way there."""
 
     form: Literal["wrap"] = "wrap"
     ends: tuple[str, str] = Field(description="The two end edges that meet, closing the band.")
@@ -132,6 +176,71 @@ class SceneContent(_Model):
     inward: Point3 = Field(description="Unit direction the contents slide in, from the opening.")
 
 
+class Laid(_Model):
+    """A flat Piece moving through a step, staying in the Design frame."""
+
+    piece: str
+    z: list[float] = Field(
+        description="Height of its bottom face at each moment. The first time a Piece is laid "
+        "it is brought from the hide: carried level at the first height, then set down "
+        "through the rest."
+    )
+
+
+class Bent(_Model):
+    """A band moving through a step: a wrapped Piece, or a supply glued to one."""
+
+    name: str = Field(description="A wrapped Piece or a supply.")
+    moments: list[list[list[Point3]]] = Field(
+        description="Its mid-surface at each moment: per ruling, from one end of the band to "
+        "the other, the points up it. A wrapped Piece's first moment of all is its shape as "
+        "cut, in the Design frame, lifted level off the hide; a supply's is where it appears, "
+        "once everything else in the step has moved, to go through the rest."
+    )
+    holes: list[list[Point3]] = Field(
+        description="A wrapped Piece's holes on its mid-surface at each moment, in `holes` "
+        "order; none for a supply."
+    )
+
+
+class Sewn(_Model):
+    """A stitching run's thread through a step."""
+
+    run: str
+    moments: list[list[Point3]] = Field(
+        description="The thread on the faces where it shows, hole to hole, at each moment. "
+        "The step a run first appears in sews it there."
+    )
+
+
+class Supply(_Model):
+    """Leather a Build Sheet step adds that the Pattern does not draw: a backing strip, a
+    sweatband. A band, like a wrapped Piece; a step's `bends` say where it goes."""
+
+    name: str
+    thickness: float
+    colour: Point3
+
+
+class SceneStep(_Model):
+    """What one Build Sheet step does to the leather. Everything already in the build moves
+    together through the step's evenly spaced moments (so those tracks have the same number of
+    them), ending where the step leaves it; a Piece is brought in from the hide; then any
+    supply the step adds appears and moves through its own moments, and any thread it adds is
+    sewn, with one moment. One Build Sheet step may take several of these, one after another."""
+
+    number: int = Field(description="The Build Sheet's number for the step.")
+    title: str = Field(description="The Build Sheet's title for the step.")
+    note: str | None = Field(description="What this part of the step does, for a caption.")
+    seen_from: Literal["above", "below"] = Field(
+        description="Where what the step does shows from: above the Item, or below it (inside "
+        "a hat's crown, through its head opening)."
+    )
+    lays: list[Laid]
+    bends: list[Bent]
+    threads: list[Sewn]
+
+
 class Scene(_Model):
     """An Item's assembly, derived from its Design. 2D points are in the Design frame (mm, y
     down); 3D points are in the world frame (mm, right-handed, z up): Design (x, y) at height h
@@ -143,6 +252,11 @@ class Scene(_Model):
     pieces: list[ScenePiece] = Field(description="In Design order, the order laid on the hide.")
     stitch_runs: list[SceneRun]
     contents: list[SceneContent]
+    supplies: list[Supply]
+    steps: list[SceneStep] = Field(
+        description="The build, in the Build Sheet's order: each of its steps that adds "
+        "leather or moves Pieces into place."
+    )
 
 
 class SceneError(Exception):
@@ -165,9 +279,9 @@ def _world(point: Point, z: float) -> Point3:
     return _p3(point[0], -point[1], z)
 
 
-def _colour(material: Material) -> Point3:
-    shade = math.sqrt(COLOUR_WEIGHT_OZ / material.weight_oz)
-    r, g, b = (min(1.0, c * shade) for c in TANNAGE_COLOURS[material.tannage])
+def _colour(tannage: Tannage, weight_oz: float) -> Point3:
+    shade = math.sqrt(COLOUR_WEIGHT_OZ / weight_oz)
+    r, g, b = (min(1.0, c * shade) for c in TANNAGE_COLOURS[tannage])
     return _p3(r, g, b)
 
 
@@ -176,14 +290,20 @@ def _materials(design: Design) -> dict[str, Material]:
     for piece in design.pieces:
         material = design.material_for(piece)
         if material is None:
-            raise SceneError(f"Piece '{piece.name}' has no material; set its weight to stack it")
+            raise SceneError(
+                f"Piece '{piece.name}' has no material; set its material (or the Item's) so "
+                "the scene knows how thick it is"
+            )
         materials[piece.name] = material
     return materials
 
 
 def _layer_order(design: Design) -> list[str]:
     if design.layer_order is None:
-        raise SceneError("the Design has no layer_order; list every Piece, back to front")
+        raise SceneError(
+            "the Design has no layer_order; add layer_order listing every Piece once, from "
+            "the back layer to the front one"
+        )
     for seam in design.seams:
         if seam.kind == "butt":
             raise SceneError(
@@ -373,19 +493,322 @@ def _partners(layout: SeamLayout, faces: dict[str, FaceFinder]) -> tuple[Faces, 
     return on_a, on_b, partners
 
 
-def _baseball(run: StitchRun, faces: dict[str, FaceFinder]) -> SceneRun:
+def _baseball(run: StitchRun, on_a: Faces, on_b: Faces, partners: list[int]) -> SceneRun:
     """A butt Seam's thread: across the join from each hole on one side to its partner on the
     other, then on to the next hole."""
-    [layout] = run.layouts
-    on_a, on_b, partners = _partners(layout, faces)
     hops = [hole for p, i in zip(on_a, partners, strict=True) for hole in (p, on_b[i])]
     return SceneRun(
         name=run.name,
-        seams=[layout.seam.name],
+        seams=[layout.seam.name for layout in run.layouts],
         stitch=run.stitch,
         front=[_p3(*f) for f, _ in hops],
         back=[_p3(*k) for _, k in hops],
     )
+
+
+On = tuple[float, float, float]
+"""A point carried by a wrapped Piece: how far along its bottom edge its ruling starts, how
+far up that ruling it lies, and how far off the mid-surface, towards the grain side."""
+
+Hop = tuple[str, Point]
+"""A hole a thread passes: its Piece and where on it, in the Design frame; on a wrapped Piece,
+how far along its bottom edge and up the ruling."""
+
+
+def _on(surface: Surface, on: On) -> Point3:
+    (x, y, z), (nx, ny, nz) = surface(on[0], on[1])
+    return _p3(x + nx * on[2], y + ny * on[2], z + nz * on[2])
+
+
+@dataclass
+class _Band:
+    """A wrapped Piece through the build, with what has been glued and sewn to it so far."""
+
+    name: str
+    bend: Bend
+    """Assembled."""
+    work: Bend
+    """Lifted to where it is closed, sewn and turned."""
+    height: float
+    """Its longest ruling: how far it hangs below its bottom edge when inside out."""
+    half: float
+    """Half its thickness."""
+    grid: list[list[On]]
+    holes: list[On]
+    z: dict[str, float]
+    """Every flat Piece's assembled bottom-face height."""
+    thickness: dict[str, float]
+    strips: dict[str, list[list[On]]] = field(default_factory=dict[str, list[list[On]]])
+    riders: list[str] = field(default_factory=list[str])
+    """Flat Pieces sewn to its far edge, which move with that edge."""
+    threads: dict[str, tuple[list[Hop], bool]] = field(
+        default_factory=dict[str, tuple[list[Hop], bool]]
+    )
+    """Per run sewn so far: its holes in order, and whether it shows on the flesh side."""
+
+    def rise(self, surface: Surface) -> float:
+        """How far above its assembled height the far edge is."""
+        u, v, _ = self.grid[0][-1]
+        return surface(u, v)[0][2] - self.bend.at(u, v)[0][2]
+
+    def bent(self, rulings: list[list[On]], name: str, surfaces: list[Surface]) -> Bent:
+        return Bent(
+            name=name,
+            moments=[[[_on(s, on) for on in ruling] for ruling in rulings] for s in surfaces],
+            holes=[
+                [_on(s, on) for on in self.holes] if name == self.name else [] for s in surfaces
+            ],
+        )
+
+    def sewn(self, run: str, surfaces: list[Surface]) -> Sewn:
+        hops, inside = self.threads[run]
+        return Sewn(
+            run=run,
+            moments=[
+                [
+                    _on(s, (*at, -self.half if inside else self.half))
+                    if piece == self.name
+                    else _world(
+                        at,
+                        self.z[piece]
+                        + (self.rise(s) if piece in self.riders else 0.0)
+                        + (0.0 if inside else self.thickness[piece]),
+                    )
+                    for piece, at in hops
+                ]
+                for s in surfaces
+            ],
+        )
+
+    def moved(self, surfaces: list[Surface]) -> tuple[list[Laid], list[Bent], list[Sewn]]:
+        """The band and everything on it at each of `surfaces`."""
+        return (
+            [
+                Laid(piece=p, z=[_r(self.z[p] + self.rise(s)) for s in surfaces])
+                for p in self.riders
+            ],
+            [
+                self.bent(self.grid, self.name, surfaces),
+                *(self.bent(rulings, name, surfaces) for name, rulings in self.strips.items()),
+            ],
+            [self.sewn(run, surfaces) for run in self.threads],
+        )
+
+    def seam_strip(self, width: float) -> list[list[On]]:
+        """A strip `width` wide on the flesh side, centred on the join of the band's two ends:
+        on the flat band, half of it runs up beside each end edge."""
+        bend, top = self.bend, self.grid[0][-1][1]
+        n = max(1, math.ceil(top / MOMENT_STEP_MM))
+        heights = [top * k / n for k in range(n + 1)]
+        off = -(self.half + BACKING_STRIP_MM / 2)
+
+        def beside(u: float, by: float) -> list[tuple[float, float]]:
+            (fx, fy), (rx, ry) = bend.frame(u)
+            tx, ty = direction_along(bend.bottom, u)
+            return bend.uvs([(fx + rx * v + tx * by, fy + ry * v + ty * by) for v in heights])
+
+        sides = zip(beside(bend.length, -width / 2), heights, beside(0.0, width / 2), strict=True)
+        return [[(*a, off), (bend.length, v, off), (*b, off)] for a, v, b in sides]
+
+    def base_strip(self, width: float, under: float) -> list[list[Point3]]:
+        """A strip `width` wide centred on the join to the Piece the band stands in: half up
+        the band's flesh side, half out under that Piece, whose bottom face is at `under`."""
+        off = -(self.half + BACKING_STRIP_MM / 2)
+        z = under - BACKING_STRIP_MM / 2
+        rulings: list[list[Point3]] = []
+        for ruling in self.grid:
+            u = ruling[0][0]
+            (qx, qy), (nx, ny) = self.bend.on_base(u)
+            x, y, _ = _on(self.bend.at, (u, 0.0, off))
+            rulings.append(
+                [
+                    _on(self.bend.at, (u, width / 2, off)),
+                    _p3(x, y, z),
+                    _world((qx - nx * width / 2, qy - ny * width / 2), z),
+                ]
+            )
+        return rulings
+
+
+def _rulings(
+    design: Design, name: str, ends: Seam, bend: Bend, outline: list[Point]
+) -> list[tuple[float, float]]:
+    band = design.piece(name)
+    paths = [edge_path(band.loop_of(ref.edge), ref.edge) for ref in ends.edges]
+    try:
+        return bend.rulings(outline, paths)
+    except WrapError as exc:
+        raise SceneError(f"wrapped Piece '{name}' can't stand up: {exc}") from exc
+
+
+def _band(
+    name: str,
+    stand: _Stand,
+    rulings: list[tuple[float, float]],
+    holes: list[Point],
+    z: dict[str, float],
+    thickness: dict[str, float],
+) -> _Band:
+    every = max(1, round(MOMENT_STEP_MM / STEP_MM))
+    height = max(length for _, length in rulings)
+    bench = z[stand.base.piece] + thickness[stand.base.piece] + height + BENCH_CLEARANCE_MM
+    return _Band(
+        name=name,
+        bend=stand.bend,
+        work=replace(stand.bend, z=bench),
+        height=height,
+        half=thickness[name] / 2,
+        grid=[
+            [(u, length * k / TURN_MOMENTS, 0.0) for k in range(TURN_MOMENTS + 1)]
+            for u, length in [*rulings[:-1:every], rulings[-1]]
+        ],
+        holes=[(u, v, 0.0) for u, v in stand.bend.uvs(holes)],
+        z=z,
+        thickness=thickness,
+    )
+
+
+def _hops(layout: SeamLayout, partners: list[int], bands: dict[str, _Band]) -> list[Hop]:
+    """A butt Seam's holes in the order its thread passes them: each on its first side, then
+    that hole's partner on the second."""
+
+    def on(line: StitchLine, holes: list[Point]) -> list[Point]:
+        return bands[line.piece].bend.uvs(holes) if line.piece in bands else holes
+
+    a, b = layout.lines
+    pairs = zip(on(a, list(a.holes)), on(b, [b.holes[i] for i in partners]), strict=True)
+    return [hop for first, second in pairs for hop in ((a.piece, first), (b.piece, second))]
+
+
+def _steps(
+    design: Design,
+    z: dict[str, float],
+    thickness: dict[str, float],
+    bands: dict[str, _Band],
+    hops: dict[str, list[Hop]],
+    runs: list[SceneRun],
+) -> tuple[list[Supply], list[SceneStep]]:
+    """What each Build Sheet step that adds or moves leather does in 3D, in the Build Sheet's
+    order and under its numbers and titles, and the leather those steps add."""
+    supplies: list[Supply] = []
+    steps: list[SceneStep] = []
+    for number, step in enumerate(construction_steps(design), start=1):
+        shown: list[tuple[str | None, list[Laid], list[Bent], list[Sewn]]] = []
+        seen_from: Literal["above", "below"] = "above"
+        match step.shows:
+            case None:
+                pass
+            case Stack():
+                carry = max(z[name] + thickness[name] for name in z) + BENCH_CLEARANCE_MM
+                order = sorted(z, key=lambda name: z[name])
+                lays = [Laid(piece=name, z=[_r(carry), _r(z[name])]) for name in order]
+                shown.append((None, lays, [], []))
+            case Sew():
+                threads = [Sewn(run=run.name, moments=[run.front]) for run in runs]
+                shown.append((None, [], [], threads))
+            case Close(piece=name, seam=seam, backing=width):
+                band = bands[name]
+                half = band.work.length / 2
+                stand = [band.work.stood(k / STAND_MOMENTS) for k in range(STAND_MOMENTS + 1)]
+                roll = [
+                    band.work.rolled(half * k / ROLL_MOMENTS) for k in range(1, ROLL_MOMENTS + 1)
+                ]
+                shown.append((None, *band.moved([*stand, *roll])))
+                strip = f"{seam} backing strip"
+                supplies.append(Supply(name=strip, thickness=BACKING_STRIP_MM, colour=SUEDE_COLOUR))
+                band.strips[strip] = band.seam_strip(width)
+                band.threads[seam] = (hops[seam], False)
+                shown.append(
+                    (
+                        f"a backing strip glued behind Seam '{seam}', then stitched",
+                        [],
+                        [band.bent(band.strips[strip], strip, [band.work.at])],
+                        [band.sewn(seam, [band.work.at])],
+                    )
+                )
+            case SewIn(piece=top, into=name, seam=seam):
+                band = bands[name]
+                folds = [
+                    band.work.turned(band.height * k / TURN_MOMENTS)
+                    for k in range(1, TURN_MOMENTS + 1)
+                ]
+                shown.append((f"{name} turned inside out, grain side in", *band.moved(folds)))
+                band.riders.append(top)
+                band.threads[seam] = (hops[seam], True)
+                carry = band.work.z + BENCH_CLEARANCE_MM
+                sunk = z[top] + band.rise(folds[-1])
+                shown.append(
+                    (
+                        f"{top} set into {name} grain to grain, then stitched",
+                        [Laid(piece=top, z=[_r(carry), _r(sunk)])],
+                        [],
+                        [band.sewn(seam, [folds[-1]])],
+                    )
+                )
+            case Turn(piece=name):
+                band = bands[name]
+                folds = [
+                    band.work.turned(band.height * k / TURN_MOMENTS)
+                    for k in range(TURN_MOMENTS - 1, 0, -1)
+                ]
+                shown.append((None, *band.moved([*folds, band.work.at])))
+            case Stand(piece=name, on=base, seam=seam, backing=width):
+                band = bands[name]
+                shown.append(
+                    (f"{base} laid grain side up", [Laid(piece=base, z=[_r(z[base])])], [], [])
+                )
+                lays, bends, threads = band.moved([band.bend.at])
+                strip = f"{seam} backing strip"
+                supplies.append(Supply(name=strip, thickness=BACKING_STRIP_MM, colour=SUEDE_COLOUR))
+                under = Bent(name=strip, moments=[band.base_strip(width, z[base])], holes=[[]])
+                front = next(run.front for run in runs if run.name == seam)
+                shown.append(
+                    (
+                        f"{name} stood in {base}, backed with a strip, then stitched",
+                        lays,
+                        [*bends, under],
+                        [*threads, Sewn(run=seam, moments=[front])],
+                    )
+                )
+            case Form(piece=piece, lift=lift):
+                if lift:
+                    raise SceneError(
+                        f"the Build Sheet wet-forms Piece '{piece}' with {lift:g} mm of lift at "
+                        "its rim, a shape the scene can't draw yet; teach the scene that shape"
+                    )
+                shown.append(
+                    (f"{piece} is cut and worn flat; forming only sets it flat", [], [], [])
+                )
+            case Line(band=sweatband):
+                band = bands[sweatband.wrap.piece]
+                name = f"{band.name} sweatband"
+                colour = _colour("vegetable", SWEATBAND_WEIGHT.value)
+                supplies.append(Supply(name=name, thickness=_r(sweatband.thickness), colour=colour))
+                off = -(band.half + sweatband.thickness / 2)
+                rulings: list[list[On]] = [
+                    [(ruling[0][0], 0.0, off), (ruling[0][0], SWEATBAND_WIDTH.value, off)]
+                    for ruling in band.grid
+                ]
+                # Offered up from below the Piece the band stands in, then pushed home.
+                drop = band.bend.z + SWEATBAND_WIDTH.value + BENCH_CLEARANCE_MM
+                offered = replace(band.bend, z=band.bend.z - drop).at
+                shown.append((None, [], [band.bent(rulings, name, [offered, band.bend.at])], []))
+                seen_from = "below"
+            case _ as unknown:
+                assert_never(unknown)
+        steps += [
+            SceneStep(
+                number=number,
+                title=step.title,
+                note=note,
+                seen_from=seen_from,
+                lays=lays,
+                bends=bends,
+                threads=threads,
+            )
+            for note, lays, bends, threads in shown
+        ]
+    return supplies, steps
 
 
 def _pocket_gaps(design: Design, order: list[str]) -> list[tuple[int, int]]:
@@ -520,28 +943,34 @@ def build_scene(design: Design) -> Scene:
 
     wraps = {p.name: seam for p in design.pieces if (seam := design.wrap_seam(p.name))}
     bends: dict[str, Bend] = {}
+    rulings: dict[str, list[tuple[float, float]]] = {}
+    bands: dict[str, _Band] = {}
+    hops: dict[str, list[Hop]] = {}
     if wraps:
         z, stands = _wrapped_assembly(design, wraps, thickness)
         bends = {name: stand.bend for name, stand in stands.items()}
+        for name, stand in stands.items():
+            rulings[name] = _rulings(design, name, wraps[name], stand.bend, outlines[name])
+            bands[name] = _band(name, stand, rulings[name], holes.get(name, []), z, thickness)
         faces = _face_finders(design, z, bends, thickness)
-        runs = [_baseball(run, faces) for run in stitch_runs(layouts)]
+        runs: list[SceneRun] = []
+        for run in stitch_runs(layouts):
+            [layout] = run.layouts
+            on_a, on_b, partners = _partners(layout, faces)
+            runs.append(_baseball(run, on_a, on_b, partners))
+            hops[layout.seam.name] = _hops(layout, partners, bands)
         contents: list[SceneContent] = []
     else:
         z, runs, contents = _stacked_assembly(design, layouts, thickness)
+    supplies, steps = _steps(design, z, thickness, bands, hops, runs)
 
     def assembled(name: str) -> Flat | Wrapped:
         if name not in bends:
             return Flat(z=_r(z[name]))
         bend = bends[name]
-        band = design.piece(name)
-        ends = [edge_path(band.loop_of(ref.edge), ref.edge) for ref in wraps[name].edges]
-        try:
-            rulings = bend.rulings(outlines[name], ends)
-        except WrapError as exc:
-            raise SceneError(f"wrapped Piece '{name}' can't stand up: {exc}") from exc
         flat: list[tuple[Point, Point]] = []
         bent: list[tuple[Point3, Point3]] = []
-        for u, length in rulings:
+        for u, length in rulings[name]:
             (fx, fy), (rx, ry) = bend.frame(u)
             flat.append((_p((fx, fy)), _p((fx + rx * length, fy + ry * length))))
             bent.append((_p3(*bend.at(u, 0)[0]), _p3(*bend.at(u, length)[0])))
@@ -561,7 +990,7 @@ def build_scene(design: Design) -> Scene:
             cutouts=[[_p(q) for q in sampled(cutout)] for cutout in piece.cutouts],
             holes=[_p(h) for h in holes.get(piece.name, [])],
             thickness=_r(thickness[piece.name]),
-            colour=_colour(materials[piece.name]),
+            colour=_colour(materials[piece.name].tannage, materials[piece.name].weight_oz),
             hide_offset=_p(hide.offsets[piece.name]),
             assembled=assembled(piece.name),
         )
@@ -574,6 +1003,8 @@ def build_scene(design: Design) -> Scene:
         pieces=pieces,
         stitch_runs=runs,
         contents=contents,
+        supplies=supplies,
+        steps=steps,
     )
 
 
@@ -605,7 +1036,7 @@ def _orientation(design: Design, wraps: dict[str, Seam]) -> dict[str, Marks]:
 def orientation(design: Design) -> dict[str, Marks]:
     """What the Pattern marks on each Piece of an Item built round a wrapped Piece, from the
     same assembly `build_scene` lays out, so Pattern and scene can't disagree. Empty for an
-    Item with no wrapped Piece, and for one that has no assembly (Check `wrap-assembles` says
+    Item with no wrapped Piece, and for one that has no assembly (Check `assembly` says
     why, and blocks the Pattern)."""
     wraps = {p.name: seam for p in design.pieces if (seam := design.wrap_seam(p.name))}
     if not wraps:

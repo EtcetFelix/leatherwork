@@ -55,6 +55,73 @@ _IDENTITY_CHROME = (
 
 
 @dataclass(frozen=True)
+class Stack:
+    """Every Piece is laid in its Layer Order."""
+
+
+@dataclass(frozen=True)
+class Sew:
+    """Every stitching run is sewn through the stack."""
+
+
+@dataclass(frozen=True)
+class Close:
+    """A Wrapped Piece is bent round until its ends meet on `seam`, which is backed with a
+    strip `backing` mm wide and sewn."""
+
+    piece: str
+    seam: str
+    backing: float
+
+
+@dataclass(frozen=True)
+class SewIn:
+    """Flat `piece` is sewn by `seam` into Wrapped Piece `into`, turned inside out for it."""
+
+    piece: str
+    into: str
+    seam: str
+
+
+@dataclass(frozen=True)
+class Turn:
+    """A Wrapped Piece sewn inside out is turned right side out."""
+
+    piece: str
+
+
+@dataclass(frozen=True)
+class Stand:
+    """A Wrapped Piece is stood in the Cutout of Piece `on`; `seam` joins them, backed with a
+    strip `backing` mm wide and sewn."""
+
+    piece: str
+    on: str
+    seam: str
+    backing: float
+
+
+@dataclass(frozen=True)
+class Form:
+    """A Piece is wet-formed, its rim lifted `lift` mm (0: formed flat)."""
+
+    piece: str
+    lift: float
+
+
+@dataclass(frozen=True)
+class Line:
+    """A sweatband is sewn inside a Wrapped Piece."""
+
+    band: "Sweatband"
+
+
+Act = Stack | Sew | Close | SewIn | Turn | Stand | Form | Line
+"""What a step does to the leather: adds some, or moves Pieces into place. The scene shows
+each (`leatherwork.scene`), so the animation is the build the Build Sheet describes."""
+
+
+@dataclass(frozen=True)
 class Step:
     title: str
     sources: tuple[str, ...]
@@ -63,6 +130,9 @@ class Step:
     tools: tuple[str, ...]
     rules: tuple[Rule, ...] = ()
     """Rules the step applies, for the Build Sheet to cite or flag."""
+    shows: Act | None = None
+    """What the step does to the leather; None when it adds none and moves none into place
+    (it marks, cuts, punches or finishes Pieces where they lie)."""
 
 
 def _cited(*rules: Rule) -> tuple[str, ...]:
@@ -415,6 +485,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         ),
         ("Contact cement", "Glue spreader", "Roller or hammer", "Binder clips"),
         (BACKING_STRIP_WIDTH,) if butts else (),
+        Stack(),
     )
     mark = Step(
         "Mark the Stitch Lines",
@@ -474,6 +545,7 @@ def _seam_steps(design: Design, layouts: list[SeamLayout]) -> list[Step]:
         ),
         (thread.needles, thread.description, "Stitching pony or clamp", "Scissors"),
         (THREAD_PER_SEAM_LENGTH, THREAD_TAIL_PER_RUN, *thread.rules),
+        Sew(),
     )
     wraps = _wraps(design, layouts)
     if wraps:
@@ -822,6 +894,7 @@ def _wrapped_steps(
                 ),
                 (*glue_tools, *sewing),
                 (BACKING_STRIP_WIDTH, *sewn),
+                Close(wrap.piece, wrap.ends.seam.name, strip),
             )
         )
         for layout in wrap.carried:
@@ -841,6 +914,7 @@ def _wrapped_steps(
                     ),
                     sewing,
                     sewn,
+                    SewIn(top.piece, wrap.piece, layout.seam.name),
                 )
             )
         if wrap.carried:
@@ -856,6 +930,7 @@ def _wrapped_steps(
                         "is now inside.",
                     ),
                     (),
+                    shows=Turn(wrap.piece),
                 )
             )
         if wrap.base:
@@ -872,6 +947,7 @@ def _wrapped_steps(
                     ),
                     (*glue_tools, *sewing),
                     (BACKING_STRIP_WIDTH, *sewn),
+                    Stand(wrap.piece, brim.piece, wrap.base.seam.name, strip),
                 )
             )
     return steps
@@ -909,6 +985,7 @@ def _sweatband_step(band: Sweatband, thread: _Thread) -> Step:
             THREAD_TAIL_PER_RUN,
             *thread.rules,
         ),
+        Line(band),
     )
 
 
@@ -936,6 +1013,7 @@ def _forming_steps(wraps: list[_Wrap]) -> list[Step]:
                 ),
                 ("Basin of hot water", "Flat board", "Cloth and weights"),
                 (BRIM_CURL, BRIM_DRYING_DAYS),
+                Form(brim, BRIM_CURL.value),
             )
         )
     return steps

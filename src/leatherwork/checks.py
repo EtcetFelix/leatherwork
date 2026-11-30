@@ -207,17 +207,19 @@ def wrap_ends(pattern: Pattern) -> list[CheckResult]:
     return results
 
 
-def wrap_assembles(pattern: Pattern) -> list[CheckResult]:
-    """An Item with a Wrapped Piece builds its 3D assembly: every condition the scene refuses a
-    wrap for is reported here, so a Design that passes its Checks also animates."""
+def assembles(pattern: Pattern) -> list[CheckResult]:
+    """The Design has the one 3D assembly `leatherwork scene` and `animate` need, built here the
+    way they build it, so a Design that passes also animates. The Pattern and Build Sheet of a
+    stacked Item don't need the scene, so there this only warns; an Item with a Wrapped Piece
+    takes its Pattern's BACK and FRONT ticks from the scene, so there it blocks."""
     design = pattern.design
-    if not any(design.wrap_seam(piece.name) for piece in design.pieces):
-        return []
+    blocking = any(design.wrap_seam(piece.name) for piece in design.pieces)
     try:
         build_scene(design)
     except SceneError as exc:
-        return [CheckResult("wrap-assembles", True, False, f"The wrap can't be assembled: {exc}")]
-    return [CheckResult("wrap-assembles", True, True, "The wrap assembles in 3D")]
+        message = f"`leatherwork scene` and `animate` will refuse this Design: {exc}"
+        return [CheckResult("assembly", blocking, False, message)]
+    return [CheckResult("assembly", blocking, True, "The Item assembles in 3D")]
 
 
 def _off(difference: float, more: str, less: str) -> str:
@@ -510,7 +512,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     stitch_line_offset,
     seam_allowance,
     wrap_ends,
-    wrap_assembles,
+    assembles,
     head_opening,
     head_oval,
     wrap_edges,

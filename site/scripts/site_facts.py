@@ -115,8 +115,8 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
         if kind == "wrap-ends":
             ends = one(r"\(([\d.]+) and ([\d.]+) mm\)", text)
             return [f"Ends {ends[1]} and {ends[2]} mm"]
-        if kind == "wrap-assembles":
-            return ["Closes into a ring"]
+        if kind == "assembly":
+            return ["Goes together in 3D"]
         if kind == "head-opening":
             fit = one(r"is ([\d.]+) mm round; a ([\d.]+) mm head needs ([\d.]+) mm", text)
             return [f"{fit[1]} mm round", f"{fit[2]} mm head needs {fit[3]}"]

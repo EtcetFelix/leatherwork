@@ -290,18 +290,21 @@ def test_a_hat_with_turned_seams_reports_the_researchs_strains_and_refuses_its_3
     # docs/research/05 §7.5: about 5% on the crown top, 4.4% on the brim for e = 4 mm; here
     # 2 pi x 3.2 mm over the 507 mm crown, 2 pi x 4.2 mm over the 570 mm opening.
     assert strains == {"back": "0.00%", "crown": "3.96%", "brim": "4.63%"}
-    [wrap] = _results(tmp_path, text, "wrap-assembles")
-    assert wrap["passed"] is False
-    assert "Seam 'back' is a lap Seam; the scene does not lay lap" in str(wrap["message"])
+    [assembly] = _results(tmp_path, text, "assembly")
+    assert (assembly["blocking"], assembly["passed"]) == (True, False)
+    assert "Seam 'back' is a lap Seam; the scene does not lay lap" in str(assembly["message"])
 
 
 @pytest.mark.parametrize("kind", ["lap", "fold-over"])
-def test_the_scene_refuses_a_flat_item_with_a_turned_or_lapped_seam(
+def test_the_assembly_check_warns_and_the_scene_refuses_a_flat_item_with_a_turned_or_lapped_seam(
     tmp_path: Path, kind: str
 ) -> None:
     text = two_piece_seam(f"      kind: {kind}\n") + "layer_order: [back, front]\n"
+    [assembly] = _results(tmp_path, text, "assembly")
 
     result = run_cli("scene", write_design(tmp_path, text), "-o", tmp_path / "scene.json")
 
+    assert (assembly["blocking"], assembly["passed"]) == (False, False)
+    assert f"Seam 'side' is a {kind} Seam" in str(assembly["message"])
     assert result.code == 2
     assert f"Seam 'side' is a {kind} Seam; the scene does not lay lap, fold-over or" in result.err

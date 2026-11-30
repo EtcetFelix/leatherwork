@@ -310,7 +310,7 @@ def test_a_band_joined_to_itself_twice_fails_a_check_rather_than_the_engine() ->
     code, results = checked(twice)
 
     assert code == 1
-    assert not all(found["passed"] for found in results["wrap-assembles"])
+    assert not all(found["passed"] for found in results["assembly"])
 
 
 def test_a_head_opening_with_no_head_stated_fails_asking_for_it() -> None:

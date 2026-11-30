@@ -1,0 +1,241 @@
+"""The scene's steps: what each Build Sheet step does to the leather, so the animation shows
+the build the Build Sheet describes."""
+
+import itertools
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from tests.hat import hat
+from tests.helpers import render_build_sheet, step_blocks
+from tests.test_wrap import distance_to_loop, hat_scene, hats, length, pieces, to_world
+
+ITEMS = Path(__file__).parent.parent / "items"
+
+TOOLS_ONLY = ("Print", "Cut", "Transfer", "Skive", "Mark", "Punch", "Finish")
+"""How the titles of Build Sheet steps start that add no leather and move none into place:
+they mark, cut, punch or finish Pieces where they lie (the animation's cutting and punching
+phases show those)."""
+
+
+def steps_named(data: dict[str, Any], title: str) -> list[dict[str, Any]]:
+    found = [step for step in data["steps"] if step["title"] == title]
+    assert found, [step["title"] for step in data["steps"]]
+    return found
+
+
+def track(step: dict[str, Any], kind: str, name: str) -> dict[str, Any]:
+    key = {"lays": "piece", "bends": "name", "threads": "run"}[kind]
+    [found] = [t for t in step[kind] if t[key] == name]
+    return found
+
+
+ITEM_DESIGNS = [(ITEMS / item.name / "design.yaml").read_text() for item in sorted(ITEMS.iterdir())]
+
+
+@pytest.mark.parametrize("text", [*ITEM_DESIGNS, hat()], ids=lambda text: text[:40])
+def test_every_build_sheet_step_that_adds_or_moves_leather_is_a_step_of_the_scene(
+    text: str, tmp_path: Path
+) -> None:
+    sheet = [title for title, _ in step_blocks(render_build_sheet(tmp_path, text))]
+    data = hat_scene(text)
+
+    shown = [(step["number"], step["title"]) for step in data["steps"]]
+    assert shown == sorted(shown, key=lambda s: s[0]), "in the Build Sheet's order"
+    for number, title in shown:
+        assert sheet[number - 1] == title
+    moving = [
+        (number, title)
+        for number, title in enumerate(sheet, start=1)
+        if not title.startswith(TOOLS_ONLY)
+    ]
+    assert moving, sheet
+    assert [step for step in moving if step not in shown] == []
+
+
+def test_a_stacked_item_is_laid_in_layer_order_then_stitched() -> None:
+    data = hat_scene((ITEMS / "card-holder" / "design.yaml").read_text())
+
+    [glue] = steps_named(data, "Glue the Seams")
+    # Each Piece is carried in above the stack, then set down in its Layer Order.
+    stack_top = max(p["assembled"]["z"] + p["thickness"] for p in data["pieces"])
+    assert [(lay["piece"], lay["z"][-1]) for lay in glue["lays"]] == [
+        (p["name"], p["assembled"]["z"]) for p in data["pieces"]
+    ]
+    assert all(lay["z"][0] > stack_top for lay in glue["lays"])
+    [stitch] = steps_named(data, "Saddle stitch")
+    assert [(t["run"], t["moments"]) for t in stitch["threads"]] == [
+        (run["name"], [run["front"]]) for run in data["stitch_runs"]
+    ]
+    assert data["supplies"] == []
+
+
+def test_the_hats_backing_strips_and_sweatband_are_the_build_sheets(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    data = hat_scene(hat())
+
+    supplies = {s["name"]: s for s in data["supplies"]}
+    assert list(supplies) == ["back backing strip", "brim backing strip", "band sweatband"]
+    # 3 oz at 0.4 mm per oz.
+    assert supplies["band sweatband"]["thickness"] == pytest.approx(1.2)
+
+    close = steps_named(data, "Close band into a ring")[-1]
+    back = track(close, "bends", "back backing strip")["moments"][-1]
+    # 12.7 mm wide on the band (a little less across its own middle, inside the band's curve),
+    # centred on the join, and as long as the back Seam's 110.45 mm slant.
+    assert all(length(ruling) == pytest.approx(12.6, abs=0.15) for ruling in back)
+    assert length([ruling[1] for ruling in back]) == pytest.approx(math.hypot(110, 10), abs=0.01)
+    assert [t["run"] for t in close["threads"]] == ["back"]
+
+    join = steps_named(data, "Join band to brim")[-1]
+    under = track(join, "bends", "brim backing strip")["moments"][-1]
+    brim = pieces(data)["brim"]
+    opening = to_world(brim["cutouts"][0], brim["assembled"]["z"])
+    for ruling in under[::9]:
+        # Half up the inside of the band, half out under the brim, 6.35 mm from the opening.
+        assert ruling[0][2] > brim["assembled"]["z"] + brim["thickness"]
+        assert ruling[-1][2] < brim["assembled"]["z"]
+        assert distance_to_loop([*ruling[-1][:2], opening[0][2]], opening) == pytest.approx(
+            6.35, abs=0.05
+        )
+
+    [fit] = steps_named(data, "Fit the sweatband")
+    # It goes in from below, through the head opening, so that is where the step is seen from.
+    assert [step["seen_from"] for step in data["steps"]] == [
+        "below" if step is fit else "above" for step in data["steps"]
+    ]
+    offered, sweatband = track(fit, "bends", "band sweatband")["moments"]
+    assert all(point[2] < brim["assembled"]["z"] for ruling in offered for point in ruling)
+    assert all(length(ruling) == pytest.approx(44, abs=0.01) for ruling in sweatband)
+    stated = re.search(r"(\d+) mm round the inside of band", sheet)
+    assert stated is not None
+    round_the_inside = [ruling[0] for ruling in sweatband]
+    assert length([*round_the_inside, round_the_inside[0]]) == pytest.approx(
+        int(stated.group(1)), abs=1
+    )
+
+
+def test_the_hats_crown_is_sewn_in_inside_out_then_turned_through_the_bottom_edge() -> None:
+    data = hat_scene(hat())
+    crown = pieces(data)["crown"]
+
+    inside_out, set_in = steps_named(data, "Sew crown into band inside out")
+    bottom = track(inside_out, "bends", "band")["moments"][-1][0][0][2]
+    # Inside out, the band hangs below its bottom edge and the crown top closes it there.
+    assert all(
+        point[2] <= bottom + 1e-3
+        for ruling in track(inside_out, "bends", "band")["moments"][-1]
+        for point in ruling
+    )
+    # It is carried in over the band's bottom edge, then lowered inside.
+    over, sunk = track(set_in, "lays", "crown")["z"]
+    assert over > bottom
+    assert sunk + crown["thickness"] / 2 == pytest.approx(bottom - 110, abs=0.01)
+    assert [t["run"] for t in set_in["threads"]] == ["crown"]
+
+    [turn] = steps_named(data, "Turn band right side out")
+    heights = track(turn, "lays", "crown")["z"]
+    assert heights == sorted(heights)
+    assert heights[-1] + crown["thickness"] / 2 == pytest.approx(bottom + 110, abs=0.01)
+    # Turned, the band is its assembled shape again, still lifted clear of the brim.
+    lifted = track(turn, "bends", "band")["moments"][-1]
+    lift = bottom - pieces(data)["band"]["assembled"]["bent"][0][0][2]
+    assert lift > 110
+    assembled = pieces(data)["band"]["assembled"]["bent"]
+    assert lifted[0][0] == pytest.approx([*assembled[0][0][:2], assembled[0][0][2] + lift])
+    assert lifted[-1][-1] == pytest.approx([*assembled[-1][1][:2], assembled[-1][1][2] + lift])
+
+
+def test_the_scene_says_the_brim_is_formed_flat() -> None:
+    [form] = steps_named(hat_scene(hat()), "Wet-form brim")
+
+    assert form["note"] == "brim is cut and worn flat; forming only sets it flat"
+    assert (form["lays"], form["bends"], form["threads"]) == ([], [], [])
+
+
+def _depth(point: tuple[float, float], polygon: list[list[float]]) -> float:
+    """How far inside `polygon` the point lies; negative outside it."""
+    x, y = point
+    inside = False
+    for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1], strict=True):
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+    edge = distance_to_loop([x, y, 0.0], [(px, py, 0.0) for px, py in polygon])
+    return edge if inside else -edge
+
+
+Shape = list[list[list[float]]]
+"""A band at one moment: per ruling, the points up it."""
+
+
+@settings(max_examples=6, deadline=None)
+@given(text=st.just(hat()) | hats())
+def test_the_band_keeps_its_lengths_and_passes_through_no_other_piece_at_every_moment(
+    text: str,
+) -> None:
+    data = hat_scene(text)
+    brim, crown = pieces(data)["brim"], pieces(data)["crown"]
+    brim_top = brim["assembled"]["z"] + brim["thickness"]
+    as_cut: Shape = track(steps_named(data, "Close band into a ring")[0], "bends", "band")[
+        "moments"
+    ][0]
+    crown_z: list[float] = []
+    """Where the crown top is, once it is set in."""
+
+    for step in data["steps"]:
+        shapes: list[list[Shape]] = [b["moments"] for b in step["bends"] if b["name"] == "band"]
+        rides: list[list[float]] = [lay["z"] for lay in step["lays"] if lay["piece"] == "crown"]
+        if shapes and rides:
+            assert len(rides[0]) == len(shapes[0]), step["title"]
+        for k, shape in enumerate(shapes[0] if shapes else []):
+            where = f"{step['title']}, moment {k}"
+            # Isometric: every ruling keeps its length, and so does every line along the band.
+            for was, now in zip(as_cut, shape, strict=True):
+                for (a, b), (c, d) in zip(
+                    itertools.pairwise(was), itertools.pairwise(now), strict=True
+                ):
+                    assert math.dist(c, d) == pytest.approx(math.dist(a, b), abs=1e-3), where
+            for row in range(len(as_cut[0])):
+                assert length([ruling[row] for ruling in shape]) == pytest.approx(
+                    length([ruling[row] for ruling in as_cut]), rel=5e-3
+                ), where
+            at = rides[0][k] if rides else crown_z[-1] if crown_z else None
+            for x, y, z in (point for ruling in shape for point in ruling):
+                # Never below the brim's top face over the brim's leather.
+                if z < brim_top - 1e-3:
+                    assert z >= brim["assembled"]["z"], where
+                    assert _depth((x, -y), brim["cutouts"][0]) > -0.01, where
+                # Never inside the crown top, once it is set in.
+                if at is not None and 0.01 < z - at < crown["thickness"] - 0.01:
+                    assert _depth((x, -y), crown["outline"]) < 0.05, where
+        crown_z += rides[0] if rides else []
+
+
+@settings(max_examples=6, deadline=None)
+@given(text=st.just(hat()) | hats())
+def test_the_band_rolls_round_from_its_flat_cut_shape_until_its_ends_meet(text: str) -> None:
+    data = hat_scene(text)
+    band = pieces(data)["band"]
+    roll = steps_named(data, "Close band into a ring")[0]
+
+    moments = track(roll, "bends", "band")["moments"]
+    assert len(moments) >= 8
+    # It starts as cut: the Design frame's shape, level, lifted clear of the brim.
+    start = moments[0]
+    outline = [(x, -y, start[0][0][2]) for x, y in band["outline"]]
+    assert {point[2] for ruling in start for point in ruling} == {start[0][0][2]}
+    assert all(distance_to_loop(ruling[0], outline) < 0.01 for ruling in start)
+    assert all(distance_to_loop(ruling[-1], outline) < 0.01 for ruling in start)
+    # Its ends close steadily, and meet when it is rolled.
+    gaps = [math.dist(shape[0][0], shape[-1][0]) for shape in moments]
+    rolling = gaps[len(gaps) - 8 :]
+    assert all(a > b for a, b in itertools.pairwise(rolling)), gaps
+    assert gaps[-1] < 0.01
+    assert math.dist(moments[-1][0][-1], moments[-1][-1][-1]) < 0.01
+    holes = track(roll, "bends", "band")["holes"]
+    assert [len(at) for at in holes] == [len(band["holes"])] * len(moments)

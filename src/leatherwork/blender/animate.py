@@ -2,11 +2,13 @@
 
 Usage: blender -b --factory-startup --python animate.py -- <scene.json> <out_dir> <WxH> <step>
 
-Reads only the scene JSON (`leatherwork scene --schema`); every position comes from it. Writes
-out_dir/frame_NNNN.png (every <step>th frame), out_dir/key_NN.png (the last frame of each
-phase) and out_dir/keys.json (per key frame: caption, camera position in mm). Runs inside
-Blender's Python, so it is outside pyright's include; keep logic here to placing what the scene
-says, and compute geometry in the engine.
+Reads only the scene JSON (`leatherwork scene --schema`); every position comes from it. After
+cutting and punching, each of the scene's steps (a Build Sheet step that adds or moves leather)
+is one phase, captioned with the Build Sheet's number and title. Writes out_dir/frame_NNNN.png
+(every <step>th frame), out_dir/key_NN.png (the last frame of each phase) and out_dir/keys.json
+(per key frame: caption, camera position in mm). Runs inside Blender's Python, so it is outside
+pyright's include; keep logic here to placing what the scene says, and compute geometry in the
+engine.
 """
 
 import json
@@ -30,30 +32,21 @@ CARD_COLOURS = [
     (0.05, 0.2, 0.55),
 ]
 CONTENT_NOUNS = {"id-1-card": ("card", "cards")}
-
-
-def flat_pose(piece):
-    """Location and rotation (Blender units) of a Piece whose mesh is built in the Design frame."""
-    return Vector((0.0, 0.0, piece["assembled"]["z"] * S)), (0.0, 0.0, 0.0)
-
-
-def wrap_pose(piece):
-    """A wrapped Piece's mesh is bent into its world place by its "bent" shape key (`strip`),
-    so the object itself comes to rest at the Item's centre, unturned."""
-    return Vector((0.0, 0.0, 0.0)), (0.0, 0.0, 0.0)
-
-
-POSES = {"flat": flat_pose, "wrap": wrap_pose}
-"""Assembled form -> pose. A form not listed here is an error, never skipped."""
+FORMS = ("flat", "wrap")
+"""Assembled forms animate renders. A form not listed here is an error, never skipped."""
+WATCH_TURN = math.radians(50)
+"""How far round from where a wrapped Piece's ends meet the camera stands to watch the build."""
+TRACKS = {"lays": "piece", "bends": "name", "threads": "run"}
+"""A step's kinds of track, and the field naming what each track moves."""
 
 
 def check_forms(scene):
     for piece in scene["pieces"]:
         form = piece["assembled"].get("form")
-        if form not in POSES:
+        if form not in FORMS:
             raise ValueError(
                 f"Piece {piece['name']!r}: assembled form {form!r} is not one animate renders "
-                f"(it renders: {', '.join(sorted(POSES))}); add a pose for it in {__file__}"
+                f"(it renders: {', '.join(FORMS)}); teach {__file__} to draw it"
             )
     for content in scene["contents"]:
         if content["type"] not in CONTENT_NOUNS:
@@ -131,23 +124,40 @@ def slab(name, polygons, thickness_mm, mat):
     return obj
 
 
-def strip(name, flat, bent, thickness_mm, mat):
-    """A wrapped Piece: quads between its rulings, built flat (Blender units, mid-surface at
-    half its thickness) with a "bent" shape key holding the same rulings in their world place."""
+def band(name, rulings, thickness_mm, mat):
+    """A band of leather: quads between the points of neighbouring rulings (Blender units, on
+    its mid-surface), given its thickness."""
+    rows = len(rulings[0])
     mesh = bpy.data.meshes.new(name)
-    verts = [co for ruling in flat for co in ruling]
-    faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(len(flat) - 1)]
-    mesh.from_pydata(verts, [], faces)
+    mesh.from_pydata(
+        [co for ruling in rulings for co in ruling],
+        [],
+        [
+            (i * rows + j, (i + 1) * rows + j, (i + 1) * rows + j + 1, i * rows + j + 1)
+            for i in range(len(rulings) - 1)
+            for j in range(rows - 1)
+        ],
+    )
     obj = link(bpy.data.objects.new(name, mesh))
     obj.data.materials.append(mat)
     solid = obj.modifiers.new("thickness", "SOLIDIFY")
     solid.thickness = thickness_mm * S
     solid.offset = 0.0
-    obj.shape_key_add(name="flat")
-    shape = obj.shape_key_add(name="bent", from_mix=False)
-    for point, co in zip(shape.data, [co for ruling in bent for co in ruling], strict=True):
+    return obj
+
+
+def morph(obj, points, first, last):
+    """Move the points of `obj` (a mesh's vertices, a curve's points) to `points` between two
+    frames. Each call adds a shape the object passes through in turn."""
+    if obj.data.shape_keys is None:
+        obj.shape_key_add(name="0")
+        obj.data.shape_keys.use_relative = False
+    shapes = obj.data.shape_keys
+    key(shapes, "eval_time", first, shapes.key_blocks[-1].frame)
+    shape = obj.shape_key_add(name=str(len(shapes.key_blocks)), from_mix=False)
+    for point, co in zip(shape.data, points, strict=True):
         point.co = co
-    return obj, shape
+    key(shapes, "eval_time", last, shape.frame)
 
 
 def polyline(name, points, bevel_mm, mat, cyclic=False):
@@ -180,8 +190,48 @@ class Timeline:
     def add(self, caption, frames):
         start = self.end + 1
         self.end += frames
-        self.phases.append((start, self.end, f"{len(self.phases) + 1}  {caption}"))
+        self.phases.append((start, self.end, caption))
         return start
+
+
+def plan(step, seen, wrapped):
+    """How a step's frames are spent, given what earlier steps brought into the build (`seen`,
+    per kind of track): `fresh` tracks bring something new, the rest move what is there."""
+    fresh = {
+        kind: [track for track in step[kind] if track[field] not in seen[kind]]
+        for kind, field in TRACKS.items()
+    }
+    for kind, field in TRACKS.items():
+        seen[kind].update(track[field] for track in step[kind])
+    is_fresh = {id(track) for tracks in fresh.values() for track in tracks}
+    moments = [
+        len(track.get("moments", track.get("z")))
+        for kind in TRACKS
+        for track in step[kind]
+        if id(track) not in is_fresh
+    ]
+    # A wrapped Piece is carried in as cut (its first moment), then bent through the rest.
+    carried = [bend for bend in fresh["bends"] if bend["name"] in wrapped]
+    moments += [len(bend["moments"]) - 1 for bend in carried]
+    most = max(moments, default=0)
+    motion = max(40, 10 * most) if most > 1 else 30 * most
+    if fresh["lays"]:
+        longest = max(len(lay["z"]) for lay in fresh["lays"])
+        motion = max(motion, 15 * (len(fresh["lays"]) + longest) + 15)
+    # Frames before anything moves: a wrapped Piece carried in, or the camera going under.
+    flight = 25 if carried or step["seen_from"] == "below" else 0
+    # A supply appears once the rest has moved, then goes through its own moments.
+    added = [len(bend["moments"]) for bend in fresh["bends"] if bend not in carried]
+    added = 10 + 20 * (max(added) - 1) if added else 0
+    sewing = 40 if fresh["threads"] else 0
+    return {
+        "fresh": is_fresh,
+        "flight": flight,
+        "motion": motion,
+        "added": added,
+        "sewing": sewing,
+        "frames": max(45, flight + motion + added + sewing + 15),
+    }
 
 
 def main():
@@ -193,9 +243,11 @@ def main():
     check_forms(scene_data)
 
     pieces = scene_data["pieces"]
-    runs = scene_data["stitch_runs"]
+    steps = scene_data["steps"]
+    supplies = {supply["name"]: supply for supply in scene_data["supplies"]}
     contents = scene_data["contents"]
     n_holes = sum(len(p["holes"]) for p in pieces)
+    wrapped = {p["name"] for p in pieces if p["assembled"]["form"] == "wrap"}
 
     # Frames: the assembled Item's centre is the world origin; the hide is centred under it.
     assembled = [
@@ -203,7 +255,7 @@ def main():
         for p in pieces
         for xy in (
             [(x, -y) for ruling in p["assembled"]["bent"] for x, y, _ in ruling]
-            if p["assembled"]["form"] == "wrap"
+            if p["name"] in wrapped
             else p["outline"]
         )
     ]
@@ -238,32 +290,15 @@ def main():
             f" ({scene_data['pitch']:g} mm Pitch)",
             50,
         )
-
-    def pose(piece):
-        return POSES[piece["assembled"]["form"]](piece)
-
-    order = sorted(pieces, key=lambda p: pose(p)[0].z)
-    wrapped = [p["name"] for p in pieces if p["assembled"]["form"] == "wrap"]
-    assembly = (
-        f"Bend {', '.join(wrapped)} round until its ends meet; join"
-        if wrapped
-        else "Assemble in Layer Order:"
-    )
-    t_assemble = t.add(f"{assembly} {', '.join(p['name'] for p in order)}", 15 * len(pieces) + 40)
-    t_stitch = None
-    if runs:
-        run_holes = ", ".join(
-            str(len(r["front"]) // (2 if r["stitch"] == "baseball" else 1)) for r in runs
+    seen = {kind: set() for kind in TRACKS}
+    plans = []
+    for shown in steps:
+        planned = plan(shown, seen, wrapped)
+        note = f"\n{shown['note']}" if shown["note"] else ""
+        planned["start"] = t.add(
+            f"Build Sheet step {shown['number']}: {shown['title']}{note}", planned["frames"]
         )
-        label = "one" if len(runs) == 1 else str(len(runs))
-        stitches = sorted({r["stitch"] for r in runs})
-        # A baseball stitch joins a hole on each side of the join, so its runs count pairs.
-        counted = "hole pairs" if stitches == ["baseball"] else "holes"
-        t_stitch = t.add(
-            f"{' and '.join(stitches).capitalize()} stitch {label} "
-            f"{'run' if len(runs) == 1 else 'runs'} ({run_holes} {counted})",
-            50,
-        )
+        plans.append(planned)
     t_contents = None
     if contents:
         counts = {}
@@ -312,34 +347,43 @@ def main():
     knife.rotation_euler = (math.pi, 0, 0)
     shown_between(knife, t_cut, t_drop)
 
+    # A wrapped Piece's mesh is the first shape the steps give it: as cut, lifted off the hide.
+    as_cut = {}
+    for shown in steps:
+        for bend in shown["bends"]:
+            as_cut.setdefault(bend["name"], bend)
+    moving = {}
+    """Per Piece or supply in the build: its object. Per wrapped Piece's holes: theirs."""
     for i, piece in enumerate(pieces):
         thick = piece["thickness"]
         loops = [piece["outline"], *piece["cutouts"]]
         leather = material(piece["name"], tuple(piece["colour"]))
-        wrap = piece["assembled"] if piece["assembled"]["form"] == "wrap" else None
-        shape = None
-        if wrap:
-            obj, shape = strip(
+        cut = as_cut[piece["name"]] if piece["name"] in wrapped else None
+        if cut:
+            # Its mesh stands where the build first holds it, so on the hide it hangs below.
+            base = cut["moments"][0][0][0][2] - thick / 2
+            obj = band(
                 piece["name"],
-                [[tuple(design(x, y, thick / 2)) for x, y in ruling] for ruling in wrap["flat"]],
-                [[tuple(world(p)) for p in ruling] for ruling in wrap["bent"]],
+                [[tuple(world(p)) for p in ruling] for ruling in cut["moments"][0]],
                 thick,
                 leather,
             )
         else:
+            base = 0.0
             obj = slab(
                 piece["name"],
                 [[tuple(design(x, y).xy) for x, y in loop] for loop in loops],
                 thick,
                 leather,
             )
-        layout = on_hide(piece)
+        moving[piece["name"]] = obj
+        layout = on_hide(piece) - Vector((0, 0, base * S))
 
         # Pattern lines drawn on the leather, gone once the Piece is cut.
         for loop in loops:
             line = polyline(
                 f"{piece['name']} line",
-                [tuple(design(x, y, thick + 0.08)) for x, y in loop],
+                [tuple(design(x, y, base + thick + 0.08)) for x, y in loop],
                 0.35,
                 chalk,
                 cyclic=True,
@@ -352,15 +396,16 @@ def main():
         f0 = t_cut + cut_each * i
         path = [p for loop in loops for p in [*loop, loop[0]]]
         for k, (x, y) in enumerate(path):
-            knife.location = design(x, y, thick + 8) + layout
+            knife.location = design(x, y, thick + 8) + on_hide(piece)
             knife.keyframe_insert("location", frame=f0 + (cut_each - 1) * k / (len(path) - 1))
 
+        holes = []
         for j, (x, y) in enumerate(piece["holes"]):
             bpy.ops.mesh.primitive_cylinder_add(
                 vertices=8,
                 radius=HOLE_RADIUS_MM * S,
                 depth=(thick + 0.12) * S,
-                location=design(x, y, thick / 2),
+                location=world(cut["holes"][0][j]) if cut else design(x, y, thick / 2),
             )
             hole = bpy.context.active_object
             hole.name = f"{piece['name']} hole {j}"
@@ -369,37 +414,97 @@ def main():
             f = t_punch + int(30 * j / len(piece["holes"])) + 4 * i
             key(hole, "scale", f - 1, (0, 0, 0))
             key(hole, "scale", f + 2, (1, 1, 1))
-            if wrap:
-                bend_start = t_assemble + 15 * order.index(piece)
-                hole.keyframe_insert("location", frame=bend_start)
-                key(hole, "location", bend_start + 38, world(wrap["holes"][j]))
+            holes.append(hole)
+        moving[piece["name"], "holes"] = holes
 
-        # On the hide, lifted when cut, then into its assembled pose.
-        location, rotation = pose(piece)
-        rank = order.index(piece)
-        a0 = t_assemble + 15 * rank
+        # On the hide, lifted once cut; the steps take it from there.
         key(obj, "location", 1, layout)
         key(obj, "location", f0 + cut_each, layout)
         key(obj, "location", f0 + cut_each + 8, layout + Vector((0, 0, 6 * S)))
-        obj.keyframe_insert("location", frame=a0)
-        key(obj, "location", a0 + 25, location + Vector((0, 0, max(25.0, size * 2) * S)))
-        key(obj, "location", a0 + 40, location)
-        key(obj, "rotation_euler", a0, (0, 0, 0))
-        key(obj, "rotation_euler", a0 + 20, (0.25, -0.15, 0.2 * (rank - 1)))
-        key(obj, "rotation_euler", a0 + 38, rotation)
-        if shape:
-            key(shape, "value", a0, 0.0)
-            key(shape, "value", a0 + 38, 1.0)
 
-    for r, run in enumerate(runs):
-        thread = polyline(
-            f"thread {run['name']}",
-            [tuple(world(p) + Vector((0, 0, 0.15 * S))) for p in run["front"]],
-            0.35,
-            thread_mat,
-        )
-        span = 40 // len(runs)
-        draw_on(thread, t_stitch + span * r, t_stitch + span * (r + 1))
+    def shape(moment):
+        return [tuple(world(p)) for ruling in moment for p in ruling]
+
+    def through(n, first, last):
+        """Frame spans for `n` moments reached one after another between two frames."""
+        return [
+            (first + (last - first) * k / n, first + (last - first) * (k + 1) / n) for k in range(n)
+        ]
+
+    tops = {}
+    """How high (Blender units) each thing in the build stands so far."""
+    peaks = []
+    """Per step, how high the build stands when it is done."""
+    for shown, planned in zip(steps, plans, strict=True):
+        f0 = planned["start"] + planned["flight"]
+        f1 = f0 + planned["motion"]
+        f2 = f1 + planned["added"]
+        fresh = planned["fresh"]
+
+        for bend in shown["bends"]:
+            name, moments, holes = bend["name"], bend["moments"], bend["holes"]
+            if id(bend) in fresh and name in wrapped:
+                obj = moving[name]
+                obj.keyframe_insert("location", frame=planned["start"])
+                key(obj, "location", f0, Vector((0, 0, 0)))
+                moments, holes = moments[1:], holes[1:]
+            elif id(bend) in fresh:
+                supply = supplies[name]
+                obj = moving[name] = band(
+                    name,
+                    [[tuple(world(p)) for p in ruling] for ruling in moments[0]],
+                    supply["thickness"],
+                    material(name, tuple(supply["colour"])),
+                )
+                shown_between(obj, f1, t.end)
+                for moment, (first, last) in zip(
+                    moments[1:], through(len(moments) - 1, f1, f2), strict=True
+                ):
+                    morph(obj, shape(moment), first, last)
+                continue
+            spans = through(len(moments), f0, f1)
+            for moment, (first, last) in zip(moments, spans, strict=True):
+                morph(moving[name], shape(moment), first, last)
+            for j, hole in enumerate(moving.get((name, "holes"), [])):
+                hole.keyframe_insert("location", frame=f0)
+                for at, (_, last) in zip(holes, spans, strict=True):
+                    key(hole, "location", last, world(at[j]))
+
+        carried = 0
+        for lay in shown["lays"]:
+            obj, heights = moving[lay["piece"]], [z * S for z in lay["z"]]
+            if id(lay) in fresh:
+                # Lifted or lowered to its first height, carried level, then set down.
+                a = f0 + 15 * carried
+                carried += 1
+                obj.keyframe_insert("location", frame=a)
+                key(obj, "location", a + 12, Vector((*obj.location.xy, heights[0])))
+                key(obj, "location", a + 30, Vector((0, 0, heights[0])))
+                spans = through(len(heights) - 1, a + 30, a + 15 + 15 * len(heights))
+                heights = heights[1:]
+            else:
+                obj.keyframe_insert("location", frame=f0)
+                spans = through(len(heights), f0, f1)
+            for z, (_, last) in zip(heights, spans, strict=True):
+                key(obj, "location", last, Vector((0, 0, z)))
+
+        sewn = [thread for thread in shown["threads"] if id(thread) in fresh]
+        for thread in shown["threads"]:
+            name = "thread", thread["run"]
+            points = [[tuple(world(p)) for p in moment] for moment in thread["moments"]]
+            if id(thread) in fresh:
+                moving[name] = polyline(f"thread {thread['run']}", points[0], 0.35, thread_mat)
+                r, span = sewn.index(thread), planned["sewing"] / len(sewn)
+                draw_on(moving[name], f2 + span * r, f2 + span * (r + 1))
+                continue
+            for moment, (first, last) in zip(points, through(len(points), f0, f1), strict=True):
+                morph(moving[name], moment, first, last)
+
+        for bend in shown["bends"]:
+            tops[bend["name"]] = max(world(p).z for ruling in bend["moments"][-1] for p in ruling)
+        for lay in shown["lays"]:
+            tops[lay["piece"]] = lay["z"][-1] * S
+        peaks.append(max(tops.values(), default=0.0))
 
     for c, content in enumerate(contents):
         bpy.ops.mesh.primitive_cube_add(size=1)
@@ -420,7 +525,7 @@ def main():
         key(card, "location", f + 14, final)
         shown_between(card, f, t.end)
 
-    # Camera: over the hide until assembly, then three-quarter views of the Item.
+    # Camera: over the hide until the build starts, then three-quarter views of the Item.
     target = link(bpy.data.objects.new("target", None))
     cam = link(bpy.data.objects.new("camera", bpy.data.cameras.new("camera")))
     cam.data.lens = 40
@@ -431,25 +536,50 @@ def main():
     span = max(hide_w, hide_h * 16 / 9) * S
     over = ((0, -0.41 * span, 1.35 * span), (0, 0.03 * span, 0))
     k = size / 7
-    top = max(pose(p)[0].z + p["thickness"] * S for p in pieces)
-    stitching = ((7 * k, -11 * k, 9 * k), (0, 0.3 * k, top / 2))
+    top = (
+        max(
+            max(z for ruling in p["assembled"]["bent"] for _, _, z in ruling)
+            if p["name"] in wrapped
+            else p["assembled"]["z"] + p["thickness"]
+            for p in pieces
+        )
+        * S
+    )
+    t_build = plans[0]["start"] if plans else t_contents or t_finish
     settled = t_contents or t_finish
-    held = []
-    ends = [p["assembled"]["bent"][0] for p in pieces if p["assembled"]["form"] == "wrap"]
-    if ends and t_stitch:
-        # A wrapped Piece's ends meet on one side of the Item (a hat's back Seam): the
-        # stitching is watched from that side, through to the phase's key frame.
+    ends = [p["assembled"]["bent"][0] for p in pieces if p["name"] in wrapped]
+    if ends:
+        # A wrapped Piece's ends meet on one side of the Item (a hat's back Seam): the build
+        # is watched from between that side and the front, so the Seam shows and the Pieces
+        # still waiting where they were cut stand clear to either side, aimed at the middle of
+        # what each step leaves standing.
         foot, head = (world(point) for point in ends[0])
-        side = ((foot + head) / 2).to_2d().normalized()
-        stitching = ((13 * k * side.x, 13 * k * side.y, 7 * k), (0, 0, top / 2))
-        held = [(t_finish - 1, stitching)]
+        seam = ((foot + head) / 2).to_2d().normalized()
+        side = min(
+            (Matrix.Rotation(turn, 2) @ seam for turn in (-WATCH_TURN, WATCH_TURN)),
+            key=lambda v: v.y,
+        )
+        build = []
+        for shown, planned, peak in zip(steps, plans, peaks, strict=True):
+            # From below, close under the Item to see up inside it.
+            out, up = (8, -14) if shown["seen_from"] == "below" else (14, 9)
+            view = ((out * k * side.x, out * k * side.y, up * k), (0, 0, 0.75 * peak))
+            first = max(planned["start"] + max(planned["flight"], 15), t_build + 40)
+            build += [(first, view), (max(first, planned["start"] + planned["frames"] - 1), view)]
         settled = t_finish + 25
+    else:
+        stitched = [p["start"] for p in plans if p["sewing"]]
+        build = [
+            (t_build + 40, ((10 * k, -17 * k, 15 * k), (0, 0, top / 2))),
+            (
+                stitched[0] if stitched else t_build + 60,
+                ((7 * k, -11 * k, 9 * k), (0, 0.3 * k, top / 2)),
+            ),
+        ]
     shots = [
         (1, over),
-        (t_assemble, over),
-        (t_assemble + 40, ((10 * k, -17 * k, 15 * k), (0, 0, top / 2))),
-        (t_stitch or t_assemble + 60, stitching),
-        *held,
+        (t_build, over),
+        *build,
         (settled, ((-4 * k, -12 * k, 9 * k), (0, 0.5 * k, top / 2))),
         (t_back - 1, ((-10 * k, -7 * k, 8 * k), (0, 0.5 * k, top / 2))),
         (t_back + 25, ((-14 * k, -10 * k, top / 2), (0, 0.5 * k, top / 2))),
@@ -479,6 +609,11 @@ def main():
     fill.data.size = 30
     fill.location = (-15, -10, 25)
     fill.constraints.new("TRACK_TO").target = target
+    under = link(bpy.data.objects.new("under", bpy.data.lights.new("under", "AREA")))
+    under.data.energy = 4000
+    under.data.size = 30
+    under.location = (10, -10, -25)
+    under.constraints.new("TRACK_TO").target = target
     key(fill, "location", t_back, Vector((-15, -10, 25)))
     key(fill, "location", t.end - 15, Vector((-15, -10, -25)))
     scene.world = scene.world or bpy.data.worlds.new("world")

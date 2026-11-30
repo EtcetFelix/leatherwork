@@ -42,15 +42,15 @@ def hats(draw: st.DrawFn) -> str:
 wrapped_hats = given(text=st.just(hat()) | hats())
 
 
-def _length(points: list[list[float]]) -> float:
+def length(points: list[list[float]]) -> float:
     return sum(math.dist(p, q) for p, q in itertools.pairwise(points))
 
 
-def _to_world(points: list[list[float]], z: float) -> list[Point3]:
+def to_world(points: list[list[float]], z: float) -> list[Point3]:
     return [(x, -y, z) for x, y in points]
 
 
-def _distance_to_loop(point: list[float], loop: list[Point3]) -> float:
+def distance_to_loop(point: list[float], loop: list[Point3]) -> float:
     def to_segment(a: Point3, b: Point3) -> float:
         ab = [q - p for p, q in zip(a, b, strict=True)]
         ap = [q - p for p, q in zip(a, point, strict=True)]
@@ -91,8 +91,8 @@ def test_bending_keeps_every_length_along_and_up_the_band(text: str) -> None:
     flat, bent = wrap["flat"], wrap["bent"]
 
     for edge in (0, 1):
-        assert _length([b[edge] for b in bent]) == pytest.approx(
-            _length([f[edge] for f in flat]), rel=1e-4
+        assert length([b[edge] for b in bent]) == pytest.approx(
+            length([f[edge] for f in flat]), rel=1e-4
         )
     for (f0, f1), (b0, b1) in zip(flat, bent, strict=True):
         assert math.dist(b0, b1) == pytest.approx(math.dist(f0, f1), abs=0.01)
@@ -103,12 +103,12 @@ def test_bending_keeps_every_length_along_and_up_the_band(text: str) -> None:
 def test_the_band_stands_in_the_brims_opening_and_the_crown_top_closes_it(text: str) -> None:
     data = pieces(hat_scene(text))
     brim, band, crown = data["brim"], data["band"], data["crown"]
-    opening = _to_world(brim["cutouts"][0], brim["assembled"]["z"] + brim["thickness"] / 2)
-    rim = _to_world(crown["outline"], crown["assembled"]["z"] + crown["thickness"] / 2)
+    opening = to_world(brim["cutouts"][0], brim["assembled"]["z"] + brim["thickness"] / 2)
+    rim = to_world(crown["outline"], crown["assembled"]["z"] + crown["thickness"] / 2)
 
     for bottom, top in band["assembled"]["bent"][::7]:
-        assert _distance_to_loop(bottom, opening) < 0.01
-        assert _distance_to_loop(top, rim) < 0.01
+        assert distance_to_loop(bottom, opening) < 0.01
+        assert distance_to_loop(top, rim) < 0.01
 
 
 def test_each_butt_seam_is_a_baseball_run_crossing_its_join() -> None:

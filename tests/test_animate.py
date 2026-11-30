@@ -106,7 +106,7 @@ def test_the_last_key_frames_show_the_finished_item_from_above_then_from_below(
     assert back["camera"][2] < 0
 
 
-def test_a_hat_animates_its_band_bending_round_between_cutting_and_stitching(
+def test_a_hat_animates_the_build_sheets_steps_in_its_order_under_its_numbers(
     tmp_path: Path,
 ) -> None:
     scene_file = tmp_path / "scene.json"
@@ -117,10 +117,41 @@ def test_a_hat_animates_its_band_bending_round_between_cutting_and_stitching(
     keys = json.loads((tmp_path / "keys.json").read_text())
     captions = [k["caption"] for k in keys]
     assert "Cut out brim, band, crown" in captions[1]
-    assert "Bend band round until its ends meet; join brim, band, crown" in captions[3]
-    assert "Baseball stitch 3 runs (28, 129, 150 hole pairs)" in captions[4]
-    # The stitching key frame looks at the back Seam: the test hat's band ends meet on +x
-    # (the opening's start point), so the camera stands within 30 degrees of that side.
-    x, y, _ = keys[4]["camera"]
-    assert x > 0
-    assert abs(y) < x * 0.58
+    assert "Punch 610 stitch holes" in captions[2]
+    assert captions[3:-2] == [
+        "Build Sheet step 8: Close band into a ring",
+        "Build Sheet step 8: Close band into a ring\n"
+        "a backing strip glued behind Seam 'back', then stitched",
+        "Build Sheet step 9: Sew crown into band inside out\nband turned inside out, grain side in",
+        "Build Sheet step 9: Sew crown into band inside out\n"
+        "crown set into band grain to grain, then stitched",
+        "Build Sheet step 10: Turn band right side out",
+        "Build Sheet step 11: Join band to brim\nbrim laid grain side up",
+        "Build Sheet step 11: Join band to brim\n"
+        "band stood in brim, backed with a strip, then stitched",
+        "Build Sheet step 12: Wet-form brim\nbrim is cut and worn flat; forming only sets it flat",
+        "Build Sheet step 14: Fit the sweatband",
+    ]
+    # The build is watched from between the back Seam and the front: the test hat's band ends
+    # meet on +x (the opening's start point), so the camera stands on that side, to the front.
+    # The sweatband goes in from below, so that step is watched from under the brim.
+    for key in keys[3:-2]:
+        x, y, z = key["camera"]
+        assert x > 0
+        assert y < 0
+        assert (z < 0) == ("sweatband" in key["caption"])
+
+
+def test_a_card_holder_animates_gluing_then_stitching(tmp_path: Path) -> None:
+    scene_file = tmp_path / "scene.json"
+    design = ITEMS / "card-holder" / "design.yaml"
+    assert run_cli("scene", design, "-o", scene_file).code == 0
+
+    render_frames(scene_file, tmp_path, (160, 90), frame_step=60)
+
+    captions = [k["caption"] for k in json.loads((tmp_path / "keys.json").read_text())]
+    assert captions[3:5] == [
+        "Build Sheet step 4: Glue the Seams",
+        "Build Sheet step 7: Saddle stitch",
+    ]
+    assert "Load the cards" in captions[5]

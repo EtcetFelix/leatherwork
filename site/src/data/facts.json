@@ -85,6 +85,9 @@
           "3.20 mm in",
           "3.2 to 4.8 mm allowed"
         ],
+        "assembly": [
+          "Goes together in 3D"
+        ],
         "pocket-fit": [
           "main: 93.60 x 44.00 mm, needs 91.64 x 42.98",
           "quick slot: 93.60 x 32.00 mm, needs 90.12 x 30.98"
@@ -165,6 +168,9 @@
           "3.20 mm in",
           "3.2 to 4.8 mm allowed"
         ],
+        "assembly": [
+          "Goes together in 3D"
+        ],
         "pocket-fit": [
           "main: 93.60 x 43.80 mm, needs 91.64 x 42.98",
           "quick slot: 93.60 x 52.80 mm, needs 90.12 x 51.98"
@@ -242,8 +248,8 @@
         "wrap-ends": [
           "Ends 105.68 and 105.68 mm"
         ],
-        "wrap-assembles": [
-          "Closes into a ring"
+        "assembly": [
+          "Goes together in 3D"
         ],
         "head-opening": [
           "581.94 mm round",
