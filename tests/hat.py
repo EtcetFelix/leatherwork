@@ -214,3 +214,34 @@ pieces:
       kind: {kind}
       edges: [{{piece: band, edge: bottom}}, {{piece: brim, edge: opening}}]
 """
+
+
+def allowance_hat(opening: Oval = REGULAR_OVAL, height: float = 110, inset: float = 10) -> str:
+    """`hat()` built with the lapped and turned Seams (ADR 0007): the band's ends lapped, its
+    top folded over onto the crown, its bottom a flange sandwiched in a doubled brim (two brim
+    Pieces cut alike, stacked at the rim)."""
+    crown = oval_piece("crown", opening.offset(-inset), "edge")
+    flange = (
+        "{piece: band, edge: bottom}, {piece: brim, edge: opening}, "
+        "{piece: brim-under, edge: opening}"
+    )
+    return f"""\
+name: test hat
+head: {fitted_head(opening)}
+material: {{tannage: vegetable, weight_oz: 3.5, temper: firm}}
+pieces:
+{brim(opening, 90)}{brim(opening, 90, "brim-under")}{band(opening, height, inset)}{crown}stitching:
+  pitch: 3.85
+  seams:
+    - name: back
+      kind: lap
+      edges: [{{piece: band, edge: left}}, {{piece: band, edge: right}}]
+    - name: crown
+      kind: fold-over
+      edges: [{{piece: band, edge: top}}, {{piece: crown, edge: edge}}]
+    - name: brim
+      kind: sandwich
+      edges: [{flange}]
+    - name: rim
+      edges: [{{piece: brim, edge: rim}}, {{piece: brim-under, edge: rim}}]
+"""

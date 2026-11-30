@@ -4,4 +4,4 @@
 
 **Blocked by:** 04 (Engine vocabulary for hats)
 
-**Status:** needs-triage
+**Status:** resolved

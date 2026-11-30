@@ -4,4 +4,4 @@
 
 **Blocked by:** 04 (Engine vocabulary for hats), 10 (Doubled Pieces) for sandwich
 
-**Status:** needs-triage
+**Status:** resolved

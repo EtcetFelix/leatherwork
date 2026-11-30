@@ -12,7 +12,7 @@ from xml.sax.saxutils import escape
 from leatherwork.design import Design, Piece, Point
 from leatherwork.geometry import ArcTo, Path, arc_angles, arc_center, outline_path, path_bounds
 from leatherwork.renderers.numbers import number
-from leatherwork.stitching import holes_by_piece
+from leatherwork.stitching import allowance_lines, holes_by_piece
 from leatherwork.wrapping import Marks, Tick
 
 LAYERS = ("CUT", "SCORE", "ENGRAVE", "GUIDE")
@@ -37,7 +37,7 @@ def _xy(point: Point, dx: float, dy: float) -> str:
     return f"{fmt(point[0] + dx)} {fmt(point[1] + dy)}"
 
 
-def _path_d(path: Path, dx: float, dy: float) -> str:
+def _path_d(path: Path, dx: float, dy: float, closed: bool = True) -> str:
     commands = [f"M {_xy(path.start, dx, dy)}"]
     current = path.start
     for op in path.ops:
@@ -55,7 +55,7 @@ def _path_d(path: Path, dx: float, dy: float) -> str:
         else:
             commands.append(f"L {_xy(op.to, dx, dy)}")
         current = op.to
-    return " ".join([*commands, "Z"])
+    return " ".join([*commands, "Z"] if closed else commands)
 
 
 def _grain_arrow(piece: Piece, x: float, y: float, w: float, h: float) -> str:
@@ -131,9 +131,11 @@ class PieceDrawing:
     layers: dict[str, list[str]]
 
 
-def _draw(piece: Piece, holes: list[Point], marks: Marks, x: float, y: float) -> PieceDrawing:
+def _draw(
+    piece: Piece, holes: list[Point], allowances: list[Path], marks: Marks, x: float, y: float
+) -> PieceDrawing:
     """The Piece with its bounding box's top-left at (x, y): outline and cutouts on CUT, stitch
-    holes on SCORE, label and orientation marks on GUIDE."""
+    holes on SCORE, label, Allowance lines (dashed) and orientation marks on GUIDE."""
     path = outline_path(piece.outline)
     min_x, min_y, max_x, max_y = path_bounds(path)
     dx, dy = x - min_x, y - min_y
@@ -145,6 +147,11 @@ def _draw(piece: Piece, holes: list[Point], marks: Marks, x: float, y: float) ->
     ]
     layers["SCORE"] += [_hole_mark(h, dx, dy) for h in holes]
     layers["GUIDE"] += _label(piece, x, y, width, height)
+    layers["GUIDE"] += [
+        f'    <path d="{_path_d(line, dx, dy, closed=False)}" fill="none" stroke="#0000ff"'
+        ' stroke-width="0.2" stroke-dasharray="2 1"/>'
+        for line in allowances
+    ]
     layers["GUIDE"] += [line for tick in marks.ticks for line in _tick(tick, dx, dy)]
     layers["GUIDE"] += [
         _circle(hole, START_RING_RADIUS_MM, dx, dy, "#0000ff", "0.3") for hole in marks.start_holes
@@ -155,8 +162,16 @@ def _draw(piece: Piece, holes: list[Point], marks: Marks, x: float, y: float) ->
 def piece_drawings(design: Design, marks: Mapping[str, Marks]) -> list[PieceDrawing]:
     """Each Piece drawn on its own, for placing on printed sheets."""
     holes = holes_by_piece(design)
+    allowances = allowance_lines(design)
     return [
-        _draw(piece, holes.get(piece.name, []), marks.get(piece.name, Marks()), 0, 0)
+        _draw(
+            piece,
+            holes.get(piece.name, []),
+            allowances.get(piece.name, []),
+            marks.get(piece.name, Marks()),
+            0,
+            0,
+        )
         for piece in design.pieces
     ]
 
@@ -187,12 +202,20 @@ def render_svg(design: Design, marks: Mapping[str, Marks]) -> str:
     """`marks`: each Piece's orientation marks (`leatherwork.scene.orientation`)."""
     layer_content: dict[str, list[str]] = {layer: [] for layer in LAYERS}
     holes = holes_by_piece(design)
+    allowances = allowance_lines(design)
     layout = hide_layout(design)
     for piece in design.pieces:
         min_x, min_y, _, _ = path_bounds(outline_path(piece.outline))
         dx, dy = layout.offsets[piece.name]
         own = marks.get(piece.name, Marks())
-        drawing = _draw(piece, holes.get(piece.name, []), own, min_x + dx, min_y + dy)
+        drawing = _draw(
+            piece,
+            holes.get(piece.name, []),
+            allowances.get(piece.name, []),
+            own,
+            min_x + dx,
+            min_y + dy,
+        )
         for layer in LAYERS:
             layer_content[layer] += drawing.layers[layer]
 

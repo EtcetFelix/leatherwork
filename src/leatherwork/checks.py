@@ -27,6 +27,7 @@ from leatherwork.rules import (
     CROWN_HEIGHT_MIN,
     HEAD_OPENING_TOLERANCE,
     REGULAR_OVAL,
+    SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
 )
@@ -128,6 +129,29 @@ def stitch_line_offset(pattern: Pattern) -> list[CheckResult]:
             f"(allowed {low:g} to {high:.1f} mm for {stack} stack)"
         )
         results.append(CheckResult("stitch-line-offset", True, passed, message))
+    return results
+
+
+def seam_allowance(pattern: Pattern) -> list[CheckResult]:
+    """A lap, fold-over or sandwich Seam's Allowances take up their strain: each side's edge
+    against its inset at the Stitch Line, within SEAM_STRAIN_MAX (ADR 0004, 0007)."""
+    results: list[CheckResult] = []
+    for layout in seam_layouts(pattern.design):
+        if not layout.has_allowance:
+            continue
+        worst = max(layout.lines, key=lambda line: line.strain)
+        allowed = SEAM_STRAIN_MAX.value
+        passed = layout.strain_pct <= allowed
+        message = (
+            f"Seam '{layout.seam.name}' ({layout.seam.kind}): {layout.offset:.2f} mm Allowance "
+            f"strained {layout.strain_pct:.2f}% on {worst.piece}:{worst.edge}; "
+        )
+        message += (
+            f"within {allowed:g}%"
+            if passed
+            else f"over the {allowed:g}% allowed; set a smaller offset or a gentler curve"
+        )
+        results.append(CheckResult("seam-allowance", True, passed, message))
     return results
 
 
@@ -486,6 +510,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     closed_outline,
     seam_hole_count,
     stitch_line_offset,
+    seam_allowance,
     wrap_ends,
     assembles,
     head_opening,

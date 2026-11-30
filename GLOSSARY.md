@@ -50,7 +50,23 @@ _Avoid_: Join, stitch line (a Seam has a stitch line; it is not one)
 
 **Stacked Seam**:
 A Seam whose edges lie on top of each other and are punched through together.
-_Avoid_: Lap seam (a lap is one kind of stacking)
+_Avoid_: Lap seam (a Lap Seam overlaps its edges rather than lining them up)
+
+**Lap Seam**:
+A Seam whose first edge laps over its second, the two Stitch Lines lying on each other and punched through together; each side's Allowance runs on past the other's Stitch Line.
+_Avoid_: Overlap seam
+
+**Fold-over Seam**:
+A Seam whose first edge's Allowance is turned at its Stitch Line onto the second Piece, sewn inside out (a crown top's join). Each side is punched flat on its own.
+_Avoid_: Turned seam, rolled seam
+
+**Sandwich Seam**:
+A Seam whose first edge is a flange turned out between the layers its other edges name (a band between two brim layers). Two layers cut alike and glued flesh to flesh are two Pieces with a Stacked Seam on their rims, not one doubled Piece.
+_Avoid_: Doubled Piece, layer pair, flanged seam
+
+**Allowance**:
+The leather between a side's Stitch Line and its edge on a lap, fold-over or sandwich Seam, which is lapped or turned. Its strain is how much longer or shorter the edge is than the Stitch Line's inset, over the edge (2πe/P round a Closed Edge).
+_Avoid_: Seam allowance (a fabric term for any margin), margin
 
 **Butt Seam**:
 A Seam whose edges meet edge to edge over a backing strip; each side is punched on its own and the stitches cross the meeting line.
