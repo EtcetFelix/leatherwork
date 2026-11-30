@@ -73,6 +73,12 @@ class SeamLayout:
         return all(line.path is not None for line in self.lines)
 
     @property
+    def reach(self) -> float:
+        """The furthest apart two end holes can be for stitching to carry on from one to the
+        other: one stitch."""
+        return self.pitch * (1 + HOLE_SPACING_TOLERANCE.value / 100)
+
+    @property
     def spacings(self) -> list[float]:
         return [line.spacing or 0.0 for line in self.lines]
 
@@ -345,7 +351,6 @@ def _junction(a: SeamLayout, b: SeamLayout) -> float | None:
     """How far apart two Seams' nearest end holes are on a Piece they both stitch, if close
     enough for the thread to carry on from one to the other: within a stitch, so they are one
     continuous run. Zero when they share the hole."""
-    reach = a.pitch * (1 + HOLE_SPACING_TOLERANCE.value / 100)
     gaps = [
         math.dist(p, q)
         for x in a.lines
@@ -357,7 +362,7 @@ def _junction(a: SeamLayout, b: SeamLayout) -> float | None:
     nearest = min(gaps, default=math.inf)
     if nearest <= LENGTH_MM:
         return 0.0
-    return nearest if nearest <= reach else None
+    return nearest if nearest <= a.reach else None
 
 
 @dataclass(frozen=True)

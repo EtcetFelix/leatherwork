@@ -10,7 +10,7 @@ hiking with a backpack in sun, whose brim is 100 mm over the ears and 72 mm at f
 ## Assumptions (no one was available to answer clarifying questions)
 
 - Head shape: regular oval, length minus width 35 mm (research 05 §3.2 default); no head length
-  or width was given. The opening is 204.3 x 169.3 mm, 581.9 mm round.
+  or width was given. The opening is 202.3 x 167.3 mm, 581.9 mm round.
 - Fit: the opening allows for a 1.2 mm leather sweatband plus half the 1.4 mm band
   (C_open = 570 + 2 pi (1.2 + 0.7)), no further ease (research 05 R2). The sweatband is bought
   or cut separately and fitted last; it is not a Piece of this Design.

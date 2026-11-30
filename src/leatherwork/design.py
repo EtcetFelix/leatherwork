@@ -325,6 +325,12 @@ class Pocket(_Model):
         min_length=1, description="Names of the Seams that close the Pocket's other sides."
     )
     contents: Contents
+    gaps: list[str] = Field(
+        default_factory=list[str],
+        description="Gaps: names of unstitched edges of the opening's Piece, between the "
+        "Pocket's Seams, left open on purpose besides the opening (a thumb window). Any other "
+        "stretch the Seams leave unstitched fails the pocket-closed Check.",
+    )
     reveal: float = Field(
         default=0,
         ge=0,
@@ -333,10 +339,43 @@ class Pocket(_Model):
     )
 
 
+class Head(_Model):
+    """The head an Item with a head opening is sized for. Checks hold the opening to it, and
+    the Build Sheet prints it."""
+
+    circumference: float = Field(
+        gt=100,
+        description="Round the head where the Item sits, in mm (a 57 cm head is 570).",
+    )
+    length: float | None = Field(
+        default=None,
+        gt=0,
+        description="Front to back in mm, when the Brief gives the head's length and width. "
+        "Unset, the head is a regular oval, 35 mm longer than wide.",
+    )
+    width: float | None = Field(default=None, gt=0, description="Side to side in mm.")
+
+    @model_validator(mode="after")
+    def _check_shape(self) -> Self:
+        if (self.length is None) != (self.width is None):
+            raise ValueError("state both length and width, or neither (a regular oval)")
+        if self.length is not None and self.width is not None and self.length <= self.width:
+            raise ValueError(
+                f"length: {self.length:g} mm is not more than the width {self.width:g} mm; "
+                "a head is longer front to back than side to side"
+            )
+        return self
+
+
 class Design(_Model):
     """The agent-authored description of one Item."""
 
     name: str = Field(min_length=1)
+    head: Head | None = Field(
+        default=None,
+        description="The head the Item fits; required when a wrapped Piece stands in a Cutout "
+        "(a hat's head opening).",
+    )
     material: Material | None = None
     pieces: list[Piece] = Field(min_length=1)
     stitching: Stitching | None = None
@@ -436,6 +475,17 @@ class Design(_Model):
                     f"in the Pocket; keep it under {pocket.contents.short_side:g} mm, "
                     "the cards' short side"
                 )
+            for j, gap in enumerate(pocket.gaps):
+                if gap not in pieces[opening.piece].edge_names():
+                    raise ValueError(
+                        f"{where}.gaps.{j}: Piece '{opening.piece}' has no edge named '{gap}'"
+                    )
+                for seam in self.seams:
+                    if EdgeRef(piece=opening.piece, edge=gap) in seam.edges:
+                        raise ValueError(
+                            f"{where}.gaps.{j}: Seam '{seam.name}' stitches "
+                            f"{opening.piece}:{gap}; a Gap is an unstitched edge"
+                        )
             for j, name in enumerate(pocket.seams):
                 seam = next((s for s in self.seams if s.name == name), None)
                 if seam is None:

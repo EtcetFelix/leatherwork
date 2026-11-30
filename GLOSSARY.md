@@ -36,6 +36,14 @@ _Avoid_: Loop, ring
 A Piece bent round until a Seam joins two of its own edges, its ends, closing it into a band (a hat's crown side band). It stands in the Cutout one of its other edges is butt-joined to, and a Piece joined to its far edge closes it.
 _Avoid_: Wrap form, rolled piece, tube
 
+**Head Opening**:
+The Cutout a Wrapped Piece stands in on an Item worn on the head, sized for the head the Design states: its perimeter is the head's circumference plus 2π times the distance from the head out to the middle of the Wrapped Piece's thickness.
+_Avoid_: Head hole (a Hole is a stitch hole), crown opening, head size (the head's, not the opening's)
+
+**Regular Oval**:
+The head shape a Design gets when it states no head length and width: the ellipse of the head's circumference that is 35 mm longer than wide. A Head Opening is drawn as four arcs as long, wide and round as that oval moved out to the Wrapped Piece.
+_Avoid_: Default oval, standard head
+
 **Seam**:
 Two or more Piece edges joined by stitching.
 _Avoid_: Join, stitch line (a Seam has a stitch line; it is not one)
@@ -68,6 +76,10 @@ _Avoid_: Stitch length, spacing, SPI (SPI is a derived unit, not the term)
 Space between Pieces, closed by Seams and entered through one open edge, sized for what it holds.
 _Avoid_: Slot, sleeve (a quick-access slot is a Pocket)
 
+**Gap**:
+An unstitched edge between a Pocket's Seams, left open on purpose besides its opening, such as a thumb window. A Design declares it; any other unstitched stretch fails a Check.
+_Avoid_: Window, notch (shapes a Gap may take), Cutout (a closed hole inside a Piece)
+
 **Layer Order**:
 The order an Item's Pieces lie in, from the back layer to the front one.
 
@@ -90,6 +102,10 @@ _Avoid_: Default, assumption
 **Mock-up**:
 A paper or cardstock build of a Pattern, used to confirm fit before cutting leather.
 _Avoid_: Prototype (reserved for throwaway code), test build
+
+**Mock-up Checklist**:
+The list, rendered with the Build Sheet, of every Provisional Value and unsourced step or method a Design relies on, each with how to confirm it on a Mock-up or first build.
+_Avoid_: Mock-up notes (the maker's own record of what a Mock-up found)
 
 **Build Sheet**:
 The materials, tools and ordered steps for making an Item from its Pattern.

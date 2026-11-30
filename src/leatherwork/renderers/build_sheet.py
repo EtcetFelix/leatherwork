@@ -1,6 +1,5 @@
-"""Build Sheet renderer: deterministic Markdown for the maker."""
+"""Build Sheet and Mock-up Checklist renderers: deterministic Markdown for the maker."""
 
-import math
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -9,20 +8,27 @@ from leatherwork.construction import (
     construction_steps,
     shared_holes_note,
     supplies,
-    sweatbands,
+    unsourced_methods,
 )
 from leatherwork.design import Design, Material
 from leatherwork.estimate import estimate
 from leatherwork.geometry import piece_area_mm2
 from leatherwork.pockets import RULES as POCKET_RULES
-from leatherwork.pockets import pocket_fits
+from leatherwork.pockets import pocket_closures, pocket_fits
 from leatherwork.renderers.numbers import number
 from leatherwork.rules import (
+    BRIM_WIDTH_MAX,
+    BRIM_WIDTH_MIN,
+    CROWN_HEIGHT_MAX,
+    CROWN_HEIGHT_MIN,
     CUTTING_WASTE,
     FIT_EASE,
     HAT_SIZE,
+    HEAD_OPENING_PER_INSET,
+    HEAD_OPENING_TOLERANCE,
     HOLE_SPACING_TOLERANCE,
     OZ_TO_MM,
+    REGULAR_OVAL,
     SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
@@ -31,6 +37,7 @@ from leatherwork.rules import (
     THREAD_TAIL_PER_RUN,
     Rule,
 )
+from leatherwork.sizing import head_fits
 from leatherwork.stitching import seam_layouts, stitch_runs
 
 CM2_PER_FT2 = 929.0304
@@ -71,28 +78,72 @@ def _hat_size(head_cm: float) -> str:
 
 
 def _fit_section(design: Design) -> _Section | None:
-    """The head an Item with a head opening fits, and its hat size (docs/research/05 R1)."""
-    bands = sweatbands(design)
-    if not bands:
+    """The head the Design states, its hat size (docs/research/05 R1), and what the head
+    opening, the crown and the brim measure against it: the figures the sizing Checks hold."""
+    fits = head_fits(design)
+    if not fits:
         return None
     lines = ["## Fit"]
-    for band in bands:
-        wrap, opening = band.wrap, band.opening
+    stated = False
+    for fit in fits:
+        head, band = fit.head, fit.band
+        wrap, name = band.wrap.piece, f"{band.opening.piece}:{band.opening.edge}"
+        (length, width), (need_length, need_width), (r1, r2) = fit.size, fit.needed_size, fit.radii
+        (height, inset), (narrowest, widest) = fit.crown, fit.brim
+        stated = head.length is not None
         lines += [
             "",
-            f"Head circumference: {number(band.head, 0)} mm ({number(band.head / 10, 1)} cm), "
-            f"US hat size {_hat_size(band.head / 10)} (cm / {number(HAT_SIZE.value)}, to the "
-            "nearest 1/8).",
+            f"Head circumference: {number(head.circumference, 0)} mm "
+            f"({number(head.circumference / 10, 1)} cm), US hat size "
+            f"{_hat_size(head.circumference / 10)} (cm / {number(HAT_SIZE.value)}, to the "
+            "nearest 1/8)."
+            + (
+                f" Head length and width: {number(head.length or 0)} x "
+                f"{number(head.width or 0)} mm."
+                if stated
+                else ""
+            ),
             "",
-            f"{opening.piece}:{opening.edge} is {number(band.opening_mm, 1)} mm round, where "
-            f"the middle of {wrap.piece}'s thickness stands. The head meets the sweatband's "
-            f"inner face: 2 pi x ({number(band.band_mm / 2, 2)} mm half {wrap.piece} + "
-            f"{number(band.thickness, 2)} mm sweatband) = "
-            f"{number(2 * math.pi * band.inset, 1)} mm less round, with "
-            f"{number(FIT_EASE.value)} mm of ease. Each 1 mm more sweatband fits a head "
-            f"{number(2 * math.pi, 1)} mm smaller.",
+            f"{name} is {number(band.opening_mm, 1)} mm round, where the middle of {wrap}'s "
+            f"thickness stands. The head meets the sweatband's inner face: 2 pi x "
+            f"({number(band.band_mm / 2, 2)} mm half {wrap} + {number(band.thickness, 2)} mm "
+            f"sweatband) = {number(HEAD_OPENING_PER_INSET.value * band.inset, 1)} mm less "
+            f"round, with {number(FIT_EASE.value)} mm of ease, so a "
+            f"{number(head.circumference, 0)} mm head needs {number(fit.needed_round, 1)} mm "
+            f"(within {number(HEAD_OPENING_TOLERANCE.value)} mm). Each 1 mm more sweatband fits "
+            f"a head {number(HEAD_OPENING_PER_INSET.value, 1)} mm smaller.",
+            "",
+            f"{name} is an oval {number(length, 1)} x {number(width, 1)} mm, with end arcs of "
+            f"{number(r1, 1)} mm radius and side arcs of {number(r2, 1)} mm. "
+            + (
+                "The stated head"
+                if stated
+                else "No head length or width is stated, so the head is taken as a regular "
+                f"oval, {number(REGULAR_OVAL.value)} mm longer than wide, which"
+            )
+            + f" needs {number(need_length, 1)} x {number(need_width, 1)} mm (within "
+            f"{number(HEAD_OPENING_TOLERANCE.value)} mm).",
+            "",
+            f"{wrap} stands {number(height, 0)} mm high (usually "
+            f"{number(CROWN_HEIGHT_MIN.value)} to {number(CROWN_HEIGHT_MAX.value)} mm), its top "
+            f"{number(inset, 0)} mm in from {name} all round. {band.opening.piece} is "
+            f"{number(narrowest, 0)} to {number(widest, 0)} mm wide (usually "
+            f"{number(BRIM_WIDTH_MIN.value)} to {number(BRIM_WIDTH_MAX.value)} mm).",
         ]
-    return _Section(lines, (HAT_SIZE, FIT_EASE, SWEATBAND_WEIGHT, OZ_TO_MM))
+    rules = (
+        HAT_SIZE,
+        HEAD_OPENING_PER_INSET,
+        FIT_EASE,
+        SWEATBAND_WEIGHT,
+        OZ_TO_MM,
+        HEAD_OPENING_TOLERANCE,
+        *(() if stated else (REGULAR_OVAL,)),
+        CROWN_HEIGHT_MIN,
+        CROWN_HEIGHT_MAX,
+        BRIM_WIDTH_MIN,
+        BRIM_WIDTH_MAX,
+    )
+    return _Section(lines, rules)
 
 
 def _materials_section(design: Design) -> _Section:
@@ -216,6 +267,17 @@ def _pockets_section(design: Design) -> _Section | None:
             f"| {', '.join(pocket.seams)} | {number(fit.width, 1)} x {number(fit.depth, 1)} mm "
             f"| {number(fit.needed_width, 1)} x {number(fit.needed_depth, 1)} mm |"
         )
+    for closure in pocket_closures(design):
+        piece = closure.pocket.opening.piece
+        for found in closure.breaks:
+            if found.gaps:
+                gaps = ", ".join(f"{piece}:{gap}" for gap in found.gaps)
+                lines += [
+                    "",
+                    f"Pocket '{closure.pocket.name}' is left open at its Gap {gaps} as well as "
+                    f"its opening: {number(found.length, 1)} mm unstitched between Seams "
+                    f"'{found.before}' and '{found.after}'.",
+                ]
     return _Section(lines, POCKET_RULES)
 
 
@@ -233,17 +295,22 @@ def _steps_section(steps: list[Step]) -> _Section:
     return _Section(lines, tuple(rule for step in steps for rule in step.rules))
 
 
+def _rules_used(sections: list[_Section]) -> list[Rule]:
+    return list(dict.fromkeys(rule for section in sections for rule in section.rules))
+
+
 def _rules_section(sections: list[_Section]) -> _Section:
     lines = ["## Rules used", ""]
-    for rule in dict.fromkeys(rule for section in sections for rule in section.rules):
+    for rule in _rules_used(sections):
         where = "**Provisional Value**: verify on a Mock-up" if rule.provisional else rule.source
         lines.append(f"- {rule.name}: {number(rule.value)} {rule.unit} ({where})")
     return _Section(lines)
 
 
-def render_build_sheet(design: Design) -> str:
+def _sections(design: Design) -> tuple[list[Step], list[_Section]]:
+    """The steps, and every section that applies rules."""
     steps = construction_steps(design)
-    sections = [
+    return steps, [
         _Section([f"# Build Sheet: {design.name}"]),
         _estimate_section(design),
         *(s for s in (_fit_section(design),) if s),
@@ -252,5 +319,48 @@ def render_build_sheet(design: Design) -> str:
         _tools_section(steps),
         _steps_section(steps),
     ]
+
+
+def render_build_sheet(design: Design) -> str:
+    _, sections = _sections(design)
     sections.append(_rules_section(sections))
     return "\n\n".join("\n".join(section.lines) for section in sections) + "\n"
+
+
+def render_mockup_checklist(design: Design) -> str:
+    """Everything the Build Sheet flags as Provisional, each with how to confirm it."""
+    steps, sections = _sections(design)
+    lines = [
+        f"# Mock-up Checklist: {design.name}",
+        "",
+        "Generated from the Design by `leatherwork render`, which overwrites it: everything "
+        "build-sheet.md flags as Provisional. Build the Pattern in cardstock, then the first "
+        "Item in leather, and record what you find in the Item's own Mock-up notes.",
+        "",
+        "## Provisional Values",
+        "",
+        "| Provisional Value | Value used | How to measure | Measured |",
+        "|---|---|---|---|",
+        *(
+            f"| {rule.name} | {number(rule.value)} {rule.unit} | {how} | |"
+            for rule in _rules_used(sections)
+            if (how := rule.measure) is not None
+        ),
+        "",
+        "## Provisional steps",
+        "",
+        "| Step | Not sourced | What to check | Result |",
+        "|---|---|---|---|",
+    ]
+    for n, step in enumerate(steps, 1):
+        if not step.sources:
+            lines.append(
+                f"| {n}. {step.title} | Its place in the order | Could it be done at this "
+                "point, and did anything need doing first? | |"
+            )
+        lines += [
+            f"| {n}. {step.title} | {method} | Did the method work as written? Note what you "
+            "changed. | |"
+            for method in unsourced_methods(step)
+        ]
+    return "\n".join(lines) + "\n"

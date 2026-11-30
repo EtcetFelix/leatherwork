@@ -10,7 +10,7 @@ Assumptions made without the requester (see `brief.md`): regular oval head; open
 | # | Criterion | Score | Evidence |
 |---|---|---|---|
 | 1 | Fit to Brief | 4 | Opening 581.9 mm = 570 mm head + sweatband allowance (US 7 1/8); brim 72-100 mm, wide at the sides; firm 5 oz brim and pack-clearing back for outdoor use. Head length/width assumed, and front/back 72 mm sits just under the UNVERIFIED 76 mm "wide" cut-off. |
-| 2 | Originality | 5 | Rim oval laid crosswise (369 x 348 mm) round a lengthwise head oval: 100 mm over the ears, 72 mm front and back, purpose stated in the header; generated from research 05 §7 formulas, no pattern opened. It also self-orients: the brim can only go on one way round. |
+| 2 | Originality | 5 | Rim oval laid crosswise (367 x 346 mm) round a lengthwise head oval: 100 mm over the ears, 72 mm front and back, purpose stated in the header; generated from research 05 §7 formulas, no pattern opened. It also self-orients: the brim can only go on one way round. |
 | 3 | Buildability | 4 | All 16 blocking Checks pass; one 3.85 mm iron; three butt Seams reachable flat or from inside. Skiving the brim edge (R13) needs a skiver, which is in the minimum kit (research 01 §5) but beyond a first-timer. |
 | 4 | Build Sheet completeness and order | 4 | Materials, Stitching, Tools, Steps, Rules used present (no Pockets: none). Hat steps (skive, sew inside out and turn, wet-form, sweatband) are missing and glue-before-punch contradicts R16; covered in header and mock-up notes. |
 | 5 | Proportions and weights | 5 | Crown 110 mm (95-127), brim 72-100 mm (64-100), band and crown 3.5 oz (3-4 oz), brim single 5 oz wet-formed ([H5]); all research 05 §4-§5 values. |

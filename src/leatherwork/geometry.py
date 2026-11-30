@@ -5,7 +5,7 @@ import math
 from dataclasses import dataclass, replace
 
 from leatherwork.design import Arc, Outline, Piece, Point, corner_setback
-from leatherwork.tolerances import LENGTH_MM
+from leatherwork.tolerances import LENGTH_MM, MEET_MM
 
 
 @dataclass(frozen=True)
@@ -272,3 +272,51 @@ def inward_normal(side: int, direction: Point) -> Point:
     """The unit normal to a unit `direction` along an edge that points into the Piece, given
     the edge's `interior_side`."""
     return -direction[1] * side, direction[0] * side
+
+
+ARC_STEP_MM = 1.0
+"""Arcs are walked in steps of at most this when an outline is turned into a polygon."""
+
+
+def sampled(outline: Outline) -> list[Point]:
+    """The outline as a closed polygon, its start not repeated: corners rounded, arcs walked in
+    steps of at most ARC_STEP_MM."""
+    path = outline_path(outline)
+    points, current = [path.start], path.start
+    for op in path.ops:
+        if isinstance(op, ArcTo):
+            cx, cy = arc_center(current, op)
+            a0, sweep = arc_angles(current, op)
+            n = max(2, math.ceil(abs(sweep) * op.radius / ARC_STEP_MM))
+            points += [
+                (
+                    cx + op.radius * math.cos(a0 + sweep * k / n),
+                    cy + op.radius * math.sin(a0 + sweep * k / n),
+                )
+                for k in range(1, n)
+            ]
+        points.append(op.to)
+        current = op.to
+    if math.dist(points[0], points[-1]) <= LENGTH_MM:
+        points.pop()
+    return points
+
+
+def _inside(outline: Outline, point: Point) -> bool:
+    """Whether a ray from the point crosses the outline's polygon an odd number of times."""
+    ring = sampled(outline)
+    x, y = point
+    crossings = sum(
+        1
+        for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1], strict=True)
+        if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay)
+    )
+    return crossings % 2 == 1
+
+
+def covers(piece: Piece, point: Point) -> bool:
+    """Whether the point lies on the Piece's leather, clear of its edges: a point on an edge,
+    flush with it, is not covered."""
+    if any(distance_to_path(outline_path(loop), point) <= MEET_MM for loop in piece.loops):
+        return False
+    return _inside(piece.outline, point) and not any(_inside(c, point) for c in piece.cutouts)

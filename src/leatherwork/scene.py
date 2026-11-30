@@ -24,19 +24,16 @@ from leatherwork.construction import (
     Turn,
     construction_steps,
 )
-from leatherwork.design import Design, EdgeRef, Material, Outline, Point, Seam, Tannage
+from leatherwork.design import Design, EdgeRef, Material, Point, Seam, Tannage
 from leatherwork.geometry import (
-    ArcTo,
-    arc_angles,
-    arc_center,
     direction_along,
     edge_path,
     interior_side,
     inward_normal,
-    outline_path,
     path_length,
     point_along,
     reversed_path,
+    sampled,
 )
 from leatherwork.pockets import card_rest
 from leatherwork.renderers.svg import hide_layout
@@ -71,8 +68,6 @@ from leatherwork.wrapping import (
 
 Point3 = tuple[float, float, float]
 
-ARC_STEP_MM = 1.0
-"""Longest arc length between outline samples."""
 DIGITS = 4
 """Decimal places written, 0.1 micron: far below any tolerance, and keeps output stable."""
 
@@ -282,28 +277,6 @@ def _p3(x: float, y: float, z: float) -> Point3:
 
 def _world(point: Point, z: float) -> Point3:
     return _p3(point[0], -point[1], z)
-
-
-def _sampled(outline: Outline) -> list[Point]:
-    path = outline_path(outline)
-    points, current = [path.start], path.start
-    for op in path.ops:
-        if isinstance(op, ArcTo):
-            cx, cy = arc_center(current, op)
-            a0, sweep = arc_angles(current, op)
-            n = max(2, math.ceil(abs(sweep) * op.radius / ARC_STEP_MM))
-            points += [
-                (
-                    cx + op.radius * math.cos(a0 + sweep * k / n),
-                    cy + op.radius * math.sin(a0 + sweep * k / n),
-                )
-                for k in range(1, n)
-            ]
-        points.append(op.to)
-        current = op.to
-    if math.dist(points[0], points[-1]) <= LENGTH_MM:
-        points.pop()
-    return points
 
 
 def _colour(tannage: Tannage, weight_oz: float) -> Point3:
@@ -961,7 +934,7 @@ def build_scene(design: Design) -> Scene:
     thickness = {name: m.weight_oz * OZ_TO_MM.value for name, m in materials.items()}
     layouts = _stitchable_layouts(design)
     holes = holes_by_piece(design)
-    outlines = {piece.name: _sampled(piece.outline) for piece in design.pieces}
+    outlines = {piece.name: sampled(piece.outline) for piece in design.pieces}
 
     wraps = {p.name: seam for p in design.pieces if (seam := design.wrap_seam(p.name))}
     bends: dict[str, Bend] = {}
@@ -1009,7 +982,7 @@ def build_scene(design: Design) -> Scene:
         ScenePiece(
             name=piece.name,
             outline=[_p(q) for q in outlines[piece.name]],
-            cutouts=[[_p(q) for q in _sampled(cutout)] for cutout in piece.cutouts],
+            cutouts=[[_p(q) for q in sampled(cutout)] for cutout in piece.cutouts],
             holes=[_p(h) for h in holes.get(piece.name, [])],
             thickness=_r(thickness[piece.name]),
             colour=_colour(materials[piece.name].tannage, materials[piece.name].weight_oz),
@@ -1036,7 +1009,7 @@ def _orientation(design: Design, wraps: dict[str, Seam]) -> dict[str, Marks]:
     z, stands = _wrapped_assembly(design, wraps, thickness)
     ticks: dict[str, list[Tick]] = {}
     for name, stand in stands.items():
-        outline = _sampled(design.piece(name).outline)
+        outline = sampled(design.piece(name).outline)
         for piece, found in _ticks(design, name, wraps[name], stand, outline).items():
             ticks.setdefault(piece, []).extend(found)
     # Each Seam's stitching starts at the first pair of holes the scene's thread joins.

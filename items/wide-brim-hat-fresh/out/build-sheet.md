@@ -10,13 +10,17 @@ Estimated build time: about 10 h 15 min, from the Pieces cut, the edges finished
 
 Head circumference: 570 mm (57.0 cm), US hat size 7 1/8 (cm / 8, to the nearest 1/8).
 
-brim:opening is 581.9 mm round, where the middle of band's thickness stands. The head meets the sweatband's inner face: 2 pi x (0.70 mm half band + 1.20 mm sweatband) = 11.9 mm less round, with 0 mm of ease. Each 1 mm more sweatband fits a head 6.3 mm smaller.
+brim:opening is 581.9 mm round, where the middle of band's thickness stands. The head meets the sweatband's inner face: 2 pi x (0.70 mm half band + 1.20 mm sweatband) = 11.9 mm less round, with 0 mm of ease, so a 570 mm head needs 581.9 mm (within 1 mm). Each 1 mm more sweatband fits a head 6.3 mm smaller.
+
+brim:opening is an oval 202.3 x 167.3 mm, with end arcs of 73.2 mm radius and side arcs of 115.9 mm. No head length or width is stated, so the head is taken as a regular oval, 35 mm longer than wide, which needs 202.3 x 167.3 mm (within 1 mm).
+
+band stands 110 mm high (usually 95 to 127 mm), its top 10 mm in from brim:opening all round. brim is 72 to 100 mm wide (usually 64 to 100 mm).
 
 ## Materials
 
 | Tannage | Weight | Temper | Pieces | Net area | With waste |
 |---|---|---|---|---|---|
-| vegetable | 5 oz (2.00 mm) | firm | brim | 733.8 cm² (0.79 ft²) | 843.9 cm² (0.91 ft²) |
+| vegetable | 5 oz (2.00 mm) | firm | brim | 722.8 cm² (0.78 ft²) | 831.3 cm² (0.89 ft²) |
 | vegetable | 3.5 oz (1.40 mm) | medium | band, crown | 818.7 cm² (0.88 ft²) | 941.5 cm² (1.01 ft²) |
 
 - Backing strip, suede, 12.7 mm wide: back 104.1 mm, brim 602.0 mm
@@ -138,9 +142,16 @@ Butt Seams (back, crown, brim) meet edge to edge and each side is punched on its
 - most layers in one Seam for a Beginner: 2 layers (**Provisional Value**: verify on a Mock-up)
 - most layers in one Seam for an Intermediate: 3 layers (**Provisional Value**: verify on a Mock-up)
 - head circumference per US hat size: 8 cm (https://en.wikipedia.org/wiki/Hat_size)
+- head opening perimeter per mm from the head out to the middle of the band (2 pi): 6.28319 mm/mm (**Provisional Value**: verify on a Mock-up)
 - ease between the head and the sweatband: 0 mm (**Provisional Value**: verify on a Mock-up)
 - sweatband leather weight: 3 oz (**Provisional Value**: verify on a Mock-up)
 - leather thickness per oz of weight (nominal): 0.4 mm/oz (https://weaverleathersupply.com/pages/leather-thickness)
+- head opening allowed off the perimeter, length and width the head needs: 1 mm (**Provisional Value**: verify on a Mock-up)
+- head length over width for a regular oval: 35 mm (**Provisional Value**: verify on a Mock-up)
+- crown height, least usual: 95 mm (**Provisional Value**: verify on a Mock-up)
+- crown height, most usual: 127 mm (**Provisional Value**: verify on a Mock-up)
+- brim width, least usual: 64 mm (**Provisional Value**: verify on a Mock-up)
+- brim width, most usual: 100 mm (**Provisional Value**: verify on a Mock-up)
 - leather cutting waste allowance on net Piece area: 15 % (**Provisional Value**: verify on a Mock-up)
 - backing strip width behind a butt Seam: 12.7 mm (https://www.leatherworker.net/BeaverslayerHat.pdf)
 - sweatband width: 44 mm (**Provisional Value**: verify on a Mock-up)

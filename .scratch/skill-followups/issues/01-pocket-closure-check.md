@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** needs-triage
+**Status:** resolved
 
-- [ ] A Pocket whose Seams leave a gap besides the opening fails a blocking Check naming the gap's length and position
-- [ ] A Design can declare an intentional gap (e.g. a thumb window) so it passes and the Build Sheet mentions it
-- [ ] items/card-holder-fresh declares its window; both reference Items stay green
+- [x] A Pocket whose Seams leave a gap besides the opening fails a blocking Check naming the gap's length and position
+- [x] A Design can declare an intentional gap (e.g. a thumb window) so it passes and the Build Sheet mentions it
+- [x] items/card-holder-fresh declares its window; both reference Items stay green

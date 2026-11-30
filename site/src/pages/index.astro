@@ -1,23 +1,54 @@
 ---
 import Layout from "../components/Layout.astro";
+import Prov from "../components/Prov.astro";
+import facts from "../data/facts.json";
 import viewA from "../assets/views/view-a.svg?raw";
 import viewB from "../assets/views/view-b.svg?raw";
 import piecesA from "../assets/views/pieces-a.svg?raw";
 import piecesB from "../assets/views/pieces-b.svg?raw";
+import piecesHat from "../assets/views/pieces-hat.svg?raw";
 
-const brief = "Minimalist card holder, 4–6 cards, carried in a front trouser pocket, one quick-access slot.";
+// Every figure below is read from facts.json, which site/scripts/site_facts.py writes from the Items.
+const a = facts.items["card-holder"];
+const b = facts.items["card-holder-fresh"];
+const hat = facts.items["wide-brim-hat"];
+type Item = typeof a | typeof b | typeof hat;
 
-const chart = [
-  { label: "Outer size", a: "100 × 62 mm", b: "100 × 64 mm" },
-  { label: "Leather, veg-tan", a: "3 oz back, 2 oz middle and front", b: "3 oz spine, 2 oz rear and front" },
-  { label: "Leather needed, with waste", a: "168 cm² · 0.18 ft²", b: "186 cm² · 0.20 ft²" },
-  { label: "Cards", a: "4 main + 2 quick", b: "4 main + 2 quick" },
-  { label: "Stitch holes, one run", a: "59", b: "65" },
-  { label: "Stitching iron", a: "3 mm pitch · 0.9–1.2 mm holes", b: "3 mm pitch · 0.9–1.2 mm holes" },
-  { label: "Thread, tails included", a: "892 mm", b: "963 mm" },
-  { label: "Difficulty", a: "Intermediate", b: "Intermediate" },
-  { label: "Time, provisional", a: "about 2 h 10 min", b: "about 2 h 30 min" },
+const typo = (text: string) => text.replace(/ x /g, " × ").replace(/(\d)-(\d)/g, "$1–$2");
+
+function size(item: Item, name: string): string {
+  const piece = item.pieces.find((p) => p.name === name);
+  if (!piece) throw new Error(`${item.name} has no Piece '${name}'; pick its outermost Piece`);
+  return `${Number(piece.width)} × ${Number(piece.height)} mm`;
+}
+
+const requirements = (item: Item, outer: string) => [
+  { label: "Fits", value: item.head ? `${Number(item.head.cm)} cm head · US ${item.head.usSize}` : "" },
+  { label: "Outer size", value: size(item, outer) },
+  { label: "Leather, veg-tan", value: item.leather.map((l) => `${l.oz} oz ${l.pieces}`).join(" · "), prov: true },
+  { label: "Leather needed, with waste", value: `${item.leatherCm2} cm² · ${item.leatherFt2} ft²`, prov: true },
+  { label: "Cards", value: item.pockets.map((p: { cards: string; name: string }) => `${p.cards} ${p.name}`).join(" + ") },
+  { label: "Stitch holes to punch", value: item.holes },
+  { label: "Stitching iron", value: typo(`${item.pitch} mm pitch · ${item.holeSize} mm holes`) },
+  { label: "Thread, tails included", value: `${item.threadMm.toLocaleString("en")} mm`, prov: true },
+  { label: "Difficulty", value: item.difficulty, prov: true },
+  { label: "Time", value: `about ${item.time}`, prov: true },
 ];
+const rowsA = requirements(a, "back");
+const rowsB = requirements(b, "spine");
+const chart = rowsA.map((row, i) => ({ ...row, b: rowsB[i].value })).filter((row) => row.value);
+const hatChart = requirements(hat, "brim").filter((row) => row.value);
+
+const pieceList = (item: Item) =>
+  item.pieces
+    .map((p, i) => `${i + 1} ${p.name}, ${item.leather.find((l) => l.pieces.split(", ").includes(p.name))?.oz} oz`)
+    .join(" · ");
+const files = (slug: string, what: string) =>
+  [
+    ["A4 PDF", "pattern-a4.pdf"],
+    ["Letter PDF", "pattern-letter.pdf"],
+    ["SVG", "pattern.svg"],
+  ].map(([label, file]) => ({ label, href: `assets/${slug}/${file}`, name: `${what} pattern, ${label}` }));
 
 const notions = [
   "Steel rule and scratch awl",
@@ -32,15 +63,93 @@ const notions = [
   "Edge beveler, sandpaper, slicker, tokonole",
 ];
 
-const checks = [
-  ["Closed outlines", "Every cut line meets itself, so no Piece is left half-cut."],
-  ["Matching holes", "Each layer of a Seam gets the same holes at the same spacing, so they line up when punched together."],
-  ["Stitch line offset", "Holes sit 3.2 to 4.8 mm in from the edge, set by how thick the stack is."],
-  ["One iron", "The whole Item is punched at one pitch, so one stitching iron does every Seam."],
-  ["Pocket fit", "The clear room inside the stitch lines holds the cards, their thickness and a little clearance."],
-  ["Whole on a sheet", "Pieces print whole on one page where they fit, and tile with alignment marks where they don't."],
-  ["Test squares", "The 25 mm and 1 in squares are measured from the PDF itself, so a scaling error can't slip through."],
+// What each kind of Check measures, in the order the chart lists them. The results come from the engine.
+const checkCopy: Record<string, { name: string; measured: string; none?: string; prov?: boolean }> = {
+  "closed-outline": { name: "Closed outlines", measured: "Every cut line meets itself, so no Piece is left half-cut." },
+  "seam-hole-count": {
+    name: "Matching holes",
+    measured: "Each side of a Seam gets the same number of holes, spaced on the stitching iron's pitch.",
+    prov: true,
+  },
+  "stitch-line-offset": {
+    name: "Stitch line offset",
+    measured: "How far the holes sit in from the edge, set by how thick the stack is.",
+  },
+  "pocket-fit": {
+    name: "Pocket fit",
+    measured: "The clear room inside the stitch lines, against the cards, their thickness and a little clearance.",
+    none: "No Pockets",
+    prov: true,
+  },
+  "pocket-closed": {
+    name: "Pocket closed",
+    measured: "The stitching runs unbroken round every side of a Pocket but its opening; a gap left on purpose has to be declared.",
+    none: "No Pockets",
+    prov: true,
+  },
+  "wrap-ends": {
+    name: "Wrap ends meet",
+    measured: "A Piece that bends round into a ring has two ends of the same length, square to its base.",
+    none: "Nothing wraps",
+  },
+  assembly: {
+    name: "Assembles in 3D",
+    measured: "The Pieces have one way to go together in 3D, so the build can be animated step by step.",
+  },
+  "head-opening": {
+    name: "Head opening",
+    measured: "Round the opening, against the head you gave plus the sweatband and half the band.",
+    none: "No head opening",
+    prov: true,
+  },
+  "head-oval": {
+    name: "Head oval",
+    measured: "The opening's length and width, against a regular oval or the head's own length and width.",
+    none: "No head opening",
+    prov: true,
+  },
+  "wrap-edges": {
+    name: "Wrap edges match",
+    measured: "Each edge of the ring is as long as the edge it joins, within one stitch. Leather has no ease.",
+    none: "Nothing wraps",
+  },
+  "crown-inset": {
+    name: "Crown inset",
+    measured: "The top of the ring stays inside the opening's end arcs, so the cap has ends.",
+    none: "No head opening",
+  },
+  "crown-height": {
+    name: "Crown height",
+    measured: "How high the ring stands, against the usual range. Outside it only warns.",
+    none: "No head opening",
+    prov: true,
+  },
+  "brim-width": {
+    name: "Brim width",
+    measured: "The narrowest and widest the brim is, against the usual range. Outside it only warns.",
+    none: "No head opening",
+    prov: true,
+  },
+  "mockup-sheet": {
+    name: "Whole on a sheet",
+    measured: "Pieces print whole on one page where they fit, and tile with alignment marks where they don't.",
+  },
+  "test-square": {
+    name: "Test squares",
+    measured: "The 25 mm and 1 in squares are measured from the PDF itself, on every sheet.",
+  },
+};
+const shown = [
+  { label: "View A", item: a },
+  { label: "View B", item: b },
+  { label: "Hat", item: hat },
 ];
+const cellsOf = (item: Item): Record<string, string[] | undefined> => item.checks;
+const unnamed = shown.flatMap(({ item }) => Object.keys(item.checks)).filter((id) => !(id in checkCopy));
+if (unnamed.length) throw new Error(`index.astro: say what these Checks measure in checkCopy: ${unnamed}`);
+const checkRows = Object.entries(checkCopy)
+  .map(([id, copy]) => ({ ...copy, cells: shown.map(({ item }) => cellsOf(item)[id]) }))
+  .filter((row) => row.cells.some(Boolean));
 ---
 
 <Layout
@@ -69,26 +178,26 @@ const checks = [
     </div>
 
     <div class="wrap">
-      <p class="brief"><span class="brief-label">One brief</span><q>{brief}</q></p>
       <div class="views">
         <figure class="view" tabindex="0" aria-labelledby="view-a">
           <div class="view-head">
             <span class="view-letter" aria-hidden="true">A</span>
             <h2 id="view-a" class="view-name">Shouldered card holder</h2>
           </div>
-          <div class="art view-art" data-move="quick slot" set:html={viewA} />
+          <div class="art view-art" set:html={viewA} />
           <figcaption>The quick slot's mouth steps down 6 mm. A raised shoulder keeps the card in your pocket; the bare corner lets one thumb slide it out.</figcaption>
         </figure>
+        <p class="brief"><span class="brief-label">One brief</span><q>{a.brief}</q></p>
         <figure class="view" tabindex="0" aria-labelledby="view-b">
           <div class="view-head">
             <span class="view-letter" aria-hidden="true">B</span>
             <h2 id="view-b" class="view-name">Push-out card holder</h2>
           </div>
-          <div class="art view-art" data-move="quick slot" set:html={viewB} />
+          <div class="art view-art" set:html={viewB} />
           <figcaption>Seen from the back. The quick card sits fully enclosed; a thumb window in the bottom edge pushes it up and out.</figcaption>
         </figure>
       </div>
-      <p class="view-note">Both drawn from the real pattern geometry. Hover or focus a view to see the quick card come out.</p>
+      <p class="view-note">Both drawn from the real pattern geometry. Point at a view, tap it or tab to it, and the quick card comes out.</p>
     </div>
   </section>
 
@@ -99,77 +208,153 @@ const checks = [
       <div class="back-intro">
         <h2 id="back-title">What's in the pattern</h2>
         <p>
-          Every Item comes as a master pattern in millimetres, A4 and Letter PDFs to print at home, and a build sheet.
-          These are the real figures for View A and View B.
+          Every Item comes as a master pattern in millimetres, A4 and Letter PDFs to print at home, a build sheet, and
+          a 3D animation of the assembly. These are the real figures for View A and View B.
         </p>
       </div>
 
-      <div class="chart-wrap">
-        <table class="chart">
-          <caption>Leather and stitching requirements</caption>
-          <thead>
-            <tr><th scope="col"><span class="sr">Requirement</span></th><th scope="col">View A</th><th scope="col">View B</th></tr>
-          </thead>
-          <tbody>
-            {chart.map((row) => (
-              <tr><th scope="row">{row.label}</th><td>{row.a}</td><td>{row.b}</td></tr>
-            ))}
-          </tbody>
-        </table>
+      <div>
+        <div class="chart-wrap">
+          <table class="chart">
+            <caption>Leather and stitching requirements</caption>
+            <thead>
+              <tr><th scope="col"><span class="sr">Requirement</span></th><th scope="col">View A</th><th scope="col">View B</th></tr>
+            </thead>
+            <tbody>
+              {chart.map((row) => (
+                <tr><th scope="row">{row.label}{row.prov && <Prov />}</th><td>{row.value}</td><td>{row.b}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="key"><Prov silent /> Provisional: confirm on your Mock-up.</p>
+      </div>
+
+      <div class="pieces">
+        <h3>Pattern pieces</h3>
+        <div class="piece-views">
+          <figure>
+            <div class="art pieces-art" set:html={piecesA} />
+            <figcaption>
+              <b>View A</b> {pieceList(a)}<Prov />
+              <span class="files">{files("card-holder", "View A").map((f) => <a href={f.href} aria-label={f.name}>{f.label}</a>)}</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="art pieces-art" set:html={piecesB} />
+            <figcaption>
+              <b>View B</b> {pieceList(b)}<Prov />
+              <span class="files">{files("card-holder-fresh", "View B").map((f) => <a href={f.href} aria-label={f.name}>{f.label}</a>)}</span>
+            </figcaption>
+          </figure>
+        </div>
       </div>
 
       <div class="notions">
         <h3>Notions</h3>
         <ul>{notions.map((n) => <li>{n}</li>)}</ul>
       </div>
-
-      <div class="pieces">
-        <h3>Pattern pieces</h3>
-        <div class="piece-row">
-          <div class="art" set:html={piecesA} />
-          <p><b>View A</b> 1 back, 3 oz · 2 middle, 2 oz · 3 quick, 2 oz</p>
-        </div>
-        <div class="piece-row">
-          <div class="art" set:html={piecesB} />
-          <p><b>View B</b> 1 rear, 2 oz · 2 spine, 3 oz · 3 front, 2 oz</p>
-        </div>
-      </div>
     </div>
   </section>
+
+  <div class="wrap"><div class="perf" aria-hidden="true"></div></div>
+
+  <section class="hat" aria-labelledby="hat-title">
+    <div class="wrap hat-grid">
+      <div class="hat-intro">
+        <h2 id="hat-title">A hat from one sentence</h2>
+        <p class="hat-brief"><span class="brief-label">The brief</span><q>{hat.brief}</q></p>
+        <p>
+          The answer is a {hat.name}. Its brim is cut longer over the neck than over the eyes, its band bends round
+          into a ring, and an oval crown closes the top. The pattern, the build sheet and the animation all come from
+          the same Design.
+        </p>
+      </div>
+      <figure class="film">
+        <video src="assets/wide-brim-hat/assembly.mp4" poster="assets/wide-brim-hat/poster.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="Animation of the hat being cut from a hide, punched, its band bent into a ring, stitched to the brim and crown, and turned over"></video>
+        <figcaption>The hat from hide to finished, rendered from its Design</figcaption>
+      </figure>
+      <div>
+        <table class="chart">
+          <caption>Hat requirements</caption>
+          <tbody>
+            {hatChart.map((row) => (
+              <tr><th scope="row">{row.label}{row.prov && <Prov />}</th><td>{row.value}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="key"><Prov silent /> Provisional: confirm on your Mock-up.</p>
+      </div>
+      <figure class="hat-pieces">
+        <div class="art pieces-art" set:html={piecesHat} />
+        <figcaption>
+          <b>Hat</b> {pieceList(hat)}<Prov />
+          <span class="files">{files("wide-brim-hat", "Hat").map((f) => <a href={f.href} aria-label={f.name}>{f.label}</a>)}</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="wrap"><div class="perf" aria-hidden="true"></div></div>
 
   <section class="checked" aria-labelledby="checks-title">
-    <div class="wrap checked-grid">
-      <div>
+    <div class="wrap">
+      <div class="checked-head">
         <h2 id="checks-title">Checked before it's drawn</h2>
-        <p class="checked-lede">If any of these fails, no pattern is drawn. Claude reads the reason, fixes the design and runs the checks again.</p>
+        <p>
+          If a check fails, no pattern is drawn. Claude reads the reason, fixes the design and runs the checks again.
+          This is what the engine measured on the three Items on this page.
+        </p>
       </div>
-      <ul class="check-list">
-        {checks.map(([name, text]) => (
-          <li>
-            <svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            <div><h3>{name}</h3><p>{text}</p></div>
-          </li>
-        ))}
-      </ul>
+      <table class="chart checks" role="table">
+        <caption class="sr">Check results for View A, View B and the hat</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">Check</th>
+            <th role="columnheader" scope="col">What's measured</th>
+            {shown.map(({ label }) => <th role="columnheader" scope="col">{label}</th>)}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {checkRows.map((row) => (
+            <tr role="row">
+              <th role="rowheader" scope="row">{row.name}{row.prov && <Prov />}</th>
+              <td role="cell" class="measured">{row.measured}</td>
+              {row.cells.map((lines, i) => (
+                <td role="cell" data-view={shown[i].label} class:list={{ none: !lines }}>
+                  <span class="lines">{lines ? lines.map((line) => <span>{typo(line)}</span>) : row.none}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="key"><Prov silent /> Provisional: the allowance or clearance is confirmed on your Mock-up.</p>
     </div>
   </section>
+
+  <div class="wrap"><div class="perf" aria-hidden="true"></div></div>
 
   <section class="inside" aria-labelledby="inside-title">
     <div class="wrap">
       <h2 id="inside-title">Unfold the sheets</h2>
-      <p class="inside-lede">Page 1 shows how the layers stack and which edges are sewn. Page 2 is the pattern at full size, with a 25 mm and a 1 in square to check your printer.</p>
+      <p class="inside-lede">Page 1 shows how the layers stack and which edges are sewn. Page 2 is the pattern at full size, with a 25 mm and a 1 in square to check your printer. Open either sheet for View A's real PDF.</p>
       <div class="sheets">
         <figure class="sheet s1">
-          <img src="assets/a4-1.png" alt="Assembly diagram page: the three pieces with numbered seams, the layer order from back to front, and the seam key" width="662" height="935" loading="lazy" />
+          <a href="assets/card-holder/pattern-a4.pdf">
+            <img src="assets/card-holder/a4-1.png" alt="Assembly diagram page: the three pieces with numbered seams, the layer order from back to front, and the seam key. Opens the A4 PDF." width="662" height="936" loading="lazy" />
+          </a>
           <figcaption>A4 page 1, assembly diagram</figcaption>
         </figure>
         <figure class="sheet s2">
-          <img src="assets/a4-2.png" alt="Full-size pattern sheet with the three pieces, stitch holes, and the two test squares" width="662" height="935" loading="lazy" />
+          <a href="assets/card-holder/pattern-a4.pdf#page=2">
+            <img src="assets/card-holder/a4-2.png" alt="Full-size pattern sheet with the three pieces, stitch holes, and the two test squares. Opens the A4 PDF." width="662" height="936" loading="lazy" />
+          </a>
           <figcaption>A4 page 2, pattern at 1:1</figcaption>
         </figure>
         <figure class="sheet film">
-          <video src="assets/assembly.mp4" poster="assets/poster.jpg" muted loop playsinline controls preload="none" aria-label="Animation of View A being cut from a hide, punched, stacked, stitched and filled with cards"></video>
-          <figcaption>View A from hide to cards, rendered from the same geometry</figcaption>
+          <video src="assets/card-holder/assembly.mp4" poster="assets/card-holder/poster.jpg" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="Animation of View A being cut from a hide, punched, stacked, stitched and filled with cards"></video>
+          <figcaption>View A from hide to cards, rendered from its Design</figcaption>
         </figure>
       </div>
     </div>
@@ -187,71 +372,80 @@ const checks = [
 </Layout>
 
 <style>
-  .band { background: var(--band); color: #fff; padding-block: clamp(32px, 5vw, 64px) clamp(32px, 4.5vw, 56px); }
-  .band-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: end; }
+  .band { background: var(--band); color: #fff; padding-block: clamp(20px, 2.6vw, 36px) clamp(22px, 2.4vw, 32px); }
+  .band-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(14px, 4vw, 64px); align-items: end; }
   .offer {
     color: #fff;
-    font: 900 clamp(3rem, 7vw, 5.2rem)/0.9 var(--brand);
+    font: 900 clamp(2.5rem, 1.9rem + 3.2vw, 4.4rem)/0.9 var(--brand);
     text-transform: uppercase;
     letter-spacing: 0.005em;
   }
   .offer span { color: var(--saffron); }
-  .lede { font-size: 1.2rem; line-height: 1.55; }
-  .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+  .lede { font-size: clamp(1rem, 1.4vw, 1.15rem); line-height: 1.5; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px 14px; margin-top: clamp(16px, 2vw, 24px); }
 
-  .brief { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 40px auto 0; max-width: none; justify-content: center; text-align: center; }
-  .brief-label { font: 800 1.05rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.08em; color: var(--band); }
-  .brief q { font-size: clamp(1.1rem, 2vw, 1.35rem); font-weight: 600; quotes: "“" "”"; }
+  .brief-label { display: block; font: 800 1.05rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.08em; color: var(--band); }
+  .brief q, .hat-brief q { font-weight: 600; quotes: "“" "”"; }
 
-  .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 56px); margin-top: 32px; }
-  .view { margin: 0; display: grid; gap: 14px; align-content: start; min-width: 0; outline-offset: 8px; }
-  .view-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid var(--rule); padding-bottom: 8px; }
-  .view-letter { font: 900 4.5rem/0.8 var(--brand); color: var(--band); }
-  .view-name { font: 800 clamp(1.6rem, 2.6vw, 2.2rem)/1 var(--brand); text-transform: uppercase; }
-  .view-art { padding: 12px 6px 0; }
-  .view-art :global(svg) { display: block; width: 100%; overflow: visible; }
+  .views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 190px) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); margin-top: 22px; }
+  .view { margin: 0; display: grid; gap: 10px; align-content: start; min-width: 0; outline-offset: 8px; }
+  /* opaque and on top, so the lifted card slides up behind the title instead of over it */
+  .view-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid var(--rule); padding-bottom: 6px; position: relative; z-index: 1; background: var(--stock); }
+  .view-letter { font: 900 4rem/0.8 var(--brand); color: var(--band); }
+  .view-name { font: 800 clamp(1.5rem, 2.4vw, 2.1rem)/1 var(--brand); text-transform: uppercase; }
+  .view-art { padding: 14px 6px 0; }
+  .view-art :global(svg) { display: block; width: 100%; height: auto; max-height: clamp(190px, 33vh, 330px); overflow: visible; }
   .view-art :global(.pocket[data-pocket="quick slot"]) { transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1); }
   .view:hover .view-art :global(.pocket[data-pocket="quick slot"]),
   .view:focus .view-art :global(.pocket[data-pocket="quick slot"]) { transform: translateY(-18px); }
-  .view figcaption { color: var(--ink-soft); }
-  .view-note { margin: 18px 0 48px; color: var(--ink-soft); font-size: 0.92rem; }
+  .view figcaption { color: var(--ink-soft); font-size: 0.98rem; line-height: 1.5; }
+  .brief { align-self: center; display: grid; gap: 10px; text-align: center; padding-block: 14px; border-block: 2px solid var(--rule); }
+  .brief q { font-size: 1.08rem; line-height: 1.45; }
+  .view-note { margin: 16px 0 44px; color: var(--ink-soft); font-size: 0.92rem; }
 
-  .back { padding-block: 64px 72px; }
-  .back-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px 56px; }
-  .back-intro { display: grid; gap: 16px; align-content: start; }
+  .back, .hat, .checked, .inside { padding-block: 64px 72px; }
+  .back-grid, .hat-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px 56px; }
+  .back-intro, .hat-intro { display: grid; gap: 16px; align-content: start; }
   .chart-wrap { overflow-x: auto; min-width: 0; }
-  .chart { width: 100%; border-collapse: collapse; border-top: 3px solid var(--rule); }
-  .chart caption { text-align: left; font: 800 1.15rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 10px; color: var(--band); }
-  .chart th, .chart td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  .chart thead th { font: 800 1.1rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.04em; }
-  .chart tbody th { font-weight: 600; width: 34%; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .notions, .pieces { display: grid; gap: 12px; align-content: start; }
+  .back .chart tbody th { width: 34%; }
+  .hat .chart tbody th { width: 46%; }
+  .notions, .pieces { display: grid; gap: 14px; align-content: start; grid-column: 1 / -1; }
   .notions h3, .pieces h3 { font: 800 1.15rem/1 var(--brand); text-transform: uppercase; letter-spacing: 0.06em; color: var(--band); border-top: 3px solid var(--rule); padding-top: 12px; }
-  .notions ul { margin: 0; padding-left: 1.1em; columns: 2 220px; column-gap: 28px; }
+  .notions ul { margin: 0; padding-left: 1.1em; columns: 4 220px; column-gap: 28px; }
   .notions li { break-inside: avoid; margin-bottom: 4px; }
   .notions li::marker { color: var(--band); }
-  .piece-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-  .piece-row p { font-size: 0.95rem; color: var(--ink-soft); }
+  .piece-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 56px; }
+  .pieces figure, .hat-pieces { margin: 0; display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .pieces-art :global(svg) { display: block; width: 100%; height: auto; overflow: visible; }
+  .pieces-art :global(.piece) { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+  .pieces figcaption, .hat-pieces figcaption { font-size: 0.95rem; color: var(--ink-soft); }
+  .pieces figcaption b, .hat-pieces figcaption b { color: var(--ink); margin-right: 0.3em; }
+  .files { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--ink); font-weight: 600; }
+  .files a { padding-block: 6px; }
+  .files a:hover { color: var(--band); }
 
-  .checked { background: var(--ink); color: #fff; padding-block: 72px; }
-  .checked h2, .checked h3 { color: #fff; }
-  .checked-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 40px 56px; }
-  .checked-lede { margin-top: 16px; color: #d6dee6; }
-  .check-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px 32px; }
-  .check-list li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; }
-  .check-list p { color: #d6dee6; font-size: 0.98rem; margin-top: 4px; }
-  .tick { width: 26px; height: 26px; color: var(--saffron); }
+  .hat-brief { display: grid; gap: 8px; font-size: 1.15rem; line-height: 1.45; }
+  .film { margin: 0; display: grid; gap: 10px; min-width: 0; align-content: start; }
+  .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .film figcaption, .sheet figcaption { font-size: 0.9rem; color: var(--ink-soft); }
 
-  .inside { padding-block: 72px; background: var(--stock-shade); }
+  .checked-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px 56px; align-items: end; margin-bottom: 32px; }
+  .checks .measured { color: var(--ink-soft); }
+  @media (min-width: 901px) {
+    .checks th:first-child { width: 15%; }
+    .checks .measured { width: 31%; }
+  }
+  .checks .lines { display: grid; gap: 2px; }
+  .checks .none { color: var(--ink-soft); }
+
   .inside-lede { margin-top: 14px; }
   .sheets { display: grid; grid-template-columns: repeat(2, minmax(0, 0.8fr)) minmax(0, 1.2fr); gap: 28px; margin-top: 36px; align-items: start; }
   .sheet { margin: 0; display: grid; gap: 10px; min-width: 0; }
-  .sheet img { background: #fff; box-shadow: 0 10px 24px rgba(24, 58, 90, 0.16); }
+  .sheet a { display: block; }
+  .sheet img { display: block; background: #fff; box-shadow: 0 10px 24px rgba(24, 58, 90, 0.16); transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .sheet a:hover img { transform: translateY(-3px); }
   .s1 { transform: rotate(-1.2deg); }
   .s2 { transform: rotate(0.8deg); margin-top: 18px; }
-  .film video { width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
-  .sheet figcaption { font-size: 0.9rem; color: var(--ink-soft); }
 
   .close { background: var(--band); color: #fff; padding-block: 64px; }
   .close h2 { color: #fff; font-size: clamp(2.8rem, 7vw, 5.5rem); }
@@ -259,13 +453,24 @@ const checks = [
   .close p { margin-bottom: 24px; font-size: 1.1rem; }
 
   @media (max-width: 900px) {
-    .band-grid, .back-grid, .checked-grid, .close-grid { grid-template-columns: minmax(0, 1fr); }
+    .band-grid, .back-grid, .hat-grid, .checked-head, .close-grid { grid-template-columns: minmax(0, 1fr); }
     .sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .film { grid-column: 1 / -1; }
+    .sheet.film { grid-column: 1 / -1; }
+    .back, .hat, .checked, .inside { padding-block: 48px 56px; }
+
+    /* the checks chart reads as one ruled block per Check, each result labelled with its view */
+    .checks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .checks tr { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 14px; border-bottom: 1px solid var(--rule); }
+    .checks th, .checks td { border: 0; padding: 0; }
+    .checks tbody th { font: 800 1.3rem/1.1 var(--brand); text-transform: uppercase; letter-spacing: 0.03em; }
+    .checks .measured { padding-block: 4px 10px; }
+    .checks td[data-view] { display: grid; grid-template-columns: 5rem minmax(0, 1fr); padding-block: 5px; border-top: 1px solid #d9dde3; }
+    .checks td[data-view]::before { content: attr(data-view); font: 800 1rem/1.5 var(--brand); text-transform: uppercase; letter-spacing: 0.04em; color: var(--band); }
   }
   @media (max-width: 620px) {
-    .views { grid-template-columns: minmax(0, 1fr); }
-    .piece-row { grid-template-columns: minmax(0, 1fr); }
+    .views { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 18px; }
+    .piece-views { grid-template-columns: minmax(0, 1fr); }
     .view-letter { font-size: 3.4rem; }
+    .btn { padding: 12px 16px; }
   }
 </style>

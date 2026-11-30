@@ -32,8 +32,9 @@
 #   main pocket; under the window the quick card's bottom edge rests on that stitching too). The
 #   spine and front are split at x = 35 and 65, 3.2 mm outside the window, where the rear's
 #   Stitch Lines end; that makes every bottom Seam 30 mm, ten Pitches, at 100 mm wide.
-# - The quick slot's listed Seams leave the window's 23.6 mm gap; the window edges are cut and
-#   burnished, not stitched.
+# - The quick slot's Seams stop either side of the window: its Stitch Lines end 30 mm apart
+#   round the 23.6 mm cut. The window's three segments meet smoothly, so they are one edge,
+#   'window', declared as the quick slot's Gap; it is cut and burnished, not stitched.
 # - The side 'lower' Seams space holes 2.98 mm, inside the 3 % allowance; the other Seams are
 #   whole Pitches. Mirror nothing: the window is centred, so the holder works in either hand.
 name: push-out card holder
@@ -48,9 +49,9 @@ pieces:
         - {type: line, to: [100, 20.2], edge: right upper}
         - {type: line, to: [100, 64], corner_radius: 5, edge: right lower}
         - {type: line, to: [61.8, 64], edge: bottom right}
-        - {type: line, to: [61.8, 54]}
-        - {type: arc, to: [38.2, 54], radius: 11.8, clockwise: false}
-        - {type: line, to: [38.2, 64]}
+        - {type: line, to: [61.8, 54], edge: window}
+        - {type: arc, to: [38.2, 54], radius: 11.8, clockwise: false, edge: window}
+        - {type: line, to: [38.2, 64], edge: window}
         - {type: line, to: [0, 64], corner_radius: 5, edge: bottom left}
         - {type: line, to: [0, 20.2], edge: left lower}
         - {type: line, to: [0, 8], corner_radius: 3, edge: left upper}
@@ -118,4 +119,5 @@ pockets:
     opening: {piece: rear, edge: mouth}
     seams: [left upper, left lower, bottom left, bottom right, right lower, right upper]
     contents: {type: id-1-card, count: 2}
+    gaps: [window]
     reveal: 4
