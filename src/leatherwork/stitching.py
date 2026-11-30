@@ -7,7 +7,7 @@ every hole is the offset away from the whole outline.
 
 import itertools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from leatherwork.design import Design, Line, Outline, Piece, Point, Seam
@@ -26,12 +26,15 @@ from leatherwork.geometry import (
     sub_path,
 )
 from leatherwork.rules import (
+    BACKING_STRIP_WIDTH,
     BASEBALL_THREAD,
     HOLE_SPACING_TOLERANCE,
     OZ_TO_MM,
     SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
+    THREAD_LENGTH_MAX,
+    THREAD_PASSES_PER_HOLE,
     THREAD_PER_SEAM_LENGTH,
     THREAD_TAIL_PER_RUN,
     Rule,
@@ -440,10 +443,153 @@ def seam_layout(design: Design, seam: Seam, pitch: float) -> SeamLayout:
     return SeamLayout(seam, pitch, offset, stack, lines)
 
 
+@dataclass(frozen=True)
+class ThreadLength:
+    """One length of thread a run is sewn with."""
+
+    holes: int
+    """Holes it sews, a run's holes shared out between its lengths."""
+    thread: float
+    """Its thread, tails included."""
+
+
+def thread_lengths(holes: int, thread: float, paired: bool) -> list[ThreadLength]:
+    """A run of `holes` holes needing `thread` mm (one set of tails included) cut into the
+    fewest lengths of at most THREAD_LENGTH_MAX, each with its own tails and an even share of the
+    holes; a baseball stitch's holes are shared out in pairs, one on each side."""
+    tail, most = THREAD_TAIL_PER_RUN.value, THREAD_LENGTH_MAX.value
+    sewn = thread - tail
+    units = holes // 2 if paired else holes
+    per_unit = 2 if paired else 1
+    for count in range(1, max(units, 1) + 1):
+        base, extra = divmod(units, count)
+        shares = [(base + (1 if i < extra else 0)) * per_unit for i in range(count)]
+        shares[-1] += holes - sum(shares)
+        lengths = [ThreadLength(share, sewn * share / holes + tail) for share in shares]
+        if max(length.thread for length in lengths) <= most:
+            return lengths
+    return [ThreadLength(holes, thread)]
+
+
+def _shortened(line: StitchLine, first: int, last: int) -> StitchLine:
+    """`line` without its first `first` and last `last` holes, its Stitch Line stopping at the
+    holes left, spaced as before."""
+    spacing = line.spacing or 0.0
+    assert line.path is not None and not line.closed
+    begin, end = first * spacing, line.length - last * spacing
+    return replace(
+        line,
+        path=sub_path(line.path, begin, end),
+        length=end - begin,
+        holes=line.holes[first : len(line.holes) - last],
+    )
+
+
+def _taken(line: StitchLine, hole: Point, others: list[StitchLine]) -> bool:
+    """Another run has a hole where `line` has `hole`."""
+    return any(
+        other.piece == line.piece and any(_same_hole(hole, h) for h in other.holes)
+        for other in others
+    )
+
+
+def _clear_of_other_runs(layouts: list[SeamLayout]) -> list[SeamLayout]:
+    """A hole is cut for one stitch, so two Seams sewn as separate runs must not share one. Where
+    a Seam whose every side has two ends would end on another run's corner hole on every side,
+    it stops a stitch short there; a Seam running round a Closed Edge keeps its holes, since its
+    count is fixed by the loop."""
+    cleared: list[SeamLayout] = []
+    for layout in layouts:
+        others = [
+            line
+            for other in layouts
+            if other is not layout
+            and not (other.sides_punched_together and layout.sides_punched_together)
+            for line in other.lines
+        ]
+        lines = layout.lines
+        if layout.stitchable and not any(line.closed for line in lines):
+            drops = [
+                (
+                    int(_taken(line, line.holes[0], others)),
+                    int(_taken(line, line.holes[-1], others)),
+                )
+                for line in lines
+            ]
+            if any(sum(d) for d in drops) and len({sum(d) for d in drops}) == 1:
+                lines = tuple(_shortened(line, *d) for line, d in zip(lines, drops, strict=True))
+        cleared.append(replace(layout, lines=lines))
+    return cleared
+
+
 def seam_layouts(design: Design) -> list[SeamLayout]:
     if design.stitching is None:
         return []
-    return [seam_layout(design, seam, design.stitching.pitch) for seam in design.stitching.seams]
+    pitch = design.stitching.pitch
+    return _clear_of_other_runs(
+        [seam_layout(design, seam, pitch) for seam in design.stitching.seams]
+    )
+
+
+def _base_layout(design: Design, piece: str, layouts: list[SeamLayout]) -> SeamLayout | None:
+    """The Seam joining wrapped Piece `piece` to a Cutout it stands in (a brim's head
+    opening)."""
+    for layout in layouts:
+        sides = {line.piece == piece for line in layout.lines}
+        far = [line for line in layout.lines if line.piece != piece]
+        if sides == {True, False} and any(
+            design.piece(line.piece).loop_of(line.edge) is not design.piece(line.piece).outline
+            for line in far
+        ):
+            return layout
+    return None
+
+
+@dataclass(frozen=True)
+class SweatbandRow:
+    """The row of holes a sweatband is sewn in by, on the wrapped Piece standing in a head
+    opening: its own, clear of the Seam joining the two, so no hole carries two stitches."""
+
+    base: SeamLayout
+    """The Seam joining the wrapped Piece to the Cutout it stands in."""
+    line: StitchLine
+    """Parallel to the wrapped Piece's side of `base`, one Stitch Line offset above the backing
+    strip's upright half, so it passes through the wrapped Piece and the sweatband only."""
+
+    @property
+    def above(self) -> float:
+        """How far up from the wrapped Piece's bottom edge the row lies."""
+        return self.base.offset + BACKING_STRIP_WIDTH.value / 2
+
+    @property
+    def thread(self) -> float:
+        return self.line.length * THREAD_PER_SEAM_LENGTH.value + THREAD_TAIL_PER_RUN.value
+
+    @property
+    def lengths(self) -> list[ThreadLength]:
+        return thread_lengths(len(self.line.holes), self.thread, False)
+
+
+def sweatband_rows(design: Design, layouts: list[SeamLayout]) -> list[SweatbandRow]:
+    """One for each wrapped Piece with a material standing in a Cutout: the hat's sweatband."""
+    rows: list[SweatbandRow] = []
+    for piece in design.pieces:
+        if design.wrap_seam(piece.name) is None or design.material_for(piece) is None:
+            continue
+        base = _base_layout(design, piece.name, layouts)
+        if base is None:
+            continue
+        own = next(line for line in base.lines if line.piece == piece.name)
+        above = base.offset + BACKING_STRIP_WIDTH.value / 2
+        path, length, _ = _inset_edge(piece, own.edge, above)
+        count = max(1, round(length / base.pitch)) + 1 if path else 0
+        holes = (
+            tuple(point_along(path, length * k / (count - 1)) for k in range(count)) if path else ()
+        )
+        rows.append(
+            SweatbandRow(base, StitchLine(piece.name, own.edge, path, length, False, holes, 0.0))
+        )
+    return rows
 
 
 def allowance_depth(layout: SeamLayout) -> float:
@@ -482,8 +628,13 @@ def _distinct_holes(layouts: list[SeamLayout]) -> dict[str, list[Point]]:
 
 
 def holes_by_piece(design: Design) -> dict[str, list[Point]]:
-    """Each Piece's stitch holes; a hole where two Seams meet is listed once."""
-    return _distinct_holes(seam_layouts(design))
+    """Each Piece's stitch holes, a sweatband's row among them; a hole where two Seams meet is
+    listed once."""
+    layouts = seam_layouts(design)
+    holes = _distinct_holes(layouts)
+    for row in sweatband_rows(design, layouts):
+        holes.setdefault(row.line.piece, []).extend(row.line.holes)
+    return holes
 
 
 def _junction(a: SeamLayout, b: SeamLayout) -> float | None:
@@ -539,6 +690,10 @@ class StitchRun:
         across = sum(self.junctions) * THREAD_PER_SEAM_LENGTH.value
         return sum(layout.thread for layout in self.layouts) + across + THREAD_TAIL_PER_RUN.value
 
+    @property
+    def lengths(self) -> list[ThreadLength]:
+        return thread_lengths(self.holes, self.thread, self.stitch == "baseball")
+
 
 def stitch_runs(layouts: list[SeamLayout]) -> list[StitchRun]:
     """Group Seams into runs, each listed in Design order, runs in order of their first Seam.
@@ -588,3 +743,46 @@ def holes_shared_between_runs(layouts: list[SeamLayout]) -> dict[str, int]:
     return {
         piece: n - len(distinct[piece]) for piece, n in listed.items() if n > len(distinct[piece])
     }
+
+
+@dataclass(frozen=True)
+class Overload:
+    """Holes on one Piece that more stitching runs pass through than the hole is cut for."""
+
+    piece: str
+    holes: int
+    passes: int
+    runs: tuple[str, ...]
+
+
+def hole_passes(design: Design) -> tuple[int, int, list[Overload]]:
+    """How many distinct holes the Item has, the most thread passes any one carries (each run
+    through a hole passes its two needles), and the holes carrying more than
+    THREAD_PASSES_PER_HOLE, grouped by Piece and the runs sharing them."""
+    layouts = seam_layouts(design)
+    runs = [
+        (run.name, [line for layout in run.layouts for line in layout.lines])
+        for run in stitch_runs(layouts)
+    ] + [("sweatband", [row.line]) for row in sweatband_rows(design, layouts)]
+    found: dict[str, list[tuple[Point, list[str]]]] = {}
+    for name, lines in runs:
+        for line in lines:
+            listed = found.setdefault(line.piece, [])
+            for hole in line.holes:
+                entry = next((e for e in listed if _same_hole(e[0], hole)), None)
+                if entry is None:
+                    listed.append((hole, [name]))
+                elif name not in entry[1]:
+                    entry[1].append(name)
+    per_stitch = int(THREAD_PASSES_PER_HOLE.value)
+    loads = [(piece, 2 * len(names), tuple(names)) for piece, e in found.items() for _, names in e]
+    over: dict[tuple[str, int, tuple[str, ...]], int] = {}
+    for load in loads:
+        if load[1] > per_stitch:
+            over[load] = over.get(load, 0) + 1
+    most = max((passes for _, passes, _ in loads), default=0)
+    return (
+        len(loads),
+        most,
+        [Overload(piece, n, passes, names) for (piece, passes, names), n in over.items()],
+    )

@@ -47,3 +47,33 @@ def test_an_items_mockup_notes_state_no_dimension_the_build_sheet_does_not(item:
         f"items/{item}/out/build-sheet.md does not: cite the Build Sheet (or the generated "
         "out/mockup-checklist.md) instead of copying its dimensions by hand"
     )
+
+
+COUNT = re.compile(
+    # A number, up to two words that are not units, then what it counts: "4 main cards".
+    r"\b(\d+) (?:(?!(?:mm|oz|in|of)\b)[A-Za-z][\w-]* ){0,2}?"
+    r"(page|sheet|hole|card|length|layer|stitch|piece|seam)(?:e?s)?\b",
+    re.IGNORECASE,
+)
+
+
+def _counts(text: str) -> set[tuple[int, str]]:
+    return {(int(n), noun.lower()) for n, noun in COUNT.findall(text)}
+
+
+@pytest.mark.parametrize("item", sorted(p.name for p in ITEMS.iterdir()), ids=str)
+def test_an_items_mockup_notes_state_no_count_the_build_sheet_or_check_does_not(
+    item: str,
+) -> None:
+    folder = ITEMS / item
+    generated = (folder / "out" / "build-sheet.md").read_text() + run_cli(
+        "check", folder / "design.yaml"
+    ).out
+
+    stale = sorted(_counts((folder / "mockup.md").read_text()) - _counts(generated))
+    assert not stale, (
+        f"items/{item}/mockup.md counts {', '.join(f'{n} {noun}s' for n, noun in stale)}, which "
+        f"neither items/{item}/out/build-sheet.md nor `leatherwork check` states: cite the "
+        "generated file (the Build Sheet, the check report or out/mockup-checklist.md) instead "
+        "of copying its counts by hand"
+    )

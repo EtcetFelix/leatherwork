@@ -183,7 +183,9 @@ def test_each_seams_first_pair_of_holes_in_the_scene_is_ringed_on_the_pattern(
 ) -> None:
     out_dir, pieces = render_hat(tmp_path)
     rings = start_rings(out_dir / "pattern.svg")
-    runs = json.loads((tmp_path / "scene.json").read_text())["stitch_runs"]
+    # The Seams' runs; the sweatband's, sewn last through its own row, sews no Seam.
+    scene = json.loads((tmp_path / "scene.json").read_text())
+    runs = [run for run in scene["stitch_runs"] if run["seams"]]
 
     starts = {hole_under(pieces, point) for run in runs for point in run["front"][:2]}
     assert len(runs) == 3

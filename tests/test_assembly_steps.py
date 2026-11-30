@@ -241,10 +241,17 @@ def test_the_hats_backing_strips_and_sweatband_are_the_build_sheets(tmp_path: Pa
             6.35, abs=0.05
         )
 
-    [fit] = steps_named(data, "Fit the sweatband")
+    fit, sewn = steps_named(data, "Fit the sweatband")
     # It goes in from below, through the head opening, so that is where the step is seen from.
-    assert fit["seen_from"] == "below"
-    assert "below" not in [step["seen_from"] for step in data["steps"] if step is not fit]
+    assert (fit["seen_from"], sewn["seen_from"]) == ("below", "below")
+    assert "below" not in [
+        step["seen_from"] for step in data["steps"] if step["title"] != "Fit the sweatband"
+    ]
+    # Then it is saddle stitched through its own row, the thread on its face inside the crown.
+    [thread] = sewn["threads"]
+    [run] = [run for run in data["stitch_runs"] if run["name"] == thread["run"]]
+    assert (run["stitch"], run["seams"]) == ("saddle", [])
+    assert thread["moments"] == [run["back"]]
     offered, sweatband = track(fit, "bends", "band sweatband")["moments"]
     assert all(point[2] < brim["assembled"]["z"] for ruling in offered for point in ruling)
     assert all(length(ruling) == pytest.approx(44, abs=0.01) for ruling in sweatband)

@@ -28,9 +28,11 @@ from leatherwork.construction import (
     Stack,
     Stand,
     Step,
+    Sweatband,
     Turn,
     Work,
     construction_steps,
+    sweatbands,
 )
 from leatherwork.design import Design, EdgeRef, Material, Piece, Point, Seam, Tannage
 from leatherwork.geometry import (
@@ -792,6 +794,27 @@ def _brim(design: Design, stand: _Stand) -> Brim:
     return Brim(piece=piece.name, opening=[_p(q) for q in opening], widths=widths)
 
 
+SWEATBAND_RUN = "sweatband"
+"""The sweatband's stitching run, as the Build Sheet's Stitching table names it."""
+
+
+def _sweatband_run(
+    sweatband: Sweatband, bends: dict[str, Bend], thickness: dict[str, float]
+) -> SceneRun:
+    """The sweatband saddle stitched to the wrapped Piece through its own row: the thread on
+    the wrapped Piece's grain side outside, and on the sweatband's face inside (the face the
+    head meets); the row clears the backing strip, so it passes those two layers only."""
+    name = sweatband.wrap.piece
+    uvs = bends[name].uvs(list(sweatband.row.holes))
+    return SceneRun(
+        name=SWEATBAND_RUN,
+        seams=[],
+        stitch="saddle",
+        front=[_on(bends[name].at, (u, v, thickness[name] / 2)) for u, v in uvs],
+        back=[_on(bends[name].at, (u, v, -sweatband.inset)) for u, v in uvs],
+    )
+
+
 def _folded_run(run: StitchRun, on_a: Faces, on_b: Faces, partners: list[int]) -> SceneRun:
     """A fold-over Seam's thread on a wrapped Piece: on the flat Piece's top face over each of
     its holes, and under the wrapped Piece's fold, at its partner."""
@@ -1203,6 +1226,12 @@ def _steps(
                     bends=[band.bent(rulings, name, [offered, band.bend.at])],
                     seen_from="below",
                 )
+                show(
+                    at,
+                    "saddle stitched through its own row",
+                    threads=[Sewn(run=SWEATBAND_RUN, moments=[sewn[SWEATBAND_RUN]])],
+                    seen_from="below",
+                )
             case _ as unknown:
                 assert_never(unknown)
     return supplies, steps
@@ -1537,9 +1566,11 @@ def build_scene(design: Design) -> Scene:
                 continue
             runs.append(_baseball(run, on_a, on_b, partners))
             hops[layout.seam.name] = _hops(layout, partners, bands)
+        runs += [_sweatband_run(sweatband, bends, thickness) for sweatband in sweatbands(design)]
         contents: list[SceneContent] = []
         glued, swell, loads = z, dict.fromkeys(z, 0.0), list[Load]()
-        sewn = {run.name: run.front for run in runs}
+        # The sweatband is sewn from inside the crown, where its thread shows.
+        sewn = {run.name: run.back if run.name == SWEATBAND_RUN else run.front for run in runs}
     else:
         stacked = _stacked_assembly(design, layouts, thickness)
         glued, swell, loads = stacked.glued, stacked.swell, stacked.loads

@@ -7,12 +7,15 @@ from hypothesis import strategies as st
 
 from leatherwork.renderers.build_sheet import CM2_PER_FT2
 from leatherwork.rules import CUTTING_WASTE
+from tests.hat import hat
 from tests.helpers import (
     GeneratedOutline,
+    card_slot,
     outlines,
     rectangle_design,
     render_build_sheet,
     run_cli,
+    section,
     write_design,
 )
 
@@ -130,3 +133,18 @@ def test_leather_area_in_square_feet_agrees_with_square_centimetres(
     assert abs(waste_cm2 - net_cm2 * WASTE) <= cm2_rounding * (1 + WASTE)
     for cm2, ft2 in ((net_cm2, net_ft2), (waste_cm2, waste_ft2)):
         assert abs(ft2 - cm2 / CM2_PER_FT2) <= ft2_rounding + cm2_rounding / CM2_PER_FT2
+
+
+def test_materials_name_the_thread_and_leave_its_colour_to_the_maker(tmp_path: Path) -> None:
+    (tmp_path / "slot").mkdir()
+    (tmp_path / "hat").mkdir()
+    slot = section(render_build_sheet(tmp_path / "slot", card_slot()), "Materials")
+    hat_sheet = section(render_build_sheet(tmp_path / "hat", hat()), "Materials")
+
+    # Research 01 §2.4 [S7]: Ritza 25 "Tiger" braided polyester comes in 0.6 and 0.8 mm; Fil au
+    # Chinois Lin Cable linen in 0.43-0.77 mm, which covers the hat's 0.4-0.6 mm.
+    assert "- Thread: pre-waxed braided polyester (Ritza 25 'Tiger'), 0.6-0.8 mm" in slot
+    assert "- Thread: waxed linen (Fil au Chinois Lin Cable), 0.4-0.6 mm" in hat_sheet
+    for materials in (slot, hat_sheet):
+        assert "colour is the maker's choice; the Design states none" in materials
+        assert "ianatkinson.net/leather/learn/leatherguide.htm" in materials

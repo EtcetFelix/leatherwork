@@ -28,7 +28,8 @@ and fill it in. Checks specific to this Item for its rows:
 | Main cards stand proud for a pinch grip | about 10 mm above front:mouth | Can the 4 main cards be pinched out one at a time? | |
 | Quick card sits nearly enclosed | about 1 mm above rear:mouth | Shake the loaded holder upside down and slide it in and out of a jeans pocket 10 times: does the quick card stay put? | |
 | Thumb window pushes the quick card out | rear:window, as the Pattern draws it; about 18 mm of card face bare | One thumb in the window: does the card rise far enough (15 mm or more) to pull? Does the thumb catch the main cards or the spine instead? | |
-| Fits a front trouser pocket | 100 x 64 mm, 5 mm bottom corners | Slide in and out of a jeans front pocket, loaded with 6 cards | |
+| A pocket's mouth is finished before assembly, because it can't be reached afterwards (research 01 §2.7, UNVERIFIED as stated) | Build Sheet step "Finish the hidden edges" | On the leather build, try to slick each mouth after stitching: could it have waited? | |
+| Fits a front trouser pocket | 100 x 64 mm, 5 mm bottom corners | Slide in and out of a jeans front pocket, with every Pocket fully loaded (the Build Sheet's Pockets table) | |
 
 ## Outcome
 

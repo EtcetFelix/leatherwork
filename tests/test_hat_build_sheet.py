@@ -78,8 +78,9 @@ def test_the_rings_round_the_band_leave_its_corners_to_the_back_seam(tmp_path: P
     total, _ = punched(sheet)
     runs = [int(n) for n in re.findall(r"^\| \w+ \| (\d+) \|", section(sheet, "Stitching"), re.M)]
 
-    # The crown and brim Seams' holes stop short of where the band's ends meet, so no hole
-    # ends two Seams: every hole is punched for one.
+    # The crown and brim Seams' holes stop short of where the band's ends meet, and the
+    # sweatband has a row of its own: no hole ends two runs, so the runs' holes add up to
+    # those punched.
     assert sum(runs) == total
     assert "shared by two Seams" not in sheet
 
@@ -98,11 +99,10 @@ def test_the_sweatband_step_gives_its_size_ends_holes_stitch_and_how_it_goes_in(
     assert "plus 20 mm to trim" in step
     assert "the two ends butt on Seam 'back'" in step
     assert "grain side towards the head" in step
-    # Sewn through the band's own row of brim-Seam holes, pricked through as it is sewn.
-    brim_row = re.search(r"\| brim \| band:bottom, brim:opening \| .* \| (\d+) \|", sheet)
-    assert brim_row
-    assert f"it shares band:bottom's {brim_row[1]} holes" in step
-    assert "not punched flat" in step
+    # Sewn through a row of its own on the band, punched flat with the rest.
+    own_row = re.search(r"^\| sweatband \| (\d+) \|", section(sheet, "Stitching"), re.M)
+    assert own_row
+    assert f"its own row of {own_row[1]} holes" in step
     assert "scratch awl" in step
     assert re.search(r"\d+ mm of thread", step)
     assert step.count("**Provisional**") >= 2
@@ -277,21 +277,54 @@ def test_the_brim_joins_backing_strip_is_folded_into_an_l_inside_the_crown(
     join = steps_of(tmp_path)["Join band to brim"]
 
     # Half of 12.7 mm each way: up the band's flesh side and out under the brim's.
-    assert "fold each length of backing strip lengthwise into an L, 6.35 mm each way" in join
+    assert "Fold each length of backing strip lengthwise into an L, 6.35 mm each way" in join
     assert "one half up band's flesh side inside the crown" in join
     assert "the other out under brim's flesh side" in join
     assert "Work from the grain side" in join
 
 
-def test_the_sweatband_shares_the_brim_seams_holes_through_three_layers(tmp_path: Path) -> None:
-    step = steps_of(tmp_path)["Fit the sweatband"]
+def test_the_sweatband_has_its_own_row_above_the_backing_strip(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    step = dict(step_blocks(sheet))["Fit the sweatband"]
 
-    assert "It has no row of its own: it shares band:bottom's" in step
-    assert "through three layers: band, the backing strip's upright half and the sweatband" in step
-    assert "3.20 mm up from the sweatband's lower edge" in step
+    # Its row lies a Stitch Line offset (3.20 mm) above the strip's 6.35 mm upright half, so it
+    # passes through the band and the sweatband only, never through the brim Seam's holes.
+    assert "9.55 mm up from band:bottom" in step
+    assert "through two layers: band and the sweatband" in step
+    punch = dict(step_blocks(sheet))["Punch the stitch holes"]
+    assert re.search(r"Sweatband row on band: \d+ holes\.", punch)
 
 
 def test_a_hat_says_it_has_no_hat_band(tmp_path: Path) -> None:
     materials = section(render_build_sheet(tmp_path, hat()), "Materials")
 
     assert "- Hat band: none; it is optional trim round the crown's base" in materials
+
+
+def test_the_band_is_dampened_to_a_stated_state_and_rested_a_stated_time(tmp_path: Path) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    crown = dict(step_blocks(sheet))["Sew crown into band inside out"]
+
+    assert "wipe its flesh side with a wet sponge until the grain side darkens evenly" in crown
+    rest = re.search(r"leave it (\d+) min in a plastic bag", crown)
+    assert rest, crown
+    assert (
+        f"rest after dampening a band before it is sewn and turned: {rest[1]} min "
+        "(**Provisional Value**"
+    ) in section(sheet, "Rules used")
+
+
+def test_the_brim_join_is_a_tee_seam_saying_what_touches_what_where_cement_goes_and_the_stitch_path(
+    tmp_path: Path,
+) -> None:
+    sheet = render_build_sheet(tmp_path, hat())
+    join = dict(step_blocks(sheet))["Join band to brim"]
+
+    assert "a Tee Seam, not edge to edge" in join
+    assert "brim:opening's cut edge touches band's grain face all round" in join
+    assert "contact cement on brim:opening's cut edge and on the band's grain face it meets" in join
+    assert "Each stitch circles the join" in join
+    assert "through band and the strip's upright half" in join
+    assert "through brim and the strip's flat half" in join
+    stitching = section(sheet, "Stitching")
+    assert "Seam 'brim' is a Tee Seam: brim:opening's edge meets band's grain face" in stitching

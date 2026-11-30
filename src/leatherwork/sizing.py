@@ -146,7 +146,7 @@ class HeadFit:
         """How high the wrapped Piece stands and how far in its top is from the opening. Its
         end edges are rulings, as long as its slant, leaning in by the angle whose sine is its
         bottom edge's turning on the flat Piece over 2 pi (`leatherwork.wrapping`)."""
-        row = self.band.row
+        row = self.band.bottom
         slant = path_length(self._edge(self.band.wrap.ends.lines[0]))
         side = interior_side(self.design.piece(row.piece), row.edge)
         sin = turning(self._edge(row), side) / (2 * math.pi)

@@ -52,7 +52,10 @@ def test_the_checklist_says_how_to_measure_each_provisional_value(tmp_path: Path
 def test_the_checklist_lists_the_steps_whose_order_has_no_source(tmp_path: Path) -> None:
     _, checklist = render(tmp_path, card_slot())
 
-    assert [[step, what] for step, what, *_ in rows(checklist, "Provisional steps")] == [
+    unsourced_order = [
+        [step, what] for step, what, *_ in rows(checklist, "Provisional steps") if what == ORDER
+    ]
+    assert unsourced_order == [
         ["1. Print the Pattern", ORDER],
         ["3. Finish the hidden edges", ORDER],
     ]

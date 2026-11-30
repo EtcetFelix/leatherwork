@@ -152,7 +152,7 @@ def test_every_number_in_a_caption_is_on_the_build_sheet(item: str, key_frames: 
 def test_a_hats_build_is_watched_from_where_each_step_shows(item: str, key_frames: Keys) -> None:
     keys = key_frames(item)
     first = keys.index(key_named(keys, "Close band into a ring\n"))
-    last = keys.index(key_named(keys, "Fit the sweatband"))
+    last = keys.index(key_named(keys, "Fit the sweatband\nsaddle stitched"))
 
     for key in keys[first : last + 1]:
         x, y, z = key["camera"]

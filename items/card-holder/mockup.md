@@ -32,7 +32,7 @@ and fill it in. Checks specific to this Item for its rows:
 | A pocket's mouth is finished before assembly, because it can't be reached afterwards (research 01 §2.7, UNVERIFIED as stated) | Build Sheet step "Finish the hidden edges" | On the leather build, try to slick each mouth after stitching: could it have waited? | |
 | Quick card stands 15-25 mm proud for grip (research 01 §2.6) | about 22 mm at the step, 16 mm at the shoulder (Check pocket-reach gives the figure) | Can one thumb on the bare face slide the card out? Does it stay put when the holder is shaken upside down? | |
 | Main cards stand proud of the front's mouth, bare on the front (Check pocket-reach) | about 10 mm | Can the 4 main cards be pinched out from the front without disturbing the quick cards? | |
-| Fits a front trouser pocket | 100 x 62 mm, 5 mm bottom corners | Slide in and out of a jeans front pocket, loaded with 6 cards | |
+| Fits a front trouser pocket | 100 x 62 mm, 5 mm bottom corners | Slide in and out of a jeans front pocket, with every Pocket fully loaded (the Build Sheet's Pockets table) | |
 
 ## Outcome
 

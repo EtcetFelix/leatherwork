@@ -54,7 +54,10 @@ def test_punching_and_stitching_count_a_shared_hole_once(tmp_path: Path) -> None
         "Seams left, bottom, right: 61 holes in one run (left 17, bottom 29, right 17; "
         "shared corner holes punched once)." in blocks["Punch the stitch holes"]
     )
-    assert "Seams left, bottom, right: 1003 mm of thread for one run." in blocks["Saddle stitch"]
+    assert (
+        "Seams left, bottom, right: one run, starting at the end of Seam 'left' by front:top and "
+        "ending at the end of Seam 'right' by front:top: 1003 mm of thread."
+    ) in blocks["Saddle stitch"]
 
 
 def test_seams_meeting_round_a_rounded_corner_are_one_run_without_a_shared_hole(

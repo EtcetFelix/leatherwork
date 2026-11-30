@@ -64,7 +64,8 @@ def test_every_seam_is_glued_marked_punched_and_stitched(tmp_path: Path) -> None
     )
     assert "Seam 'left': groove 3.20 mm in from the edge." in blocks["Mark the Stitch Lines"]
     assert "Seams left, bottom, right: 61 holes in one run" in blocks["Punch the stitch holes"]
-    assert "Seams left, bottom, right: 1003 mm of thread" in blocks["Saddle stitch"]
+    assert "Seams left, bottom, right: one run," in blocks["Saddle stitch"]
+    assert ": 1003 mm of thread." in blocks["Saddle stitch"]
     for seam in ("left", "bottom", "right"):
         for title in ("Glue the Seams", "Mark the Stitch Lines"):
             assert f"Seam '{seam}'" in blocks[title]

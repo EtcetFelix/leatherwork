@@ -9,6 +9,9 @@ from leatherwork.construction import (
     finish_line,
     shared_holes_note,
     supplies,
+    sweatbands,
+    tee_seams,
+    thread_line,
     unsourced_methods,
 )
 from leatherwork.design import Design, Material
@@ -35,11 +38,12 @@ from leatherwork.rules import (
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
     STITCH_OFFSET_PER_THICKNESS,
+    THREAD_LENGTH_MAX,
     THREAD_TAIL_PER_RUN,
     Rule,
 )
 from leatherwork.sizing import head_fits
-from leatherwork.stitching import seam_layouts, stitch_runs
+from leatherwork.stitching import ThreadLength, seam_layouts, stitch_runs
 
 CM2_PER_FT2 = 929.0304
 """Exact by definition (1 ft = 30.48 cm); US leather is sold by the square foot."""
@@ -178,8 +182,13 @@ def _materials_section(design: Design) -> _Section:
             f"| {_area(net_cm2)} | {_area(net_cm2 * waste)} |"
         )
     extras, rules = supplies(design)
-    lines += ["", *extras, finish_line(design)]
+    thread = thread_line(design)
+    lines += ["", *extras, *([thread] if thread else []), finish_line(design)]
     return _Section(lines, (OZ_TO_MM, CUTTING_WASTE, *rules))
+
+
+def _lengths(lengths: list[ThreadLength]) -> str:
+    return "; ".join(f"{n.holes} holes, {number(n.thread, 0)} mm" for n in lengths)
 
 
 def _stitching_section(design: Design) -> _Section | None:
@@ -218,19 +227,33 @@ def _stitching_section(design: Design) -> _Section | None:
             else []
         ),
         "",
-        "| Stitching run | Holes | Stitch Line | Thread |",
-        "|---|---|---|---|",
+        f"A run needing more than {number(THREAD_LENGTH_MAX.value)} mm of thread is sewn in "
+        "lengths, each with its own tails, joined where one runs out (the Steps say how).",
+        "",
+        "| Stitching run | Holes | Stitch Line | Thread | Lengths |",
+        "|---|---|---|---|---|",
         *(
-            f"| {run.name} | {run.holes} | {number(run.length, 1)} mm "
-            f"| {number(run.thread, 0)} mm |"
-            for run in stitch_runs(layouts)
+            f"| {name} | {holes} | {number(length, 1)} mm | {number(thread, 0)} mm "
+            f"| {_lengths(lengths)} |"
+            for name, holes, length, thread, lengths in [
+                *((r.name, r.holes, r.length, r.thread, r.lengths) for r in stitch_runs(layouts)),
+                *(
+                    ("sweatband", len(b.row.holes), b.row.length, b.thread, b.stitches.lengths)
+                    for b in sweatbands(design)
+                ),
+            ]
         ),
     ]
     if butts:
         lines += [
             "",
             f"Butt Seams ({', '.join(butts)}) meet edge to edge and each side is punched on its "
-            "own. Round a curve their Stitch Lines differ in length, so each side spreads the "
+            "own"
+            + "".join(
+                f"; Seam '{seam}' is a Tee Seam: {edge}'s edge meets {wrapped}'s grain face"
+                for seam, edge, wrapped in tee_seams(design)
+            )
+            + ". Round a curve their Stitch Lines differ in length, so each side spreads the "
             f"same holes over its own line, within {number(SEAM_STRAIN_MAX.value)}% of the "
             "Pitch; the Stitch Line column gives the longer side.",
         ]
@@ -256,6 +279,7 @@ def _stitching_section(design: Design) -> _Section | None:
         *((SEAM_STRAIN_MAX,) if butts or turned else ()),
         *dict.fromkeys(layout.thread_rule for layout in layouts),
         THREAD_TAIL_PER_RUN,
+        THREAD_LENGTH_MAX,
     )
     return _Section(lines, rules)
 

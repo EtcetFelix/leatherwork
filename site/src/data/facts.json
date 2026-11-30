@@ -85,6 +85,10 @@
           "3.20 mm in",
           "3.2 to 4.8 mm allowed"
         ],
+        "thread-passes": [
+          "171 holes",
+          "at most 2 passes each"
+        ],
         "assembly": [
           "Goes together in 3D"
         ],
@@ -172,6 +176,10 @@
           "3.20 mm in",
           "3.2 to 4.8 mm allowed"
         ],
+        "thread-passes": [
+          "180 holes",
+          "at most 2 passes each"
+        ],
         "assembly": [
           "Goes together in 3D"
         ],
@@ -199,8 +207,8 @@
     "wide-brim-hat": {
       "name": "neck-shade wide-brim hat",
       "brief": "An original wide-brim leather hat for my 57 cm head. Something I'd actually wear outdoors.",
-      "difficulty": "Beginner",
-      "time": "10 h 10 min",
+      "difficulty": "Advanced",
+      "time": "10 h 25 min",
       "head": {
         "cm": "57.0",
         "usSize": "7 1/8"
@@ -220,9 +228,9 @@
       "pitch": "3.85",
       "holeSize": "0.6-0.9",
       "threadSize": "0.4-0.6",
-      "runs": 3,
-      "holes": "618",
-      "threadMm": 10890,
+      "runs": 4,
+      "holes": "765",
+      "threadMm": 13334,
       "pieces": [
         {
           "name": "brim",
@@ -252,6 +260,10 @@
         "stitch-line-offset": [
           "3.20 mm in",
           "3.2 to 4.8 mm allowed"
+        ],
+        "thread-passes": [
+          "765 holes",
+          "at most 2 passes each"
         ],
         "wrap-ends": [
           "Ends 105.68 and 105.68 mm"

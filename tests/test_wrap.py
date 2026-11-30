@@ -114,9 +114,10 @@ def test_the_band_stands_in_the_brims_opening_and_the_crown_top_closes_it(text: 
 def test_each_butt_seam_is_a_baseball_run_crossing_its_join() -> None:
     data = hat_scene(hat())
 
-    runs = {run["name"]: run for run in data["stitch_runs"]}
+    runs = {run["name"]: run for run in data["stitch_runs"] if run["seams"]}
     # Check 2 counts 28 holes a side on the back seam; the crown and brim rings space 129 and
-    # 150 round, less the two either side of the back seam, which runs up between them.
+    # 150 round, less the two either side of the back seam, which runs up between them. (The
+    # sweatband's run sews no Seam.)
     assert {n: len(r["front"]) for n, r in runs.items()} == {
         "back": 56,
         "crown": 254,

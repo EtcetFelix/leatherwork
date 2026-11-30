@@ -2,7 +2,7 @@
 
 ## Difficulty and time
 
-Difficulty: Intermediate (one Seam stitches 3 layers; Beginner up to 2).
+Difficulty: Intermediate (one Seam stitches 3 layers, Beginner up to 2; 59 holes to stitch, Beginner up to 150; about 2 h 10 min of work, Beginner up to 4 h).
 
 Estimated build time: about 2 h 10 min, from the Pieces cut, the edges finished, the Seams glued, the holes punched and stitched, and the Pockets fitted. Drying time is not included.
 
@@ -13,6 +13,7 @@ Estimated build time: about 2 h 10 min, from the Pieces cut, the edges finished,
 | vegetable | 2 oz (0.80 mm) | medium | quick, front | 84.6 cm² (0.09 ft²) | 97.3 cm² (0.10 ft²) |
 | vegetable | 3 oz (1.20 mm) | firm | spine | 61.7 cm² (0.07 ft²) | 71.0 cm² (0.08 ft²) |
 
+- Thread: pre-waxed braided polyester (Ritza 25 'Tiger'), 0.6-0.8 mm (https://www.ianatkinson.net/leather/learn/leatherguide.htm); colour is the maker's choice; the Design states none
 - Finish: none stated in the Design; the leather is left natural (no dye, oil or topcoat).
 
 ## Stitching
@@ -29,9 +30,11 @@ Pitch: 3 mm (one stitching iron for the Item).
 
 Seams whose end holes meet, shared or a stitch apart round a corner, are stitched end to end as one run with one thread; a shared hole is punched once. Run thread includes the tails.
 
-| Stitching run | Holes | Stitch Line | Thread |
-|---|---|---|---|
-| right upper, right lower, bottom, left lower, left upper | 59 | 173.1 mm | 892 mm |
+A run needing more than 2000 mm of thread is sewn in lengths, each with its own tails, joined where one runs out (the Steps say how).
+
+| Stitching run | Holes | Stitch Line | Thread | Lengths |
+|---|---|---|---|---|
+| right upper, right lower, bottom, left lower, left upper | 59 | 173.1 mm | 892 mm | 59 holes, 892 mm |
 
 ## Pockets
 
@@ -49,6 +52,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - Scratch awl
 - Utility or round knife
 - Cutting mat
+- Round punches
 - Edge beveler
 - Sandpaper
 - Slicker
@@ -73,15 +77,18 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
    - Print pattern-a4.pdf or pattern-letter.pdf at 100% scale; the test squares on every sheet must measure 25.00 mm and 1 in.
    - Tape the sheets together at the blue alignment crosses.
 2. **Cut** (https://www.ianatkinson.net/leather/learn/leatherguide.htm)
+   - Lay each Piece's Pattern with its grain arrow along the hide's backbone, head to tail: leather stretches least that way, so the Piece keeps its size along the arrow, as belts and straps are cut along the backbone; keep clear of the stretchy belly and shoulder edges. (**Provisional**: method not sourced; verify on a Mock-up)
    - Lay the Pattern face down for quick, whose grain side faces the back, so the Piece still lies as the Pattern draws it; face up for the rest.
    - The Pattern as drawn suits the right hand. For the left hand, turn every Pattern Piece over from the way it is laid here before tracing, so every Piece, and the Item, comes out mirrored; everything else is unchanged.
    - Trace each Piece on the grain side with a scratch awl and cut along a steel rule: quick x1, spine x1, front x1.
+   - Inside curves can't be cut along a rule: quick, the corner between step and mouth (4 mm radius: a round punch 8 mm across). Cut each with the round punch given where you have one, else freehand with the knife's point in short strokes, turning the leather into the blade. (**Provisional**: method not sourced; verify on a Mock-up)
 3. **Finish the hidden edges** (**Provisional**: order not sourced; verify on a Mock-up)
    - front:mouth (opening of Pocket 'main'): bevel, sand and burnish it now; once its Seams are stitched it is hard to reach.
    - quick:shoulder, quick:step, quick:mouth (opening of Pocket 'quick slot'): bevel, sand and burnish them now; once its Seams are stitched they are hard to reach.
 4. **Glue the Seams** (https://tandyleather.com/blogs/tandy-blog/leathercraft-essentials-contact-cement-vs-rubber-cement)
    - Rough up any grain to be glued. Spread a thin coat of contact cement on both surfaces, only between the edge and the Stitch Line; wait until tacky, then press together.
    - Stack the Pieces in their Layer Order, back to front: quick, spine, front. quick's grain side faces out at the back and every other Piece lies grain side to the front, so front is the front face. Lay each on the one behind it as the Pattern draws them in one frame. (**Provisional**: method not sourced; verify on a Mock-up)
+   - Edges stitched together lie flush: quick, spine and front along Seams 'right lower', 'bottom' and 'left lower'; spine and front along Seams 'right upper' and 'left upper'.
    - Seam 'right upper' (spine:right upper, front:right upper): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pocket 'main', so keep glue out of it.
    - Seam 'right lower' (spine:right lower, front:right lower, quick:right): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
    - Seam 'bottom' (spine:bottom, front:bottom, quick:bottom): lay the edges flush, one on another, and glue 3.20 mm in from the edge; it closes Pockets 'main', 'quick slot', so keep glue out of it.
@@ -101,7 +108,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 7. **Saddle stitch** (https://weaverleathersupply.com/pages/hand-sewing-leather)
    - Thread a needle on each end, cross both through every hole, backstitch 3-4 holes to finish, then hammer the stitches flat.
    - Sew from the front face (front), the side punched from. (**Provisional**: method not sourced; verify on a Mock-up)
-   - Seams right upper, right lower, bottom, left lower, left upper: 892 mm of thread for one run.
+   - Seams right upper, right lower, bottom, left lower, left upper: one run, starting at the end of Seam 'right upper' by front:mouth and ending at the end of Seam 'left upper' by front:mouth: 892 mm of thread.
 8. **Finish the edges** (https://www.weaverleathersupply.com/pages/burnishing-leather)
    - quick, spine, front: trim the edges flush, then bevel, sand and burnish them.
    - Already finished: front:mouth, quick:shoulder, quick:step, quick:mouth.
@@ -116,6 +123,10 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - fitting time per Pocket (finish its opening, try its contents): 5 min (**Provisional Value**: verify on a Mock-up)
 - most layers in one Seam for a Beginner: 2 layers (**Provisional Value**: verify on a Mock-up)
 - most layers in one Seam for an Intermediate: 3 layers (**Provisional Value**: verify on a Mock-up)
+- most holes to stitch for a Beginner: 150 holes (**Provisional Value**: verify on a Mock-up)
+- most holes to stitch for an Intermediate: 400 holes (**Provisional Value**: verify on a Mock-up)
+- most build time for a Beginner: 240 min (**Provisional Value**: verify on a Mock-up)
+- most build time for an Intermediate: 480 min (**Provisional Value**: verify on a Mock-up)
 - leather thickness per oz of weight (nominal): 0.4 mm/oz (https://weaverleathersupply.com/pages/leather-thickness)
 - leather cutting waste allowance on net Piece area: 15 % (**Provisional Value**: verify on a Mock-up)
 - Stitch Line offset from the edge, minimum: 3.2 mm (https://www.weaverleathersupply.com/pages/how-to-use-a-stitch-groover-a-leathercraft-essential-explained)
@@ -124,6 +135,7 @@ Room is measured inside the Stitch Lines. Needs = contents + stack thickness acr
 - stitch hole spacing allowed off the Pitch, and between the sides of a Seam: 3 % (**Provisional Value**: verify on a Mock-up)
 - saddle-stitch thread length per length of Stitch Line: 4 x (https://weaverleathersupply.com/pages/hand-sewing-leather)
 - thread tail allowance per stitching run: 200 mm (**Provisional Value**: verify on a Mock-up)
+- longest thread sewn as one length: 2000 mm (**Provisional Value**: verify on a Mock-up)
 - ID-1 bank card width: 85.6 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card height: 53.98 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)
 - ID-1 bank card thickness: 0.76 mm (https://en.wikipedia.org/wiki/ISO/IEC_7810)

@@ -74,3 +74,25 @@ def test_the_back_layer_is_traced_with_its_pattern_face_down(tmp_path: Path) -> 
     # Its grain faces the back, so traced face down it still lies as the Pattern draws it.
     assert "Lay the Pattern face down for lining, whose grain side faces the back" in cut
     assert "face up for the rest" in cut
+
+
+def test_the_stack_says_which_edges_lie_flush_and_where_the_run_starts_and_ends(
+    tmp_path: Path,
+) -> None:
+    sheet = render_build_sheet(
+        tmp_path, (Path(__file__).parent.parent / "items/card-holder-fresh/design.yaml").read_text()
+    )
+    steps = dict(step_blocks(sheet))
+
+    glue = steps["Glue the Seams"]
+    assert (
+        "Edges stitched together lie flush: rear, spine and front along Seams 'left lower', "
+        "'bottom left', 'bottom right' and 'right lower'; rear and spine along Seams "
+        "'left upper' and 'right upper'; spine and front along Seam 'bottom mid'."
+    ) in glue
+    stitch = steps["Saddle stitch"]
+    # The one run goes up both sides from the bottom: its free ends are at the rear's mouth.
+    assert (
+        "starting at the end of Seam 'left upper' by rear:mouth and ending at the end of Seam "
+        "'right upper' by rear:mouth"
+    ) in stitch

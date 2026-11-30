@@ -26,14 +26,16 @@ from leatherwork.rules import (
     CROWN_HEIGHT_MAX,
     CROWN_HEIGHT_MIN,
     HEAD_OPENING_TOLERANCE,
+    HOLE_PER_THREAD,
     REGULAR_OVAL,
     SEAM_STRAIN_MAX,
     STITCH_OFFSET_MAX,
     STITCH_OFFSET_MIN,
+    THREAD_PASSES_PER_HOLE,
 )
 from leatherwork.scene import SceneError, build_scene
 from leatherwork.sizing import head_fits
-from leatherwork.stitching import seam_layouts
+from leatherwork.stitching import hole_passes, seam_layouts
 from leatherwork.tolerances import LENGTH_MM, MEET_MM, PRINTED_SQUARE_MM
 from leatherwork.wrapping import end_ruling
 
@@ -153,6 +155,33 @@ def seam_allowance(pattern: Pattern) -> list[CheckResult]:
         )
         results.append(CheckResult("seam-allowance", True, passed, message))
     return results
+
+
+def thread_passes(pattern: Pattern) -> list[CheckResult]:
+    """No stitch hole carries more thread than it is cut for: one stitch, its two needles
+    (THREAD_PASSES_PER_HOLE, sized by HOLE_PER_THREAD). A hole two runs share carries twice."""
+    holes, most, over = hole_passes(pattern.design)
+    if not holes:
+        return []
+    takes = (
+        f"a hole cut {HOLE_PER_THREAD.value:g}x the thread takes {THREAD_PASSES_PER_HOLE.value:g}"
+    )
+    if not over:
+        message = f"{holes} holes: no hole carries more than {most} thread passes; {takes}"
+        return [CheckResult("thread-passes", True, True, message)]
+    problems = [
+        f"{o.holes} hole{' on' if o.holes == 1 else 's on'} {o.piece} "
+        f"carr{'ies' if o.holes == 1 else 'y'} {o.passes} thread passes (Seams "
+        f"{' and '.join(repr(r) for r in o.runs)}, each a run of its own, through "
+        f"{'it' if o.holes == 1 else 'each'})"
+        for o in over
+    ]
+    message = (
+        f"{'; '.join(problems)}, where {takes}: stop one Seam's Stitch Line a stitch short of "
+        "the other's (end its edge at a corner the other does not reach), or give it its own "
+        "row of holes"
+    )
+    return [CheckResult("thread-passes", True, False, message)]
 
 
 def wrap_ends(pattern: Pattern) -> list[CheckResult]:
@@ -538,6 +567,7 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     seam_hole_count,
     stitch_line_offset,
     seam_allowance,
+    thread_passes,
     wrap_ends,
     assembles,
     head_opening,
