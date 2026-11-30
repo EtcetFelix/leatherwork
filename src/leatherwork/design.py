@@ -339,10 +339,43 @@ class Pocket(_Model):
     )
 
 
+class Head(_Model):
+    """The head an Item with a head opening is sized for. Checks hold the opening to it, and
+    the Build Sheet prints it."""
+
+    circumference: float = Field(
+        gt=100,
+        description="Round the head where the Item sits, in mm (a 57 cm head is 570).",
+    )
+    length: float | None = Field(
+        default=None,
+        gt=0,
+        description="Front to back in mm, when the Brief gives the head's length and width. "
+        "Unset, the head is a regular oval, 35 mm longer than wide.",
+    )
+    width: float | None = Field(default=None, gt=0, description="Side to side in mm.")
+
+    @model_validator(mode="after")
+    def _check_shape(self) -> Self:
+        if (self.length is None) != (self.width is None):
+            raise ValueError("state both length and width, or neither (a regular oval)")
+        if self.length is not None and self.width is not None and self.length <= self.width:
+            raise ValueError(
+                f"length: {self.length:g} mm is not more than the width {self.width:g} mm; "
+                "a head is longer front to back than side to side"
+            )
+        return self
+
+
 class Design(_Model):
     """The agent-authored description of one Item."""
 
     name: str = Field(min_length=1)
+    head: Head | None = Field(
+        default=None,
+        description="The head the Item fits; required when a wrapped Piece stands in a Cutout "
+        "(a hat's head opening).",
+    )
     material: Material | None = None
     pieces: list[Piece] = Field(min_length=1)
     stitching: Stitching | None = None

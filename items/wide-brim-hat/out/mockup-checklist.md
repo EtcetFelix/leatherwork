@@ -13,8 +13,15 @@ Generated from the Design by `leatherwork render`, which overwrites it: everythi
 | stitching time per stitch hole | 0.5 min | On the leather build, time the stitching and divide by the holes stitched. | |
 | most layers in one Seam for a Beginner | 2 layers | After the leather build, note the most layers one Seam stitched and whether a first build could have punched and stitched it. | |
 | most layers in one Seam for an Intermediate | 3 layers | After the leather build, note the most layers one Seam stitched and whether it took more than a few builds' practice. | |
+| head opening perimeter per mm from the head out to the middle of the band (2 pi) | 6.28319 mm/mm | Wear the card crown with a strip as thick as the sweatband taped inside: does the opening sit on the head without gaping or pinching? | |
 | ease between the head and the sweatband | 0 mm | Wear the Mock-up with a strip as thick as the sweatband taped inside: is it snug without pressure on a head of the circumference under Fit? | |
 | sweatband leather weight | 3 oz | On the leather build, record the weight and thickness of the sweatband fitted. | |
+| head opening allowed off the perimeter, length and width the head needs | 1 mm | Measure the card opening's perimeter, length and width with a tape against Fit. | |
+| head length over width for a regular oval | 35 mm | Measure the wearer's head length and width with calipers or a head conformer and compare their difference with this value. | |
+| crown height, least usual | 95 mm | Judge the card Mock-up's proportions on the wearer. | |
+| crown height, most usual | 127 mm | Judge the card Mock-up's proportions on the wearer. | |
+| brim width, least usual | 64 mm | Judge the card Mock-up's proportions on the wearer. | |
+| brim width, most usual | 100 mm | Judge the card Mock-up's proportions on the wearer. | |
 | leather cutting waste allowance on net Piece area | 15 % | On the first leather build, measure the leather used against the Pieces' net area under Materials. | |
 | sweatband width | 44 mm | Tape a card strip this wide inside the Mock-up where the sweatband goes: does it sit comfortably on the forehead? | |
 | sweatband extra length, trimmed off at fitting | 20 mm | On the leather build, record the length trimmed off when the sweatband's ends butt. | |

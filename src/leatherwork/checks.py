@@ -7,6 +7,7 @@ Pattern is rendered once; Checks on the printed sheets read its PDFs back.
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from leatherwork.construction import sweatbands
 from leatherwork.geometry import (
     distance_to_path,
     edge_path,
@@ -19,8 +20,18 @@ from leatherwork.geometry import (
 from leatherwork.pockets import Break, pocket_closures, pocket_fits
 from leatherwork.renderers.pattern import Pattern
 from leatherwork.renderers.pdf import SCALE_SQUARES, Paper, Sheet, read_sheets
-from leatherwork.rules import STITCH_OFFSET_MAX, STITCH_OFFSET_MIN
+from leatherwork.rules import (
+    BRIM_WIDTH_MAX,
+    BRIM_WIDTH_MIN,
+    CROWN_HEIGHT_MAX,
+    CROWN_HEIGHT_MIN,
+    HEAD_OPENING_TOLERANCE,
+    REGULAR_OVAL,
+    STITCH_OFFSET_MAX,
+    STITCH_OFFSET_MIN,
+)
 from leatherwork.scene import SceneError, build_scene
+from leatherwork.sizing import head_fits
 from leatherwork.stitching import seam_layouts
 from leatherwork.tolerances import LENGTH_MM, MEET_MM, PRINTED_SQUARE_MM
 from leatherwork.wrapping import end_ruling
@@ -185,6 +196,157 @@ def wrap_assembles(pattern: Pattern) -> list[CheckResult]:
     return [CheckResult("wrap-assembles", True, True, "The wrap assembles in 3D")]
 
 
+def _off(difference: float, more: str, less: str) -> str:
+    return f"{abs(difference):.2f} mm too {more if difference > 0 else less}"
+
+
+def head_opening(pattern: Pattern) -> list[CheckResult]:
+    """A head opening is as long round as the stated head needs (docs/research/05 R2, R5)."""
+    design = pattern.design
+    openings = [band.opening for band in sweatbands(design)]
+    if design.head is None:
+        return [
+            CheckResult(
+                "head-opening",
+                True,
+                False,
+                f"{opening.piece}:{opening.edge} is a head opening, but the Design states no "
+                "head to size it for; add `head: {circumference: <mm>}`",
+            )
+            for opening in openings
+        ]
+    if not openings:
+        message = (
+            "The Design states a head, but no wrapped Piece stands in a Cutout to be its head "
+            "opening; remove `head`, or butt-join a wrapped Piece that has a material to a "
+            "Cutout's Closed Edge"
+        )
+        return [CheckResult("head-opening", True, False, message)]
+    results: list[CheckResult] = []
+    for fit in head_fits(design):
+        band, opening = fit.band, fit.band.opening
+        difference = band.opening_mm - fit.needed_round
+        passed = abs(difference) <= HEAD_OPENING_TOLERANCE.value
+        message = (
+            f"{opening.piece}:{opening.edge} is {band.opening_mm:.2f} mm round; a "
+            f"{fit.head.circumference:g} mm head needs {fit.needed_round:.2f} mm "
+            f"({fit.head.circumference:g} + 2 pi x ({band.band_mm / 2:.2f} mm half "
+            f"{band.wrap.piece} + {band.thickness:.2f} mm sweatband))"
+        )
+        if not passed:
+            message += (
+                f"; {_off(difference, 'long', 'short')} (allowed "
+                f"{HEAD_OPENING_TOLERANCE.value:g} mm): scale the opening, and the Pieces drawn "
+                "from it, to that length round"
+            )
+        results.append(CheckResult("head-opening", True, passed, message))
+    return results
+
+
+def head_oval(pattern: Pattern) -> list[CheckResult]:
+    """A head opening is a four-arc oval as long and wide as the stated head needs: the head's
+    own length and width, or the regular oval's (docs/research/05 R3, R4)."""
+    results: list[CheckResult] = []
+    for fit in head_fits(pattern.design):
+        head, name = fit.head, f"{fit.band.opening.piece}:{fit.band.opening.edge}"
+        fault = fit.oval_fault()
+        if fault:
+            message = f"{name} is not a four-arc oval: {fault}"
+            results.append(CheckResult("head-oval", True, False, message))
+            continue
+        (length, width), (need_length, need_width), (r1, r2) = fit.size, fit.needed_size, fit.radii
+        whose = (
+            f"the regular oval for a {head.circumference:g} mm head "
+            f"({REGULAR_OVAL.value:g} mm longer than wide)"
+            if head.length is None
+            else f"a head {head.length:g} x {head.width:g} mm"
+        )
+        message = (
+            f"{name} is a four-arc oval {length:.2f} x {width:.2f} mm (end arcs {r1:.2f} mm "
+            f"radius, side arcs {r2:.2f} mm); {whose} needs {need_length:.2f} x "
+            f"{need_width:.2f} mm"
+        )
+        off = [
+            _off(have - need, more, less)
+            for have, need, more, less in (
+                (length, need_length, "long", "short"),
+                (width, need_width, "wide", "narrow"),
+            )
+            if abs(have - need) > HEAD_OPENING_TOLERANCE.value
+        ]
+        if off:
+            message += (
+                f"; {' and '.join(off)} (allowed {HEAD_OPENING_TOLERANCE.value:g} mm): draw it "
+                "that size, keeping its length round"
+            )
+            if head.length is None:
+                message += ", or state the head's length and width if the Brief gives them"
+        results.append(CheckResult("head-oval", True, not off, message))
+    return results
+
+
+def wrap_edges(pattern: Pattern) -> list[CheckResult]:
+    """Each edge of a wrapped Piece is as long as the Closed Edge it joins, within one Pitch:
+    leather has no ease (docs/research/05 R10)."""
+    results: list[CheckResult] = []
+    for fit in head_fits(pattern.design):
+        for closure in fit.closures:
+            own, far = closure.own, closure.far
+            longer = closure.far_mm - closure.own_mm
+            passed = abs(longer) <= closure.layout.pitch
+            message = (
+                f"Seam '{closure.layout.seam.name}': {own.piece}:{own.edge} is "
+                f"{closure.own_mm:.2f} mm long and {far.piece}:{far.edge} is "
+                f"{closure.far_mm:.2f} mm round"
+            )
+            if not passed:
+                message += (
+                    f"; {far.piece}:{far.edge} is {abs(longer):.2f} mm "
+                    f"{'longer' if longer > 0 else 'shorter'} (allowed one "
+                    f"{closure.layout.pitch:g} mm Pitch), and leather has no ease: draw both "
+                    "edges the same length"
+                )
+            results.append(CheckResult("wrap-edges", True, passed, message))
+    return results
+
+
+def crown_and_brim(pattern: Pattern) -> list[CheckResult]:
+    """The wrapped Piece's top stays inside the head opening's end arcs, so the Piece closing
+    it has ends (docs/research/05 R11, blocking); how high it stands and how wide the brim is
+    are only compared with the usual ranges (R14, warnings)."""
+    results: list[CheckResult] = []
+    for fit in head_fits(pattern.design):
+        band, opening = fit.band.wrap.piece, fit.band.opening
+        name = f"{opening.piece}:{opening.edge}"
+        (height, inset), (narrowest, widest), end_arcs = fit.crown, fit.brim, fit.radii[0]
+        results += [
+            CheckResult(
+                "crown-inset",
+                True,
+                inset < end_arcs,
+                f"{band}'s top stands {inset:.2f} mm in from {name}, whose end arcs are "
+                f"{end_arcs:.2f} mm in radius"
+                + ("" if inset < end_arcs else "; make the inset less, or the top has no ends"),
+            ),
+            CheckResult(
+                "crown-height",
+                False,
+                CROWN_HEIGHT_MIN.value - LENGTH_MM <= height <= CROWN_HEIGHT_MAX.value + LENGTH_MM,
+                f"{band} stands {height:.1f} mm high; crowns are usually "
+                f"{CROWN_HEIGHT_MIN.value:g} to {CROWN_HEIGHT_MAX.value:g} mm",
+            ),
+            CheckResult(
+                "brim-width",
+                False,
+                BRIM_WIDTH_MIN.value - LENGTH_MM <= narrowest
+                and widest <= BRIM_WIDTH_MAX.value + LENGTH_MM,
+                f"{opening.piece} is {narrowest:.1f} to {widest:.1f} mm wide round {name}; "
+                f"brims are usually {BRIM_WIDTH_MIN.value:g} to {BRIM_WIDTH_MAX.value:g} mm",
+            ),
+        ]
+    return results
+
+
 def pocket_fit_check(pattern: Pattern) -> list[CheckResult]:
     """Check 5: each Pocket fits its contents plus Clearance, measured inside its Stitch Lines."""
     design = pattern.design
@@ -324,6 +486,10 @@ CHECKS: tuple[Callable[[Pattern], list[CheckResult]], ...] = (
     stitch_line_offset,
     wrap_ends,
     wrap_assembles,
+    head_opening,
+    head_oval,
+    wrap_edges,
+    crown_and_brim,
     pocket_fit_check,
     pocket_closed,
     mockup_sheet,

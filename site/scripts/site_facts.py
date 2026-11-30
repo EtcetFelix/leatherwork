@@ -111,6 +111,22 @@ def check_cells(results: list[CheckResult]) -> dict[str, list[str]]:
             return [f"Ends {ends[1]} and {ends[2]} mm"]
         if kind == "wrap-assembles":
             return ["Closes into a ring"]
+        if kind == "head-opening":
+            fit = one(r"is ([\d.]+) mm round; a ([\d.]+) mm head needs ([\d.]+) mm", text)
+            return [f"{fit[1]} mm round", f"{fit[2]} mm head needs {fit[3]}"]
+        if kind == "head-oval":
+            oval = one(r"oval (\S+) x (\S+) mm .* needs (\S+) x (\S+) mm", text)
+            return [f"{oval[1]} x {oval[2]} mm", f"needs {oval[3]} x {oval[4]}"]
+        if kind == "wrap-edges":
+            joins = re.findall(r"Seam '(.+?)': \S+ is (\S+) mm long and \S+ is (\S+) mm", text)
+            return [f"{seam}: {own} and {far} mm" for seam, own, far in joins]
+        if kind == "crown-inset":
+            inset = one(r"stands ([\d.]+) mm in from .* end arcs are ([\d.]+) mm", text)
+            return [f"{inset[1]} mm in", f"end arcs {inset[2]} mm"]
+        if kind in ("crown-height", "brim-width"):
+            size = one(r" (?:stands|is) ([\d.]+(?: to [\d.]+)?) mm (high|wide)", text)
+            usual = one(r"usually (.+) mm", text)
+            return [f"{size[1]} mm {size[2]}", f"usually {usual[1]}"]
         if kind == "mockup-sheet":
             whole = len(re.findall(r"is whole on A4", text))
             tiled = len(messages) - whole

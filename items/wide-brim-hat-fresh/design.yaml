@@ -3,7 +3,7 @@
 # What makes it original: the brim's rim is an oval laid crosswise, the head opening's oval turned
 # 90 degrees in spirit. A typical wide-brim hat offsets the rim evenly from the head opening, so
 # its brim is the same width all round and the rim is long front to back like the head. Here the
-# rim is longer side to side (369 mm) than front to back (348 mm), so the brim is 100 mm wide
+# rim is longer side to side (367 mm) than front to back (346 mm), so the brim is 100 mm wide
 # over the ears and only 72 mm at the front and back. The wide sides shade the ears, cheeks and
 # side of the neck from low morning and evening sun, the skin a hat usually leaves bare; the
 # shorter front keeps the view up a trail clear, and the shorter back clears the top of a
@@ -11,71 +11,75 @@
 #
 # Layout (flat Pieces share one frame, mm, y grows downwards; the opening is centred on 0,0;
 # +x is the back of the head, -x the front):
-#   brim   369.3 x 348.3 rim with a 204.3 x 169.3 head-opening Cutout; 5 oz firm veg-tan,
+#   brim   367.3 x 346.3 rim with a 202.3 x 167.3 head-opening Cutout; 5 oz firm veg-tan,
 #          single layer, wet-formed (research 05 §5, [H5]). Brim 72 mm front and back, 100 mm
 #          at the sides, never outside 72-100 (research 05 R14: 64-100).
-#   band   developed crown side band, 574.5 x 147.1 mm, drawn with its bottom chord level; 110 mm tall (slant 110.45);
+#   band   developed crown side band, 574.4 x 147.1 mm, drawn with its bottom chord level; 110 mm tall (slant 110.45);
 #          3.5 oz medium veg-tan; a Wrapped Piece closed by the back Seam.
-#   crown  184.3 x 149.3 oval crown top; 3.5 oz medium veg-tan.
+#   crown  182.3 x 147.3 oval crown top; 3.5 oz medium veg-tan.
 #
 # Geometry (research 05 §7; computed in a scratch script, numbers written here):
-#   Head 570 mm, regular oval (L - W = 35 mm). Opening C_open = 570 + 2 pi (1.2 sweatband
-#   + 0.7 half band) = 581.94 mm. Quadrarc a 102.14, b 84.64, r1 60.941 (end arcs, centres
-#   +-41.199, 0), r2 108.601 (side arcs, centres 0, -+23.961), perimeter 581.94 mm.
-#   Rim: quadrarc with its long axis across, half-axes 174.14 (x) and 184.64 (y); r1 142.795 at
-#   the sides (centres 0, -+41.845), r2 186.399 front and back (centres -+12.259, 0).
+#   Head 570 mm (`head` below), no length or width given, so a regular oval: the ellipse 570 mm
+#   round that is 35 mm longer than wide, 198.5 x 163.5 mm. The opening is that oval 1.9 mm
+#   further out all round (1.2 sweatband + 0.7 half band), so C_open = 570 + 2 pi 1.9 =
+#   581.94 mm. Quadrarc a 101.157, b 83.657, r1 73.236 (end arcs, centres +-27.921, 0; chosen
+#   so the perimeter is C_open), r2 115.851 (side arcs, centres 0, -+32.194). `check` holds the
+#   perimeter (head-opening) and the length and width (head-oval) to the head.
+#   Rim: quadrarc with its long axis across, half-axes 173.157 (x) and 183.657 (y); r1 142.035 at
+#   the sides (centres 0, -+41.622), r2 185.428 front and back (centres -+12.271, 0).
 #   Crown: H 110, inset d 10, slant s = 110.454; each plan arc rho develops to an annular
 #   sector of radii s rho / d (bottom) and s (rho - d) / d (top), angle sweep d / s; total
 #   turning 32.59 degrees. Crown top is the opening offset 10 mm in (perimeter 519.11 mm),
 #   the band's top-edge length.
 #   The band's ends meet at the back (+x), where the opening's loop starts.
 name: ear-shade wide-brim hat
+head: {circumference: 570}
 material: {tannage: vegetable, weight_oz: 3.5, temper: medium}
 pieces:
   - name: brim
     material: {tannage: vegetable, weight_oz: 5, temper: firm}
     outline:
-      start: [174.14, 0]
+      start: [173.157, 0]
       segments:
-        - {type: arc, to: [40.145, -178.881], radius: 186.399, clockwise: false, edge: rim}
-        - {type: arc, to: [-40.145, -178.881], radius: 142.795, clockwise: false, edge: rim}
-        - {type: arc, to: [-40.145, 178.881], radius: 186.399, clockwise: false, edge: rim}
-        - {type: arc, to: [40.145, 178.881], radius: 142.795, clockwise: false, edge: rim}
-        - {type: arc, to: [174.14, 0], radius: 186.399, clockwise: false, edge: rim}
+        - {type: arc, to: [40.166, -177.859], radius: 185.428, clockwise: false, edge: rim}
+        - {type: arc, to: [-40.166, -177.859], radius: 142.035, clockwise: false, edge: rim}
+        - {type: arc, to: [-40.166, 177.859], radius: 185.428, clockwise: false, edge: rim}
+        - {type: arc, to: [40.166, 177.859], radius: 142.035, clockwise: false, edge: rim}
+        - {type: arc, to: [173.157, 0], radius: 185.428, clockwise: false, edge: rim}
     cutouts:
-      - start: [102.14, 0]
+      - start: [101.157, 0]
         segments:
-          - {type: arc, to: [93.879, -30.638], radius: 60.941, clockwise: false, edge: opening}
-          - {type: arc, to: [-93.879, -30.638], radius: 108.601, clockwise: false, edge: opening}
-          - {type: arc, to: [-93.879, 30.638], radius: 60.941, clockwise: false, edge: opening}
-          - {type: arc, to: [93.879, 30.638], radius: 108.601, clockwise: false, edge: opening}
-          - {type: arc, to: [102.14, 0], radius: 60.941, clockwise: false, edge: opening}
+          - {type: arc, to: [75.905, -55.327], radius: 73.236, clockwise: false, edge: opening}
+          - {type: arc, to: [-75.905, -55.327], radius: 115.851, clockwise: false, edge: opening}
+          - {type: arc, to: [-75.905, 55.327], radius: 73.236, clockwise: false, edge: opening}
+          - {type: arc, to: [75.905, 55.327], radius: 115.851, clockwise: false, edge: opening}
+          - {type: arc, to: [101.157, 0], radius: 73.236, clockwise: false, edge: opening}
   - name: band
     grain: horizontal
     outline:
       start: [0, 0]
       segments:
-        - {type: arc, to: [31.015458, 8.270067], radius: 673.115621, clockwise: false, edge: bottom}
-        - {type: arc, to: [255.156825, 40.362614], radius: 1199.542521, clockwise: false, edge: bottom}
-        - {type: arc, to: [319.336787, 40.362624], radius: 673.115621, clockwise: false, edge: bottom}
-        - {type: arc, to: [543.478164, 8.27015], radius: 1199.542521, clockwise: false, edge: bottom}
-        - {type: arc, to: [574.493625, 9.3e-05], radius: 673.115621, clockwise: false, edge: bottom}
-        - {type: line, to: [543.499589, -106.015801], edge: end right}
-        - {type: arc, to: [517.57355, -99.102803], radius: 562.662011, clockwise: true, edge: top}
-        - {type: arc, to: [314.071061, -69.965396], radius: 1089.088911, clockwise: true, edge: top}
-        - {type: arc, to: [260.422586, -69.965405], radius: 562.662011, clockwise: true, edge: top}
-        - {type: arc, to: [56.920107, -99.102877], radius: 1089.088911, clockwise: true, edge: top}
-        - {type: arc, to: [30.994071, -106.015884], radius: 562.662011, clockwise: true, edge: top}
+        - {type: arc, to: [60.818022, 15.248602], radius: 808.918059, clockwise: false, edge: bottom}
+        - {type: arc, to: [224.569386, 38.694485], radius: 1279.614875, clockwise: false, edge: bottom}
+        - {type: arc, to: [349.876158, 38.694485], radius: 808.918059, clockwise: false, edge: bottom}
+        - {type: arc, to: [513.627522, 15.248602], radius: 1279.614875, clockwise: false, edge: bottom}
+        - {type: arc, to: [574.445545, 0], radius: 808.918059, clockwise: false, edge: bottom}
+        - {type: line, to: [543.451491, -106.015889], edge: end right}
+        - {type: arc, to: [490.937858, -92.849405], radius: 698.464449, clockwise: true, edge: top}
+        - {type: arc, to: [341.32116, -71.42732], radius: 1169.161265, clockwise: true, edge: top}
+        - {type: arc, to: [233.124385, -71.42732], radius: 698.464449, clockwise: true, edge: top}
+        - {type: arc, to: [83.507687, -92.849405], radius: 1169.161265, clockwise: true, edge: top}
+        - {type: arc, to: [30.994054, -106.015889], radius: 698.464449, clockwise: true, edge: top}
         - {type: line, to: [0, 0], edge: end left}
   - name: crown
     outline:
-      start: [92.14, 0]
+      start: [91.157, 0]
       segments:
-        - {type: arc, to: [85.234, -25.61], radius: 50.941, clockwise: false, edge: edge}
-        - {type: arc, to: [-85.234, -25.61], radius: 98.601, clockwise: false, edge: edge}
-        - {type: arc, to: [-85.234, 25.61], radius: 50.941, clockwise: false, edge: edge}
-        - {type: arc, to: [85.234, 25.61], radius: 98.601, clockwise: false, edge: edge}
-        - {type: arc, to: [92.14, 0], radius: 50.941, clockwise: false, edge: edge}
+        - {type: arc, to: [69.353, -47.772], radius: 63.236, clockwise: false, edge: edge}
+        - {type: arc, to: [-69.353, -47.772], radius: 105.851, clockwise: false, edge: edge}
+        - {type: arc, to: [-69.353, 47.772], radius: 63.236, clockwise: false, edge: edge}
+        - {type: arc, to: [69.353, 47.772], radius: 105.851, clockwise: false, edge: edge}
+        - {type: arc, to: [91.157, 0], radius: 63.236, clockwise: false, edge: edge}
 stitching:
   pitch: 3.85
   seams:

@@ -36,6 +36,14 @@ _Avoid_: Loop, ring
 A Piece bent round until a Seam joins two of its own edges, its ends, closing it into a band (a hat's crown side band). It stands in the Cutout one of its other edges is butt-joined to, and a Piece joined to its far edge closes it.
 _Avoid_: Wrap form, rolled piece, tube
 
+**Head Opening**:
+The Cutout a Wrapped Piece stands in on an Item worn on the head, sized for the head the Design states: its perimeter is the head's circumference plus 2π times the distance from the head out to the middle of the Wrapped Piece's thickness.
+_Avoid_: Head hole (a Hole is a stitch hole), crown opening, head size (the head's, not the opening's)
+
+**Regular Oval**:
+The head shape a Design gets when it states no head length and width: the ellipse of the head's circumference that is 35 mm longer than wide. A Head Opening is drawn as four arcs as long, wide and round as that oval moved out to the Wrapped Piece.
+_Avoid_: Default oval, standard head
+
 **Seam**:
 Two or more Piece edges joined by stitching.
 _Avoid_: Join, stitch line (a Seam has a stitch line; it is not one)

@@ -245,6 +245,30 @@
         "wrap-assembles": [
           "Closes into a ring"
         ],
+        "head-opening": [
+          "581.94 mm round",
+          "570 mm head needs 581.94"
+        ],
+        "head-oval": [
+          "202.63 x 166.98 mm",
+          "needs 202.31 x 167.31"
+        ],
+        "wrap-edges": [
+          "brim: 581.94 and 581.94 mm",
+          "crown: 506.54 and 506.54 mm"
+        ],
+        "crown-inset": [
+          "12.00 mm in",
+          "end arcs 72.87 mm"
+        ],
+        "crown-height": [
+          "105.0 mm high",
+          "usually 95 to 127"
+        ],
+        "brim-width": [
+          "70.0 to 100.0 mm wide",
+          "usually 64 to 100"
+        ],
         "mockup-sheet": [
           "1 whole on A4, 2 tiled with marks"
         ],

@@ -15,7 +15,6 @@ from leatherwork.rules import (
     BASEBALL_THREAD,
     BRIM_CURL,
     BRIM_DRYING_DAYS,
-    FIT_EASE,
     HOLE_PER_THREAD,
     OZ_TO_MM,
     SKIVE_WIDTH,
@@ -427,7 +426,7 @@ def _wraps(design: Design, layouts: list[SeamLayout]) -> list[_Wrap]:
         joined = [
             layout
             for layout in layouts
-            if layout is not ends and any(line.piece == piece.name for line in layout.lines)
+            if len({line.piece == piece.name for line in layout.lines}) == 2
         ]
         on_cutout = [
             layout for layout in joined if _on_cutout(design, _far_side(layout, piece.name))
@@ -564,12 +563,6 @@ class Sweatband:
     def inset(self) -> float:
         """From the middle of the wrapped Piece's thickness in to the sweatband's inner face."""
         return self.band_mm / 2 + self.thickness
-
-    @property
-    def head(self) -> float:
-        """The head circumference the opening fits (docs/research/05 R2, turned round): the
-        head meets the sweatband's inner face."""
-        return self.opening_mm - 2 * math.pi * self.inset - FIT_EASE.value
 
     @property
     def thread(self) -> float:

@@ -6,6 +6,7 @@ confirm it. Whatever applies a rule records it (see `renderers.build_sheet`), so
 can cite or flag it and the Mock-up Checklist can ask for it.
 """
 
+import math
 from dataclasses import dataclass
 
 
@@ -150,6 +151,62 @@ FIT_EASE = Rule(
         "Wear the Mock-up with a strip as thick as the sweatband taped inside: is it snug "
         "without pressure on a head of the circumference under Fit?"
     ),
+)
+
+HEAD_OPENING_PER_INSET = Rule(
+    # docs/research/05 R2: the opening is the head's outline moved out to the middle of the
+    # band's thickness, and a loop moved out by e is 2 pi e longer.
+    "head opening perimeter per mm from the head out to the middle of the band (2 pi)",
+    2 * math.pi,
+    "mm/mm",
+    Measure(
+        "Wear the card crown with a strip as thick as the sweatband taped inside: does the "
+        "opening sit on the head without gaping or pinching?"
+    ),
+)
+
+HEAD_OPENING_TOLERANCE = Rule(
+    "head opening allowed off the perimeter, length and width the head needs",
+    1,
+    "mm",
+    Measure("Measure the card opening's perimeter, length and width with a tape against Fit."),
+)
+
+REGULAR_OVAL = Rule(
+    # docs/research/05 R3, from secondhand hatters' grades: the head shape when none is stated.
+    "head length over width for a regular oval",
+    35,
+    "mm",
+    Measure(
+        "Measure the wearer's head length and width with calipers or a head conformer and "
+        "compare their difference with this value."
+    ),
+)
+
+# docs/research/05 R14, from secondhand retail listings: outside these a Check warns.
+CROWN_HEIGHT_MIN = Rule(
+    "crown height, least usual",
+    95,
+    "mm",
+    Measure("Judge the card Mock-up's proportions on the wearer."),
+)
+CROWN_HEIGHT_MAX = Rule(
+    "crown height, most usual",
+    127,
+    "mm",
+    Measure("Judge the card Mock-up's proportions on the wearer."),
+)
+BRIM_WIDTH_MIN = Rule(
+    "brim width, least usual",
+    64,
+    "mm",
+    Measure("Judge the card Mock-up's proportions on the wearer."),
+)
+BRIM_WIDTH_MAX = Rule(
+    "brim width, most usual",
+    100,
+    "mm",
+    Measure("Judge the card Mock-up's proportions on the wearer."),
 )
 
 BRIM_CURL = Rule(

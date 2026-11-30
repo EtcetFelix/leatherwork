@@ -37,6 +37,7 @@
 #   wet-formed single brim of research 05 [H5]. Skive the brim's inner edge to half thickness for
 #   12.7 mm before butting it to the band (research 05 R13).
 name: neck-shade wide-brim hat
+head: {circumference: 570}
 material: {tannage: vegetable, weight_oz: 3.5, temper: medium}
 pieces:
   - name: brim

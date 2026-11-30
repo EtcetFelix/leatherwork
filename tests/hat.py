@@ -5,6 +5,7 @@ Geometry follows docs/research/05 §7: Rosin's quadrarc, the per-arc frustum dev
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 Point = tuple[float, float]
@@ -77,6 +78,43 @@ class Oval:
 REGULAR_OVAL = Oval(99.24, 81.78, 71.38)
 """The research's worked example for a 57 cm head (P = 570.0 mm)."""
 
+HEAD_TO_BAND = 1.2 + 0.7
+"""From the head out to the middle of `hat()`'s band: a 3 oz (1.2 mm) sweatband and half the
+3.5 oz (1.4 mm) band (docs/research/05 §3.3)."""
+
+
+def fitted_head(opening: Oval) -> str:
+    """The Design's `head` for the head `opening` was drawn round: the opening moved in by
+    HEAD_TO_BAND, its length and width stated so any oval is that head's."""
+    return (
+        f"{{circumference: {opening.perimeter - 2 * math.pi * HEAD_TO_BAND!r}, "
+        f"length: {2 * (opening.a - HEAD_TO_BAND)!r}, width: {2 * (opening.b - HEAD_TO_BAND)!r}}}"
+    )
+
+
+def root(f: Callable[[float], float], low: float, high: float) -> float:
+    """Where an increasing `f` crosses zero between `low` and `high`."""
+    for _ in range(60):
+        mid = (low + high) / 2
+        low, high = (mid, high) if f(mid) < 0 else (low, mid)
+    return (low + high) / 2
+
+
+def regular_opening(head: float) -> Oval:
+    """The head opening the research sizes for a head `head` mm round (docs/research/05 §3,
+    §7.1): the head is as long and wide as the ellipse of its circumference (Ramanujan) that is
+    35 mm longer than wide; the opening is that oval moved out by HEAD_TO_BAND, its end radius
+    chosen so it is exactly 2 pi HEAD_TO_BAND longer round than the head."""
+
+    def ellipse(b: float) -> float:
+        a = b + 17.5
+        return math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b))) - head
+
+    b = root(ellipse, 1, head) + HEAD_TO_BAND
+    a = b + 17.5
+    needed = head + 2 * math.pi * HEAD_TO_BAND
+    return Oval(a, b, root(lambda r1: Oval(a, b, r1).perimeter - needed, 0.2 * b, 0.999 * b))
+
 
 def oval_piece(name: str, oval: Oval, edge: str) -> str:
     return f"""\
@@ -148,11 +186,18 @@ def hat(
     brim_width: float = 90,
     kind: str = "butt",
     pitch: float = 3.85,
+    head: str | None = None,
+    crown_inset: float | None = None,
 ) -> str:
-    """The MVP wide-brim hat: brim, crown side band, crown top, three butt Seams."""
-    crown = oval_piece("crown", opening.offset(-inset), "edge")
+    """The MVP wide-brim hat: brim, crown side band, crown top, three butt Seams. `head` is the
+    Design's `head` mapping, or `fitted_head(opening)` when left out. The crown top is the
+    opening moved in by `crown_inset`, or by the band's `inset` (so they meet) when left out."""
+    crown = oval_piece(
+        "crown", opening.offset(-(inset if crown_inset is None else crown_inset)), "edge"
+    )
     return f"""\
 name: test hat
+head: {head or fitted_head(opening)}
 material: {{tannage: vegetable, weight_oz: 3.5, temper: firm}}
 pieces:
 {brim(opening, brim_width)}{band(opening, height, inset)}{crown}stitching:
